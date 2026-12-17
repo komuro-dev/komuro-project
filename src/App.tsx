@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { addDays as addDaysToDate, format } from 'date-fns'
 import { ptBR } from 'date-fns/locale'
-import { FolderOpenIcon, MoonIcon, PlusIcon, SaveIcon, SettingsIcon, SunIcon, FilePlusIcon } from 'lucide-react'
+import { FileDownIcon, FolderOpenIcon, MoonIcon, PlusIcon, SaveIcon, SettingsIcon, SunIcon, FilePlusIcon } from 'lucide-react'
 
 import { Gantt, type GanttColumn } from '@/components/reui/gantt/gantt'
 import { GanttNav } from '@/components/reui/gantt/gantt-nav'
@@ -12,6 +12,7 @@ import { TaskDialog } from '@/components/task-dialog'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { TooltipProvider } from '@/components/ui/tooltip'
+import { toMspdi } from '@/lib/mspdi'
 import { addDays, DEFAULT_COLOR, nextWorkingDay, schedule, workingDaysBetween, type Task } from '@/lib/schedule'
 import {
   canWrite, emptyProject, loadAutosave, openFile, parseProject, saveAutosave, saveFile, serialize, writeHandle,
@@ -254,6 +255,13 @@ export default function App() {
       setStatus(handle ? `Salvo no arquivo às ${clock()}.` : `Arquivo baixado às ${clock()}.`)
     })
 
+  // Export only: never becomes the file autosave writes to.
+  const exportXml = () =>
+    run(async () => {
+      const result = await saveFile(toMspdi(project), project.name, undefined, 'xml')
+      if (result !== null) setStatus(`Exportado para MS Project às ${clock()}.`)
+    })
+
   const reset = () => {
     if (tasks.length && !confirm('Começar um projeto novo? O que não foi salvo em arquivo será perdido.')) return
     fileHandle.current = undefined
@@ -293,6 +301,9 @@ export default function App() {
             </Button>
             <Button size="sm" variant="outline" onClick={save}>
               <SaveIcon /> Salvar
+            </Button>
+            <Button size="sm" variant="ghost" onClick={exportXml}>
+              <FileDownIcon /> Exportar para MS Project (.xml)
             </Button>
             <Button size="sm" variant="ghost" onClick={() => setSettingsOpen(true)}>
               <SettingsIcon /> Feriados e configurações

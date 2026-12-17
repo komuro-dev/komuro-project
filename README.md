@@ -7,6 +7,7 @@ Planejamento de projetos em gráfico de Gantt, gratuito, direto no navegador: <h
 - Sábados e domingos não contam; feriados são configuráveis e ficam gravados no arquivo do projeto.
 - Salvamento automático no navegador a cada X segundos (configurável) e, no Chrome/Edge, também no próprio arquivo aberto.
 - "Salvar" gera um arquivo `.json`; "Abrir" carrega esse arquivo de volta.
+- "Exportar para MS Project (.xml)" gera um arquivo MSPDI com tarefas, datas, progresso, predecessoras, grupos, marcos e o calendário (fins de semana e feriados). É só exportação: o site reabre apenas o `.json`.
 - Tema claro e escuro.
 
 ## Desenvolvimento

@@ -83,14 +83,21 @@ const fs = globalThis as unknown as {
   showOpenFilePicker?: (o: object) => Promise<Handle[]>
   showSaveFilePicker?: (o: object) => Promise<Handle>
 }
-const types = [{ description: 'Komuro Project', accept: { 'application/json': ['.json'] } }]
+const FORMATS = {
+  json: { description: 'Komuro Project', mime: 'application/json' },
+  xml: { description: 'Microsoft Project (XML)', mime: 'application/xml' },
+}
+type Format = keyof typeof FORMATS
+const pickerTypes = (format: Format) => [
+  { description: FORMATS[format].description, accept: { [FORMATS[format].mime]: [`.${format}`] } },
+]
 const aborted = (e: unknown) => e instanceof DOMException && e.name === 'AbortError'
 
 /** Resolves undefined when the user cancels. */
 export async function openFile(): Promise<{ text: string; handle?: FileSystemFileHandle } | undefined> {
   if (fs.showOpenFilePicker) {
     try {
-      const [handle] = await fs.showOpenFilePicker({ types })
+      const [handle] = await fs.showOpenFilePicker({ types: pickerTypes('json') })
       const text = await (await handle.getFile()).text()
       // asked now, while we still have the click, so autosave can write to this file later
       await handle.requestPermission?.({ mode: 'readwrite' }).catch(() => undefined)
@@ -123,11 +130,11 @@ export const canWrite = async (handle: Handle) =>
  * Saves to `handle`, or asks where to save, or (browsers without the file API)
  * downloads the file. Returns the handle to keep saving to, if any; null when cancelled.
  */
-export async function saveFile(text: string, name: string, handle?: FileSystemFileHandle) {
-  const fileName = `${name.replace(/[\\/:*?"<>|]/g, '').trim() || 'projeto'}.json`
+export async function saveFile(text: string, name: string, handle?: FileSystemFileHandle, format: Format = 'json') {
+  const fileName = `${name.replace(/[\\/:*?"<>|]/g, '').trim() || 'projeto'}.${format}`
   if (!handle && fs.showSaveFilePicker) {
     try {
-      handle = await fs.showSaveFilePicker({ suggestedName: fileName, types })
+      handle = await fs.showSaveFilePicker({ suggestedName: fileName, types: pickerTypes(format) })
     } catch (e) {
       if (aborted(e)) return null
       throw e
@@ -138,7 +145,7 @@ export async function saveFile(text: string, name: string, handle?: FileSystemFi
     return handle
   }
   const a = document.createElement('a')
-  a.href = URL.createObjectURL(new Blob([text], { type: 'application/json' }))
+  a.href = URL.createObjectURL(new Blob([text], { type: FORMATS[format].mime }))
   a.download = fileName
   a.click()
   URL.revokeObjectURL(a.href)

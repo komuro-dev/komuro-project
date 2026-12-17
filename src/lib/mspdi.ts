@@ -1,0 +1,127 @@
+// Export to MSPDI, the Microsoft Project XML format (also read by ProjectLibre and GanttProject).
+// Export only: the JSON file stays the format the site reopens.
+import { nextWorkingDay, schedule, workingDaysBetween, type Task } from './schedule'
+import type { Project } from './storage'
+
+// Standard MS Project day: 08:00-12:00 and 13:00-17:00, 8 hours.
+const DAY_START = 'T08:00:00'
+const DAY_END = 'T17:00:00'
+const HOURS_PER_DAY = 8
+
+/** Escapes text for XML and drops the control characters XML 1.0 forbids. */
+export const escapeXml = (text: string) =>
+  text
+    // eslint-disable-next-line no-control-regex
+    .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\uFFFE\uFFFF]/g, '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&apos;')
+
+interface Row {
+  task: Task
+  uid: number
+  outline: string
+  level: number
+  summary: boolean
+  start: string
+  end: string
+}
+
+export function toMspdi(project: Project): string {
+  const holidays = new Set(project.holidays.map((h) => h.date))
+  const sched = schedule(project.tasks, holidays)
+
+  // Rows in outline order (MS Project wants parents right before their children);
+  // a group spans from its earliest to its latest descendant.
+  const rows: Row[] = []
+  const walk = (parentId: string | undefined, prefix: string, level: number) => {
+    let start = ''
+    let end = ''
+    project.tasks
+      .filter((t) => t.parentId === parentId)
+      .forEach((task, i) => {
+        const row: Row = { task, uid: rows.length + 1, outline: `${prefix}${i + 1}`, level, summary: false, start: '', end: '' }
+        rows.push(row)
+        const own = sched.get(task.id)
+        const span = own ?? walk(task.id, `${row.outline}.`, level + 1)
+        Object.assign(row, { summary: !own, start: span.start, end: span.end })
+        if (span.start && (!start || span.start < start)) start = span.start
+        if (span.end > end) end = span.end
+      })
+    return { start, end }
+  }
+  const whole = walk(undefined, '', 1)
+  const uidOf = new Map(rows.filter((r) => !r.summary).map((r) => [r.task.id, r.uid]))
+
+  const tag = (name: string, value: string | number) => `<${name}>${typeof value === 'string' ? escapeXml(value) : value}</${name}>`
+
+  const weekDays = [1, 2, 3, 4, 5, 6, 7] // 1 = Sunday ... 7 = Saturday
+    .map((day) =>
+      day === 1 || day === 7
+        ? `<WeekDay>${tag('DayType', day)}${tag('DayWorking', 0)}</WeekDay>`
+        : `<WeekDay>${tag('DayType', day)}${tag('DayWorking', 1)}<WorkingTimes>` +
+          `<WorkingTime><FromTime>08:00:00</FromTime><ToTime>12:00:00</ToTime></WorkingTime>` +
+          `<WorkingTime><FromTime>13:00:00</FromTime><ToTime>17:00:00</ToTime></WorkingTime>` +
+          `</WorkingTimes></WeekDay>`,
+    )
+    .join('')
+  const period = (date: string) => `<TimePeriod>${tag('FromDate', `${date}T00:00:00`)}${tag('ToDate', `${date}T23:59:00`)}</TimePeriod>`
+  // Holidays twice on purpose: DayType 0 is what Project 2003 and several
+  // importers read, <Exceptions> is what Project 2007+ reads (and it keeps the name).
+  const legacyHolidays = project.holidays
+    .map((h) => `<WeekDay>${tag('DayType', 0)}${tag('DayWorking', 0)}${period(h.date)}</WeekDay>`)
+    .join('')
+  const exceptions = project.holidays
+    .map(
+      (h) =>
+        `<Exception>${tag('EnteredByOccurrences', 0)}${period(h.date)}${tag('Occurrences', 1)}` +
+        `${tag('Name', h.name || 'Feriado')}${tag('Type', 1)}${tag('DayWorking', 0)}</Exception>`,
+    )
+    .join('')
+
+  const tasks = rows
+    .map((r) => {
+      const t = r.task
+      const milestone = !r.summary && t.duration === 0
+      const days = r.summary ? workingDaysBetween(r.start, r.end, holidays) : t.duration
+      // a milestone marks the end of its day
+      const start = `${r.start}${milestone ? DAY_END : DAY_START}`
+      // "Start no earlier than" only where the task's own date is what holds it there;
+      // tasks pushed by a predecessor stay "as soon as possible" so Project can move them.
+      const pinned = !r.summary && r.start === nextWorkingDay(t.start, holidays)
+      const links = r.summary
+        ? ''
+        : [...new Set(t.deps)]
+            .flatMap((id) => uidOf.get(id) ?? [])
+            .map((uid) => `<PredecessorLink>${tag('PredecessorUID', uid)}${tag('Type', 1)}${tag('LinkLag', 0)}${tag('LagFormat', 7)}</PredecessorLink>`)
+            .join('')
+      return (
+        `<Task>${tag('UID', r.uid)}${tag('ID', r.uid)}${tag('Name', t.name)}${tag('Type', 0)}${tag('IsNull', 0)}` +
+        `${tag('WBS', r.outline)}${tag('OutlineNumber', r.outline)}${tag('OutlineLevel', r.level)}` +
+        `${tag('Start', start)}${tag('Finish', `${r.end}${DAY_END}`)}` +
+        `${tag('Duration', `PT${days * HOURS_PER_DAY}H0M0S`)}${tag('DurationFormat', 7)}${tag('Estimated', 0)}` +
+        `${tag('Milestone', milestone ? 1 : 0)}${tag('Summary', r.summary ? 1 : 0)}` +
+        (r.summary ? '' : tag('PercentComplete', t.progress)) +
+        `${tag('ConstraintType', pinned ? 4 : 0)}${tag('CalendarUID', -1)}` +
+        (pinned ? tag('ConstraintDate', start) : '') +
+        `${links}</Task>`
+      )
+    })
+    .join('\n')
+
+  return [
+    '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>',
+    '<Project xmlns="http://schemas.microsoft.com/project">',
+    `${tag('SaveVersion', 14)}${tag('Name', project.name)}${tag('Title', project.name)}${tag('ScheduleFromStart', 1)}` +
+      (whole.start ? `${tag('StartDate', whole.start + DAY_START)}${tag('FinishDate', whole.end + DAY_END)}` : '') +
+      `${tag('CalendarUID', 1)}<DefaultStartTime>08:00:00</DefaultStartTime><DefaultFinishTime>17:00:00</DefaultFinishTime>` +
+      `${tag('MinutesPerDay', HOURS_PER_DAY * 60)}${tag('MinutesPerWeek', HOURS_PER_DAY * 60 * 5)}${tag('DaysPerMonth', 20)}`,
+    `<Calendars><Calendar>${tag('UID', 1)}${tag('Name', 'Standard')}${tag('IsBaseCalendar', 1)}${tag('BaseCalendarUID', -1)}` +
+      `<WeekDays>${weekDays}${legacyHolidays}</WeekDays>${exceptions ? `<Exceptions>${exceptions}</Exceptions>` : ''}</Calendar></Calendars>`,
+    `<Tasks>\n${tasks}\n</Tasks>`,
+    '</Project>',
+    '',
+  ].join('\n')
+}
