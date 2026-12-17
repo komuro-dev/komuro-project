@@ -1,5 +1,5 @@
 // Turns the rows of a spreadsheet (first row = column titles) into tasks.
-import { tr } from './i18n'
+import { DICTIONARIES, tr } from './i18n'
 import type { Task } from './schedule'
 
 /** The columns the import understands; also the table shown to the user. */
@@ -46,8 +46,10 @@ function toIsoDate(v: unknown): string | undefined {
  */
 export function rowsToTasks(rows: unknown[][], today: string): Task[] {
   const header = (rows[0] ?? []).map(norm)
-  const col = Object.fromEntries(IMPORT_COLUMNS.map((c) => [c.key, header.indexOf(c.key)])) as Record<Key, number>
-  const missing = IMPORT_COLUMNS.filter((c) => c.required && col[c.key] < 0).map((c) => tr('A planilha não tem a coluna “{name}”.', { name: c.title }))
+  // a title counts in any of the app's languages, so a sheet still imports after it is passed to someone else
+  const titles = (c: (typeof IMPORT_COLUMNS)[number]) => [c.title, ...Object.values(DICTIONARIES).map((d) => d[c.title])].map(norm)
+  const col = Object.fromEntries(IMPORT_COLUMNS.map((c) => [c.key, header.findIndex((h) => h && titles(c).includes(h))])) as Record<Key, number>
+  const missing = IMPORT_COLUMNS.filter((c) => c.required && col[c.key] < 0).map((c) => tr('A planilha não tem a coluna “{name}”.', { name: tr(c.title) }))
   if (missing.length) throw new ImportError(missing)
 
   const problems: string[] = []

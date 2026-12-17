@@ -75,3 +75,8 @@ test('anything wrong cancels the import and says where', () => {
     'Linha 4: a tarefa não pode ter idLink para ela mesma.',
   ])
 })
+
+test('column titles are understood in any of the app languages', () => {
+  const tasks = rowsToTasks([['Task', 'Group', '担当者', 'Inicio', '天数', 'idLink'], ['A', 'G', 'Ana', '2026-12-14', 3, '']], '2026-12-01')
+  expect(tasks.map((t) => [t.name, t.assignee, t.start, t.duration, !!t.group])).toEqual([['G', undefined, '2026-12-14', 0, true], ['A', 'Ana', '2026-12-14', 3, false]])
+})

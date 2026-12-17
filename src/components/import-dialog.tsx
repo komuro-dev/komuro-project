@@ -59,7 +59,7 @@ export function ImportDialog({ replaces, onImport, onClose }: Props) {
             <tbody className="divide-y">
               {IMPORT_COLUMNS.map((c) => (
                 <tr key={c.key}>
-                  <th scope="row" className="px-3 py-2 font-medium whitespace-nowrap">{c.title}</th>
+                  <th scope="row" className="px-3 py-2 font-medium whitespace-nowrap">{tr(c.title)}</th>
                   <td className="px-3 py-2">{tr(c.about)}</td>
                   <td className="px-3 py-2">{c.required ? <strong>{tr('Obrigatória')}</strong> : tr(c.fallback)}</td>
                 </tr>

@@ -11,7 +11,7 @@ const files = (dir: string): string[] =>
     e.isDirectory() ? (['reui', 'locales'].includes(e.name) ? [] : files(join(dir, e.name))) : /\.tsx?$/.test(e.name) && !e.name.includes('.test.') ? [join(dir, e.name)] : [],
   )
 const used = new Set(files('src').flatMap((f) => [...readFileSync(f, 'utf8').matchAll(/\btr\(\s*'((?:[^'\\]|\\.)*)'/g)].map((m) => m[1])))
-for (const c of IMPORT_COLUMNS) for (const text of [c.about, c.fallback]) if (/[a-z]/i.test(text)) used.add(text)
+for (const c of IMPORT_COLUMNS) for (const text of [c.about, c.fallback, c.title]) if (/[a-z]/i.test(text) && !/^id(Link)?$/.test(text)) used.add(text)
 
 const placeholders = (s: string) => [...s.matchAll(/\{\w+\}/g)].map((m) => m[0]).sort()
 
