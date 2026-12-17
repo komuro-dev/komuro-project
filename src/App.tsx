@@ -604,8 +604,8 @@ export default function App() {
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
-                <DropdownMenuItem onSelect={exportHtml}>Relatório HTML (.html): dashboard e Gantt para enviar a qualquer pessoa</DropdownMenuItem>
-                <DropdownMenuItem onSelect={exportXml}>MS Project (.xml)</DropdownMenuItem>
+                <DropdownMenuItem onSelect={exportHtml}>HTML - Report</DropdownMenuItem>
+                <DropdownMenuItem onSelect={exportXml}>MS Project</DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
             <Button size="icon-sm" variant="ghost" onClick={() => setSettingsOpen(true)} aria-label="Configurações" title="Configurações">
