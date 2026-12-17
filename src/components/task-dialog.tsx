@@ -1,0 +1,136 @@
+import { useState } from 'react'
+
+import { Button } from '@/components/ui/button'
+import { Checkbox } from '@/components/ui/checkbox'
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { DEFAULT_COLOR, hasChildren, wouldCycle, type Task } from '@/lib/schedule'
+
+
+interface Props {
+  task: Task
+  tasks: Task[]
+  onSave: (task: Task) => void
+  onDelete: (id: string) => void
+  onClose: () => void
+}
+
+export function TaskDialog({ task, tasks, onSave, onDelete, onClose }: Props) {
+  const [t, setT] = useState(task)
+  const set = (patch: Partial<Task>) => setT((prev) => ({ ...prev, ...patch }))
+  const exists = tasks.some((o) => o.id === task.id)
+  const isGroup = hasChildren(tasks, task.id)
+  const label = (o: Task) => o.name || '(sem nome)'
+
+  const byId = new Map(tasks.map((o) => [o.id, o]))
+  const isInside = (o: Task) => {
+    for (let p: string | undefined = o.id; p; p = byId.get(p)?.parentId) if (p === task.id) return true
+    return false
+  }
+  const parents = tasks.filter((o) => !isInside(o))
+  const predecessors = tasks.filter(
+    (o) => o.id !== task.id && !hasChildren(tasks, o.id) && !wouldCycle(tasks, task.id, o.id),
+  )
+
+  return (
+    <Dialog open onOpenChange={(open) => !open && onClose()}>
+      <DialogContent>
+        <form
+          className="grid gap-4"
+          onSubmit={(e) => {
+            e.preventDefault()
+            onSave(t)
+          }}
+        >
+          <DialogHeader>
+            <DialogTitle>{exists ? 'Editar tarefa' : 'Nova tarefa'}</DialogTitle>
+            <DialogDescription>
+              {isGroup
+                ? 'Este é um grupo: as datas vêm das tarefas dentro dele.'
+                : 'A duração conta apenas dias úteis. Use 0 para um marco.'}
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="grid gap-2">
+            <Label htmlFor="task-name">Nome</Label>
+            <Input id="task-name" value={t.name} onChange={(e) => set({ name: e.target.value })} autoFocus required />
+          </div>
+
+          {!isGroup && (
+            <div className="grid grid-cols-[1.5fr_1fr_1fr] gap-3">
+              <div className="grid gap-2">
+                <Label htmlFor="task-start">Início</Label>
+                <Input id="task-start" type="date" required value={t.start} onChange={(e) => e.target.value && set({ start: e.target.value })} />
+              </div>
+              <div className="grid gap-2">
+                <Label htmlFor="task-duration">Dias úteis</Label>
+                <Input id="task-duration" type="number" min={0} max={10000} required value={t.duration} onChange={(e) => set({ duration: Math.max(0, Math.round(e.target.valueAsNumber) || 0) })} />
+              </div>
+              <div className="grid gap-2">
+                <Label htmlFor="task-progress">Concluído (%)</Label>
+                <Input id="task-progress" type="number" min={0} max={100} required value={t.progress} onChange={(e) => set({ progress: Math.min(100, Math.max(0, Math.round(e.target.valueAsNumber) || 0)) })} />
+              </div>
+            </div>
+          )}
+
+          <div className="grid grid-cols-[1fr_auto] gap-3">
+            <div className="grid gap-2">
+              <Label htmlFor="task-parent">Dentro do grupo</Label>
+              <Select value={t.parentId ?? 'none'} onValueChange={(v) => set({ parentId: v === 'none' ? undefined : v })}>
+                <SelectTrigger id="task-parent" className="w-full">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="none">Nenhum</SelectItem>
+                  {parents.map((o) => (
+                    <SelectItem key={o.id} value={o.id}>
+                      {label(o)}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            {!isGroup && (
+              <div className="grid gap-2">
+                <Label htmlFor="task-color">Cor</Label>
+                <Input id="task-color" type="color" className="w-16 p-1" value={t.color ?? DEFAULT_COLOR} onChange={(e) => set({ color: e.target.value })} />
+              </div>
+            )}
+          </div>
+
+          {!isGroup && predecessors.length > 0 && (
+            <fieldset className="grid gap-2">
+              <legend className="mb-2 text-sm font-medium">Começa depois de</legend>
+              <div className="grid max-h-36 gap-2 overflow-y-auto rounded-md border p-3">
+                {predecessors.map((o) => (
+                  <Label key={o.id} className="font-normal">
+                    <Checkbox
+                      checked={t.deps.includes(o.id)}
+                      onCheckedChange={(on) => set({ deps: on ? [...t.deps, o.id] : t.deps.filter((d) => d !== o.id) })}
+                    />
+                    {label(o)}
+                  </Label>
+                ))}
+              </div>
+            </fieldset>
+          )}
+
+          <DialogFooter>
+            {exists && (
+              <Button type="button" variant="destructive" className="sm:me-auto" onClick={() => onDelete(task.id)}>
+                Excluir
+              </Button>
+            )}
+            <Button type="button" variant="outline" onClick={onClose}>
+              Cancelar
+            </Button>
+            <Button type="submit">Salvar</Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  )
+}
+

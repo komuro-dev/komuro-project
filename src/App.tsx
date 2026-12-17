@@ -1,0 +1,359 @@
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { addDays as addDaysToDate, format } from 'date-fns'
+import { ptBR } from 'date-fns/locale'
+import { FolderOpenIcon, MoonIcon, PlusIcon, SaveIcon, SettingsIcon, SunIcon, FilePlusIcon } from 'lucide-react'
+
+import { Gantt, type GanttColumn } from '@/components/reui/gantt/gantt'
+import { GanttNav } from '@/components/reui/gantt/gantt-nav'
+import type { GanttEvent, GanttProposedUpdate, GanttResource } from '@/components/reui/gantt/gantt-types'
+import { GanttView } from '@/components/reui/gantt/gantt-view'
+import { SettingsDialog } from '@/components/settings-dialog'
+import { TaskDialog } from '@/components/task-dialog'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { TooltipProvider } from '@/components/ui/tooltip'
+import { addDays, DEFAULT_COLOR, nextWorkingDay, schedule, workingDaysBetween, type Task } from '@/lib/schedule'
+import {
+  canWrite, emptyProject, loadAutosave, openFile, parseProject, saveAutosave, saveFile, serialize, writeHandle,
+  type Project,
+} from '@/lib/storage'
+
+const REPO_URL = 'https://github.com/komuro-dev/komuro-project'
+
+const toIso = (d: Date) => format(d, 'yyyy-MM-dd')
+const toLocalDate = (iso: string) => {
+  const [y, m, d] = iso.split('-').map(Number)
+  return new Date(y, m - 1, d)
+}
+const shortDate = (iso: string) => format(toLocalDate(iso), 'dd/MM/yy')
+const clock = () => format(new Date(), 'HH:mm:ss')
+
+const I18N = {
+  labels: {
+    today: 'Hoje', previous: 'Anterior', next: 'Próximo', addTask: 'Adicionar tarefa', resources: 'Tarefas',
+    goToDate: 'Ir para a data', reorder: 'Reordenar', selectView: 'Escala', zoomIn: 'Aproximar', zoomOut: 'Afastar',
+    week: (n: number) => `S${n}`, resizePanel: 'Redimensionar painel', milestone: 'Marco', loading: 'Carregando',
+    progress: (p: number) => `${p}% concluído`,
+    durationDays: (d: number) => `${d} ${d === 1 ? 'dia' : 'dias'}`,
+    jumpToBar: (title: string) => `Ir para ${title}`,
+    scales: { day: 'Dia', week: 'Semana', month: 'Mês', quarter: 'Trimestre', year: 'Ano' },
+  },
+}
+
+export default function App() {
+  const [restored] = useState(loadAutosave)
+  const [project, setProject] = useState<Project>(() => restored ?? emptyProject())
+  const [autosaveSeconds, setAutosaveSeconds] = useState(() => Number(localStorage.getItem('kp:autosaveSeconds')) || 30)
+  const [dark, setDark] = useState(() => document.documentElement.classList.contains('dark'))
+  const [editing, setEditing] = useState<Task | null>(null)
+  const [settingsOpen, setSettingsOpen] = useState(false)
+  const [status, setStatus] = useState(restored ? 'Trabalho anterior restaurado do salvamento automático.' : '')
+  const [error, setError] = useState('')
+
+  const fileHandle = useRef<FileSystemFileHandle | undefined>(undefined)
+  const dirty = useRef(false)
+  const latest = useRef(project)
+  useEffect(() => {
+    latest.current = project
+  }, [project])
+
+  const change = (fn: (p: Project) => Project) => {
+    dirty.current = true
+    setProject(fn)
+  }
+
+  // Autosave: always to the browser's storage (survives a crash, a closed tab or
+  // no internet), and also to the project file when the browser lets us.
+  useEffect(() => {
+    const save = async () => {
+      if (!dirty.current) return
+      dirty.current = false
+      try {
+        saveAutosave(latest.current)
+        const handle = fileHandle.current
+        const toFile = !!handle && (await canWrite(handle))
+        if (toFile) await writeHandle(handle, serialize(latest.current))
+        setStatus(`Salvo automaticamente às ${clock()} ${toFile ? 'no arquivo' : 'neste navegador'}.`)
+        setError('')
+      } catch {
+        dirty.current = true
+        setError('Falha no salvamento automático. Use “Salvar” para não perder o trabalho.')
+      }
+    }
+    const timer = setInterval(save, autosaveSeconds * 1000)
+    const onHide = () => {
+      if (!dirty.current) return
+      try {
+        saveAutosave(latest.current)
+      } catch {
+        // nothing left to do while the page is going away
+      }
+    }
+    window.addEventListener('pagehide', onHide)
+    return () => {
+      clearInterval(timer)
+      window.removeEventListener('pagehide', onHide)
+    }
+  }, [autosaveSeconds])
+
+  const { tasks } = project
+  const holidays = useMemo(() => new Set(project.holidays.map((h) => h.date)), [project.holidays])
+  const sched = useMemo(() => schedule(tasks, holidays), [tasks, holidays])
+
+  const resources = useMemo(() => {
+    const level = (parentId?: string): GanttResource[] =>
+      tasks
+        .filter((t) => t.parentId === parentId)
+        .map((t) => {
+          const children = level(t.id)
+          return { id: t.id, title: t.name || '(sem nome)', children: children.length ? children : undefined }
+        })
+    return level()
+  }, [tasks])
+
+  const events = useMemo(
+    () =>
+      tasks.flatMap((t): GanttEvent[] => {
+        const s = sched.get(t.id)
+        if (!s) return []
+        return [{
+          id: t.id,
+          resourceId: t.id,
+          title: t.name,
+          // the chart's end is exclusive; a milestone is one instant, at the end of its day
+          start: toLocalDate(t.duration === 0 ? addDays(s.end, 1) : s.start),
+          end: toLocalDate(addDays(s.end, 1)),
+          allDay: true,
+          progress: t.progress,
+          color: t.color ?? DEFAULT_COLOR,
+          dependencies: t.deps,
+        }]
+      }),
+    [tasks, sched],
+  )
+
+  const columns = useMemo((): GanttColumn[] => {
+    const cell = (id: string, title: string, width: number, text: (t: Task, s: { start: string; end: string }) => string): GanttColumn => ({
+      id, title, width, align: 'end',
+      render: ({ resource }) => {
+        const t = tasks.find((o) => o.id === resource.id)
+        const s = sched.get(resource.id)
+        return t && s ? <span className="tabular-nums">{text(t, s)}</span> : null
+      },
+    })
+    return [
+      cell('start', 'Início', 84, (_, s) => shortDate(s.start)),
+      cell('end', 'Fim', 84, (_, s) => shortDate(s.end)),
+      cell('days', 'Dias', 56, (t) => String(t.duration)),
+      cell('progress', '%', 52, (t) => `${t.progress}%`),
+    ]
+  }, [tasks, sched])
+
+  const offDays = useMemo(
+    () => ({ weekendDays: [0, 6], dates: project.holidays.map((h) => toLocalDate(h.date)) }),
+    [project.holidays],
+  )
+
+  const newTask = () =>
+    setEditing({
+      id: crypto.randomUUID().slice(0, 8),
+      name: '',
+      start: nextWorkingDay(toIso(new Date()), holidays),
+      duration: 5,
+      progress: 0,
+      deps: [],
+    })
+
+  const openTask = (id: string) => setEditing(tasks.find((t) => t.id === id) ?? null)
+
+  const saveTask = (task: Task) => {
+    change((p) => ({
+      ...p,
+      tasks: p.tasks.some((t) => t.id === task.id) ? p.tasks.map((t) => (t.id === task.id ? task : t)) : [...p.tasks, task],
+    }))
+    setEditing(null)
+  }
+
+  const deleteTask = (id: string) => {
+    change((p) => {
+      const gone = new Set([id])
+      // children come after their parent often but not always, so loop until stable
+      for (let before = 0; before !== gone.size; ) {
+        before = gone.size
+        for (const t of p.tasks) if (t.parentId && gone.has(t.parentId)) gone.add(t.id)
+      }
+      return {
+        ...p,
+        tasks: p.tasks.filter((t) => !gone.has(t.id)).map((t) => ({ ...t, deps: t.deps.filter((d) => !gone.has(d)) })),
+      }
+    })
+    setEditing(null)
+  }
+
+  // Dragging or resizing a bar: snap to working days, then let the schedule place it.
+  const onEventUpdate = (u: GanttProposedUpdate) => {
+    const task = tasks.find((t) => t.id === u.event.id)
+    const s = sched.get(u.event.id)
+    if (!task || !s) return false
+    let patch: Partial<Task>
+    if (u.source === 'resize-end') {
+      patch = { duration: Math.max(1, workingDaysBetween(s.start, toIso(addDaysToDate(u.end, -1)), holidays)) }
+    } else if (u.source === 'resize-start') {
+      const start = nextWorkingDay(toIso(u.start), holidays)
+      patch = { start, duration: Math.max(1, workingDaysBetween(start, s.end, holidays)) }
+    } else {
+      // a milestone is drawn at the end of its day, so its day is the one before
+      patch = { start: nextWorkingDay(toIso(addDaysToDate(u.start, task.duration === 0 ? -1 : 0)), holidays) }
+    }
+    const next = tasks.map((t) => (t.id === task.id ? { ...t, ...patch } : t))
+    change((p) => ({ ...p, tasks: next }))
+    const placed = schedule(next, holidays).get(task.id)!
+    const end = toLocalDate(addDays(placed.end, 1))
+    return { start: task.duration === 0 ? end : toLocalDate(placed.start), end }
+  }
+
+  // Dragging rows in the tree: adopt the new order and nesting.
+  const onResourceReorder = ({ resources: tree }: { resources: GanttResource[] }) => {
+    const byId = new Map(tasks.map((t) => [t.id, t]))
+    const flat = (nodes: GanttResource[], parentId?: string): Task[] =>
+      nodes.flatMap((n) => {
+        const t = byId.get(n.id)
+        return t ? [{ ...t, parentId }, ...flat(n.children ?? [], n.id)] : []
+      })
+    change((p) => ({ ...p, tasks: flat(tree) }))
+  }
+
+  const run = async (action: () => Promise<void>) => {
+    try {
+      await action()
+      setError('')
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Algo deu errado.')
+    }
+  }
+
+  const open = () =>
+    run(async () => {
+      const file = await openFile()
+      if (!file) return
+      const opened = parseProject(file.text)
+      fileHandle.current = file.handle
+      dirty.current = false
+      setProject(opened)
+      saveAutosave(opened)
+      setStatus(`“${opened.name}” aberto.`)
+    })
+
+  const save = () =>
+    run(async () => {
+      const handle = await saveFile(serialize(project), project.name, fileHandle.current)
+      if (handle === null) return
+      fileHandle.current = handle
+      dirty.current = false
+      saveAutosave(project)
+      setStatus(handle ? `Salvo no arquivo às ${clock()}.` : `Arquivo baixado às ${clock()}.`)
+    })
+
+  const reset = () => {
+    if (tasks.length && !confirm('Começar um projeto novo? O que não foi salvo em arquivo será perdido.')) return
+    fileHandle.current = undefined
+    change(emptyProject)
+    setStatus('')
+  }
+
+  const toggleDark = () => {
+    const next = !dark
+    document.documentElement.classList.toggle('dark', next)
+    localStorage.setItem('kp:theme', next ? 'dark' : 'light')
+    setDark(next)
+  }
+
+  return (
+    <TooltipProvider>
+      <div className="flex h-dvh flex-col">
+        <header className="flex flex-wrap items-center gap-2 border-b px-3 py-2">
+          <span className="bg-primary text-primary-foreground rounded-md px-2 py-1 text-sm font-bold" title="Komuro Project">
+            KP
+          </span>
+          <Input
+            aria-label="Nome do projeto"
+            className="w-56 font-medium"
+            value={project.name}
+            onChange={(e) => change((p) => ({ ...p, name: e.target.value }))}
+          />
+          <Button size="sm" onClick={newTask}>
+            <PlusIcon /> Nova tarefa
+          </Button>
+          <div className="ms-auto flex flex-wrap items-center gap-1">
+            <Button size="sm" variant="ghost" onClick={reset}>
+              <FilePlusIcon /> Novo
+            </Button>
+            <Button size="sm" variant="ghost" onClick={open}>
+              <FolderOpenIcon /> Abrir
+            </Button>
+            <Button size="sm" variant="outline" onClick={save}>
+              <SaveIcon /> Salvar
+            </Button>
+            <Button size="sm" variant="ghost" onClick={() => setSettingsOpen(true)}>
+              <SettingsIcon /> Feriados e configurações
+            </Button>
+            <Button size="icon-sm" variant="ghost" onClick={toggleDark} aria-label={dark ? 'Usar tema claro' : 'Usar tema escuro'}>
+              {dark ? <SunIcon /> : <MoonIcon />}
+            </Button>
+          </div>
+        </header>
+
+        <Gantt
+          className="min-h-0 w-full flex-1"
+          events={events}
+          resources={resources}
+          columns={columns}
+          offDays={offDays}
+          locale={ptBR}
+          i18n={I18N}
+          defaultScale="month"
+          scheduleMode="single"
+          rowCheckboxes={false}
+          displayCreateTaskHint
+          treePanel={{ width: 520, nameColumnWidth: 220, maxWidth: 900 }}
+          onCreateTask={newTask}
+          onEventUpdate={onEventUpdate}
+          onEventDoubleClick={(o) => openTask(o.eventId)}
+          onResourceDoubleClick={({ resource }) => openTask(resource.id)}
+          onResourceReorder={onResourceReorder}
+        >
+          <GanttNav />
+          <GanttView />
+        </Gantt>
+
+        <footer className="text-muted-foreground flex flex-wrap items-center gap-x-4 gap-y-1 border-t px-3 py-1.5 text-xs">
+          <span role="status" className={error ? 'text-destructive' : undefined}>
+            {error || status || 'Dê dois cliques em uma tarefa para editar. Arraste as barras para mudar as datas.'}
+          </span>
+          <span className="ms-auto">
+            Nada é enviado para servidores: seu projeto fica só no seu computador.{' '}
+            <a className="underline" href={REPO_URL} target="_blank" rel="noreferrer">
+              Código aberto
+            </a>
+          </span>
+        </footer>
+      </div>
+
+      {editing && (
+        <TaskDialog key={editing.id} task={editing} tasks={tasks} onSave={saveTask} onDelete={deleteTask} onClose={() => setEditing(null)} />
+      )}
+      {settingsOpen && (
+        <SettingsDialog
+          autosaveSeconds={autosaveSeconds}
+          onAutosaveSeconds={(s) => {
+            localStorage.setItem('kp:autosaveSeconds', String(s))
+            setAutosaveSeconds(s)
+          }}
+          holidays={project.holidays}
+          onHolidays={(h) => change((p) => ({ ...p, holidays: h }))}
+          onClose={() => setSettingsOpen(false)}
+        />
+      )}
+    </TooltipProvider>
+  )
+}

@@ -1,0 +1,114 @@
+// Working-day scheduling. Dates are "YYYY-MM-DD" strings (same form as the JSON
+// file and <input type="date">), which also compare correctly as strings.
+
+export interface Task {
+  id: string
+  name: string
+  /** Earliest start; the real start may be later (non-working day, predecessors). */
+  start: string
+  /** Working days; 0 = milestone. */
+  duration: number
+  /** 0-100 */
+  progress: number
+  /** Predecessor ids (finish-to-start). */
+  deps: string[]
+  parentId?: string
+  color?: string
+}
+
+export const DEFAULT_COLOR = '#3b82f6'
+
+export interface Holiday {
+  date: string
+  name: string
+}
+
+export interface Scheduled {
+  start: string
+  /** Last working day (inclusive). Equals start for milestones. */
+  end: string
+}
+
+const toDate = (iso: string) => new Date(`${iso}T00:00:00Z`)
+const toIso = (d: Date) => d.toISOString().slice(0, 10)
+
+export function addDays(iso: string, n: number): string {
+  const d = toDate(iso)
+  d.setUTCDate(d.getUTCDate() + n)
+  return toIso(d)
+}
+
+export function isWorkingDay(iso: string, holidays: ReadonlySet<string>): boolean {
+  const dow = toDate(iso).getUTCDay()
+  return dow !== 0 && dow !== 6 && !holidays.has(iso)
+}
+
+/** `iso` itself if it is a working day, else the next one. */
+export function nextWorkingDay(iso: string, holidays: ReadonlySet<string>): string {
+  while (!isWorkingDay(iso, holidays)) iso = addDays(iso, 1)
+  return iso
+}
+
+/** Last working day of a task starting on working day `start` lasting `duration` working days. */
+export function endDate(start: string, duration: number, holidays: ReadonlySet<string>): string {
+  let end = start
+  for (let left = duration - 1; left > 0; left--) end = nextWorkingDay(addDays(end, 1), holidays)
+  return end
+}
+
+/** Working days in [start, end], both inclusive. */
+export function workingDaysBetween(start: string, end: string, holidays: ReadonlySet<string>): number {
+  let n = 0
+  for (let d = start; d <= end; d = addDays(d, 1)) if (isWorkingDay(d, holidays)) n++
+  return n
+}
+
+export const hasChildren = (tasks: Task[], id: string) => tasks.some((t) => t.parentId === id)
+
+/**
+ * Real dates for every leaf task: start = first working day >= own start and
+ * after every predecessor's end. Groups (tasks with children) get no entry;
+ * the chart rolls them up from their children.
+ */
+export function schedule(tasks: Task[], holidays: ReadonlySet<string>): Map<string, Scheduled> {
+  const byId = new Map(tasks.map((t) => [t.id, t]))
+  const out = new Map<string, Scheduled>()
+  const visiting = new Set<string>()
+
+  const visit = (t: Task): Scheduled | undefined => {
+    const done = out.get(t.id)
+    if (done) return done
+    if (visiting.has(t.id) || hasChildren(tasks, t.id)) return undefined // cycle or group: ignore as predecessor
+    visiting.add(t.id)
+    let start = t.start
+    for (const depId of t.deps) {
+      const dep = byId.get(depId)
+      const s = dep && visit(dep)
+      if (!s || !dep) continue
+      // a milestone marks the end of its day, so it sits on its predecessor's last day
+      const after = t.duration === 0 ? s.end : addDays(s.end, 1)
+      if (after > start) start = after
+    }
+    visiting.delete(t.id)
+    start = nextWorkingDay(start, holidays)
+    const s = { start, end: endDate(start, t.duration, holidays) }
+    out.set(t.id, s)
+    return s
+  }
+
+  for (const t of tasks) visit(t)
+  return out
+}
+
+/** True if making `depId` a predecessor of `taskId` would create a loop. */
+export function wouldCycle(tasks: Task[], taskId: string, depId: string): boolean {
+  const byId = new Map(tasks.map((t) => [t.id, t]))
+  const seen = new Set<string>()
+  const reaches = (id: string): boolean => {
+    if (id === taskId) return true
+    if (seen.has(id)) return false
+    seen.add(id)
+    return (byId.get(id)?.deps ?? []).some(reaches)
+  }
+  return reaches(depId)
+}

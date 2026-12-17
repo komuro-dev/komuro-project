@@ -1,0 +1,56 @@
+import { expect, test } from 'vitest'
+import { endDate, nextWorkingDay, schedule, workingDaysBetween, wouldCycle, type Task } from './schedule'
+
+const none = new Set<string>()
+const task = (id: string, start: string, duration: number, deps: string[] = [], parentId?: string): Task => ({
+  id, name: id, start, duration, progress: 0, deps, parentId,
+})
+
+// 2026-12-18 is a Friday; 2026-12-25 (Fri) is Christmas.
+test('weekends are skipped', () => {
+  expect(nextWorkingDay('2026-12-19', none)).toBe('2026-12-21')
+  expect(endDate('2026-12-18', 1, none)).toBe('2026-12-18')
+  expect(endDate('2026-12-18', 3, none)).toBe('2026-12-22')
+  expect(workingDaysBetween('2026-12-18', '2026-12-22', none)).toBe(3)
+})
+
+test('holidays are skipped', () => {
+  const h = new Set(['2026-12-25'])
+  expect(nextWorkingDay('2026-12-25', h)).toBe('2026-12-28')
+  expect(endDate('2026-12-24', 2, h)).toBe('2026-12-28')
+})
+
+test('successor starts the working day after its predecessor ends', () => {
+  const s = schedule([task('b', '2026-12-01', 2, ['a']), task('a', '2026-12-17', 2)], none)
+  expect(s.get('a')).toEqual({ start: '2026-12-17', end: '2026-12-18' })
+  expect(s.get('b')).toEqual({ start: '2026-12-21', end: '2026-12-22' })
+})
+
+test('own start wins when later than predecessors; milestone sits on the last day of its predecessor', () => {
+  const s = schedule([task('a', '2026-12-17', 1), task('m', '2026-12-01', 0, ['a']), task('c', '2026-12-01', 1, ['m']), task('late', '2026-12-30', 1, ['a'])], none)
+  expect(s.get('m')).toEqual({ start: '2026-12-17', end: '2026-12-17' })
+  expect(s.get('c')!.start).toBe('2026-12-18')
+  expect(s.get('late')!.start).toBe('2026-12-30')
+})
+
+test('cycles and groups do not hang or schedule', () => {
+  const tasks = [task('a', '2026-12-17', 1, ['b']), task('b', '2026-12-17', 1, ['a']), task('g', '2026-12-17', 1), task('child', '2026-12-17', 1, [], 'g')]
+  const s = schedule(tasks, none)
+  expect(s.has('a') && s.has('b') && s.has('child')).toBe(true)
+  expect(s.has('g')).toBe(false)
+  expect(wouldCycle(tasks, 'child', 'a')).toBe(false)
+  expect(wouldCycle([task('a', '2026-12-17', 1), task('b', '2026-12-17', 1, ['a'])], 'a', 'b')).toBe(true)
+})
+
+import { parseProject, serialize } from './storage'
+
+test('project file round-trips and bad files are rejected', () => {
+  const p = { name: 'X', holidays: [{ date: '2026-12-25', name: 'Natal' }], tasks: [task('a', '2026-12-17', 2), task('b', '2026-12-17', 1, ['a'], 'a')] }
+  expect(parseProject(serialize(p))).toEqual({ ...p, tasks: p.tasks.map((t) => ({ ...t, color: undefined })) })
+  expect(() => parseProject('{"tasks":[]}')).toThrow()
+  expect(() => parseProject('not json')).toThrow()
+  const loop = { app: 'komuro-project', holidays: [], tasks: [{ id: 'a', start: '2026-01-01', parentId: 'b' }, { id: 'b', start: '2026-01-01', parentId: 'a' }, { id: 'c', start: '2026-01-01', parentId: 'zz', color: 'red;x' }] }
+  const parsed = parseProject(JSON.stringify(loop)).tasks
+  expect(parsed.filter((t) => t.parentId).length).toBeLessThan(2)
+  expect(parsed[2]).toMatchObject({ parentId: undefined, color: undefined })
+})
