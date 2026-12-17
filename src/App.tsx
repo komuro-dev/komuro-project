@@ -34,13 +34,16 @@ const I18N = {
   labels: {
     today: 'Hoje', previous: 'Anterior', next: 'Próximo', addTask: 'Adicionar tarefa', resources: 'Tarefas',
     goToDate: 'Ir para a data', reorder: 'Reordenar', selectView: 'Escala', zoomIn: 'Aproximar', zoomOut: 'Afastar',
-    week: (n: number) => `S${n}`, resizePanel: 'Redimensionar painel', milestone: 'Marco', loading: 'Carregando',
+    resizePanel: 'Redimensionar painel', milestone: 'Marco', loading: 'Carregando',
     progress: (p: number) => `${p}% concluído`,
     durationDays: (d: number) => `${d} ${d === 1 ? 'dia' : 'dias'}`,
     jumpToBar: (title: string) => `Ir para ${title}`,
     scales: { day: 'Dia', week: 'Semana', month: 'Mês', quarter: 'Trimestre', year: 'Ano' },
   },
 }
+
+// Narrow day columns (rem at zoom 1) so a month scale shows several weeks at once.
+const GANTT_METRICS = { unitWidths: { month: 1.75 } }
 
 // Widths of the list columns; "name" is the built-in task name column.
 const COLUMN_WIDTHS = { name: 230, assignee: 150, start: 84, end: 84, days: 56, progress: 52 }
@@ -425,6 +428,9 @@ export default function App() {
           i18n={I18N}
           defaultScale="month"
           scheduleMode="single"
+          weekStartsOn={1}
+          barLabel="auto"
+          metrics={GANTT_METRICS}
           rowCheckboxes={false}
           displayCreateTaskHint
           treePanel={{ width: 680, nameColumnWidth: widths.name, maxWidth: 1600 }}

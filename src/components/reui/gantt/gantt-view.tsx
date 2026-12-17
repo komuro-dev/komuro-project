@@ -265,6 +265,8 @@ const INFINITE_EDGE_PX = 160
 interface TimelineUnit {
   key: string
   label: string
+  /** KP: second header line under the label (the weekday's initial on day units). */
+  sub?: string
   ms: number
   /** Relative width share; uniform scales use 1 (year: days per month). */
   weight: number
@@ -615,7 +617,9 @@ function GanttView({
       const weight = (nextDay.getTime() - cursor.getTime()) / (24 * 60 * 60000)
       units.push({
         key: getDayKey(cursor, timeZone),
-        label: format(zoned, "EEE d", { locale: settings.locale }),
+        // KP: day number over the weekday's initial, like a spreadsheet gantt
+        label: format(zoned, "d", { locale: settings.locale }),
+        sub: format(zoned, "EEEEE", { locale: settings.locale }).toUpperCase(),
         ms: cursor.getTime(),
         weight,
         isToday: getDayKey(cursor, timeZone) === todayDayKey,
@@ -640,7 +644,8 @@ function GanttView({
       } else {
         groups.push({
           key: weekKey,
-          label: `${settings.i18n.labels.week(weekNumber)} ${format(weekStart, "MMM d", { locale: settings.locale })} - ${format(addDays(weekStart, 6), "d", { locale: settings.locale })}`,
+          // KP: the week is titled by its first day, e.g. "2-Nov-2026"
+          label: format(weekStart, "d-MMM-yyyy", { locale: settings.locale }).replace(/-(\p{L})/u, (_, c: string) => `-${c.toUpperCase()}`),
           span: weight,
         })
       }
@@ -2416,7 +2421,8 @@ function GanttView({
                 data-today={unit.isToday || undefined}
                 data-off={unit.isOff || undefined}
                 className={cn(
-                  "flex min-w-0 items-center justify-center truncate px-1.5 text-center",
+                  "flex min-w-0 items-center justify-center truncate text-center",
+                  unit.sub ? "px-0 text-xs leading-none" : "px-1.5",
                   "text-muted-foreground",
                   unit.isToday && "text-primary font-medium"
                 )}
@@ -2424,8 +2430,14 @@ function GanttView({
               >
                 {/* today reads as a soft pill, not just tinted text */}
                 {unit.isToday ? (
-                  <span className="bg-primary/10 truncate rounded-full px-1.5 py-px">
-                    {unit.label}
+                  <span className={cn("bg-primary/10 truncate px-1.5 py-px", unit.sub ? "flex flex-col gap-0.5 rounded-md px-1" : "rounded-full")}>
+                    <span>{unit.label}</span>
+                    {unit.sub && <span>{unit.sub}</span>}
+                  </span>
+                ) : unit.sub ? (
+                  <span className="flex flex-col gap-0.5">
+                    <span>{unit.label}</span>
+                    <span>{unit.sub}</span>
                   </span>
                 ) : (
                   unit.label
