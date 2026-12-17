@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react'
+import { format } from 'date-fns'
 
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
@@ -25,7 +26,7 @@ export function ImportDialog({ replaces, onImport, onClose }: Props) {
     try {
       // loaded only here: most visits never import a spreadsheet
       const { readSheet } = await import('read-excel-file/browser')
-      const tasks = rowsToTasks(await readSheet(file, { worker: false }))
+      const tasks = rowsToTasks(await readSheet(file, { worker: false }), format(new Date(), 'yyyy-MM-dd'))
       if (replaces && !confirm(`Importar substitui as ${replaces} tarefas e grupos do projeto atual. Continuar?`)) return
       onImport(file.name.replace(/\.xlsx$/i, ''), tasks)
     } catch (e) {
@@ -70,7 +71,8 @@ export function ImportDialog({ replaces, onImport, onClose }: Props) {
           <li><strong className="text-foreground">Grupo:</strong> as tarefas com o mesmo nome de grupo ficam juntas dentro dele. O grupo não é uma tarefa; o início e o fim dele são calculados.</li>
           <li><strong className="text-foreground">id e idLink:</strong> o id identifica a tarefa; o idLink diz a qual tarefa esta se liga, ou seja, ela só começa depois que a outra termina.</li>
           <li><strong className="text-foreground">Atribuído para:</strong> cada pessoa entra uma única vez na lista de nomes do projeto, mesmo que apareça em várias linhas.</li>
-          <li>Se alguma linha estiver sem Tarefa ou sem Início, a importação é cancelada e nada muda no projeto.</li>
+          <li><strong className="text-foreground">Início:</strong> a linha sem data de início recebe a data de hoje.</li>
+          <li>Se alguma linha estiver sem Tarefa, ou com algum valor inválido, a importação é cancelada e nada muda no projeto.</li>
         </ul>
 
         {problems.length > 0 && (

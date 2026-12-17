@@ -8,7 +8,7 @@ export const IMPORT_COLUMNS = [
   { key: 'tarefa', title: 'Tarefa', required: true, fallback: '', about: 'Nome da tarefa.' },
   { key: 'atribuidopara', title: 'Atribuído para', required: false, fallback: 'vazio', about: 'Nome da pessoa responsável.' },
   { key: 'progresso', title: 'Progresso', required: false, fallback: '0', about: 'Percentual concluído, de 0 a 100.' },
-  { key: 'inicio', title: 'Início', required: true, fallback: '', about: 'Data de início (data do Excel ou dd/mm/aaaa).' },
+  { key: 'inicio', title: 'Início', required: false, fallback: 'a data de hoje', about: 'Data de início (data do Excel ou dd/mm/aaaa).' },
   { key: 'dias', title: 'Dias', required: false, fallback: '1', about: 'Duração em dias úteis. Use 0 para um marco.' },
   { key: 'idlink', title: 'idLink', required: false, fallback: 'vazio (sem ligação)', about: 'id da tarefa que precisa terminar antes desta. Para mais de uma, separe com ponto e vírgula.' },
 ] as const
@@ -39,8 +39,11 @@ function toIsoDate(v: unknown): string | undefined {
   return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === iso ? iso : undefined
 }
 
-/** Throws ImportError listing every problem found; nothing is imported unless the whole sheet is valid. */
-export function rowsToTasks(rows: unknown[][]): Task[] {
+/**
+ * Throws ImportError listing every problem found; nothing is imported unless the whole sheet is valid.
+ * `today` (YYYY-MM-DD) is the start given to rows without one.
+ */
+export function rowsToTasks(rows: unknown[][], today: string): Task[] {
   const header = (rows[0] ?? []).map(norm)
   const col = Object.fromEntries(IMPORT_COLUMNS.map((c) => [c.key, header.indexOf(c.key)])) as Record<Key, number>
   const missing = IMPORT_COLUMNS.filter((c) => c.required && col[c.key] < 0).map((c) => `A planilha não tem a coluna “${c.title}”.`)
@@ -60,12 +63,15 @@ export function rowsToTasks(rows: unknown[][]): Task[] {
     if (id && used.has(id)) problems.push(`Linha ${line}: o id “${id}” está repetido.`)
     used.add(id)
   }
-  let auto = 0
+  // tasks are numbered 1, 2, 3...; groups count on their own so they leave no gaps
+  const last: Record<string, number> = {}
   const nextId = (prefix = '') => {
-    do auto++
-    while (used.has(prefix + auto))
-    used.add(prefix + auto)
-    return prefix + auto
+    let n = last[prefix] ?? 0
+    do n++
+    while (used.has(prefix + n))
+    last[prefix] = n
+    used.add(prefix + n)
+    return prefix + n
   }
 
   const groups = new Map<string, string>()
@@ -76,9 +82,8 @@ export function rowsToTasks(rows: unknown[][]): Task[] {
   for (const { line, cell } of lines) {
     const name = text(cell('tarefa'))
     if (!name) problems.push(`Linha ${line}: falta o campo “Tarefa”.`)
-    const start = toIsoDate(cell('inicio'))
-    if (!text(cell('inicio'))) problems.push(`Linha ${line}: falta o campo “Início”.`)
-    else if (!start) problems.push(`Linha ${line}: a data de início “${text(cell('inicio'))}” não é válida.`)
+    const start = text(cell('inicio')) ? toIsoDate(cell('inicio')) : today
+    if (!start) problems.push(`Linha ${line}: a data de início “${text(cell('inicio'))}” não é válida.`)
 
     const duration = text(cell('dias')) ? number(cell('dias')) : 1
     if (!Number.isFinite(duration) || duration < 0) problems.push(`Linha ${line}: “Dias” deve ser um número a partir de 0.`)
@@ -94,7 +99,7 @@ export function rowsToTasks(rows: unknown[][]): Task[] {
       if (!parentId) {
         parentId = nextId('grupo-')
         groups.set(norm(groupName), parentId)
-        tasks.push({ id: parentId, name: groupName, start: start ?? '2000-01-03', duration: 0, progress: 0, deps: [], group: true })
+        tasks.push({ id: parentId, name: groupName, start: start ?? today, duration: 0, progress: 0, deps: [], group: true })
       }
     }
     const person = text(cell('atribuidopara'))
