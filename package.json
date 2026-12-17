@@ -1,6 +1,8 @@
 {
   "name": "komuro-project",
   "private": true,
+  "description": "KP: planejamento de projetos em Gantt, gratuito e open source, direto no navegador.",
+  "license": "MIT",
   "version": "0.0.0",
   "type": "module",
   "scripts": {

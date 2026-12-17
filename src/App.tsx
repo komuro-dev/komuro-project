@@ -53,7 +53,7 @@ const DEFAULT_AUTOSAVE_SECONDS = 30
 const systemIsDark = () => matchMedia('(prefers-color-scheme: dark)').matches
 
 // Widths of the list columns; "name" is the built-in task name column.
-const COLUMN_WIDTHS = { name: 230, assignee: 150, start: 84, end: 84, days: 56, progress: 52 }
+const COLUMN_WIDTHS = { name: 230, assignee: 150, start: 84, end: 84, days: 56, progress: 62 }
 type ColumnId = keyof typeof COLUMN_WIDTHS
 // The columns that can be hidden in the settings (the task name always stays).
 const LIST_COLUMNS = [
