@@ -1,20 +1,23 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { addDays as addDaysToDate, format } from 'date-fns'
 import { ptBR } from 'date-fns/locale'
-import { ChevronsDownUpIcon, ChevronsUpDownIcon, FileDownIcon, FileSpreadsheetIcon, FolderOpenIcon, FolderPlusIcon, MoonIcon, PlusIcon, SaveIcon, SettingsIcon, SunIcon, FilePlusIcon } from 'lucide-react'
+import { ChartNoAxesGanttIcon, ChevronDownIcon, LayoutDashboardIcon, ChevronsDownUpIcon, ChevronsUpDownIcon, FileDownIcon, FileSpreadsheetIcon, FolderOpenIcon, FolderPlusIcon, MoonIcon, PlusIcon, SaveIcon, SettingsIcon, SunIcon, FilePlusIcon } from 'lucide-react'
 
 import { Gantt, type GanttColumn } from '@/components/reui/gantt/gantt'
 import { GanttNav } from '@/components/reui/gantt/gantt-nav'
 import type { GanttEvent, GanttProposedUpdate, GanttResource } from '@/components/reui/gantt/gantt-types'
 import { GanttView } from '@/components/reui/gantt/gantt-view'
+import { Dashboard } from '@/components/dashboard'
 import { ImportDialog } from '@/components/import-dialog'
 import { SettingsDialog } from '@/components/settings-dialog'
 import { TaskDialog } from '@/components/task-dialog'
 import { Button } from '@/components/ui/button'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { Input } from '@/components/ui/input'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { DEFAULT_APPEARANCE, loadAppearance, saveAppearance, type Theme } from '@/lib/appearance'
 import { cn } from '@/lib/utils'
+import { summarize } from '@/lib/dashboard'
 import { toMspdi } from '@/lib/mspdi'
 import { addDays, DEFAULT_COLOR, nextWorkingDay, schedule, workingDaysBetween, type Task } from '@/lib/schedule'
 import {
@@ -187,6 +190,7 @@ export default function App() {
   const [editing, setEditing] = useState<Task | null>(null)
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [importOpen, setImportOpen] = useState(false)
+  const [view, setView] = useState<'gantt' | 'dashboard'>('gantt')
   const [collapsed, setCollapsed] = useState<string[]>([])
   const [widths, setWidths] = useState<typeof COLUMN_WIDTHS>(() => {
     try {
@@ -490,6 +494,14 @@ export default function App() {
       if (result !== null) setStatus(`Exportado para MS Project às ${clock()}.`)
     })
 
+  // The report code is only needed on export, so it stays out of the first load.
+  const exportHtml = () =>
+    run(async () => {
+      const { reportHtml } = await import('@/components/report')
+      const result = await saveFile(reportHtml(project, toIso(new Date()), dark), project.name, undefined, 'html')
+      if (result !== null) setStatus(`Relatório HTML exportado às ${clock()}.`)
+    })
+
   const reset = () => {
     if (tasks.length && !confirm('Começar um projeto novo? O que não foi salvo em arquivo será perdido.')) return
     fileHandle.current = undefined
@@ -529,6 +541,14 @@ export default function App() {
           <Button size="sm" variant="outline" onClick={newGroup}>
             <FolderPlusIcon /> Novo grupo
           </Button>
+          <div className="flex rounded-md border p-0.5" role="group" aria-label="Visão">
+            <Button size="xs" variant={view === 'gantt' ? 'secondary' : 'ghost'} aria-pressed={view === 'gantt'} onClick={() => setView('gantt')}>
+              <ChartNoAxesGanttIcon /> Gantt
+            </Button>
+            <Button size="xs" variant={view === 'dashboard' ? 'secondary' : 'ghost'} aria-pressed={view === 'dashboard'} onClick={() => setView('dashboard')}>
+              <LayoutDashboardIcon /> Dashboard
+            </Button>
+          </div>
           <div className="ms-auto flex flex-wrap items-center gap-1">
             <Button size="sm" variant="ghost" onClick={reset}>
               <FilePlusIcon /> Novo
@@ -542,9 +562,17 @@ export default function App() {
             <Button size="sm" variant="outline" onClick={save}>
               <SaveIcon /> Salvar
             </Button>
-            <Button size="sm" variant="ghost" onClick={exportXml}>
-              <FileDownIcon /> Exportar para MS Project (.xml)
-            </Button>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button size="sm" variant="ghost">
+                  <FileDownIcon /> Exportar <ChevronDownIcon />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                <DropdownMenuItem onSelect={exportHtml}>Relatório HTML (.html): dashboard e Gantt para enviar a qualquer pessoa</DropdownMenuItem>
+                <DropdownMenuItem onSelect={exportXml}>MS Project (.xml)</DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
             <Button size="icon-sm" variant="ghost" onClick={() => setSettingsOpen(true)} aria-label="Configurações" title="Configurações">
               <SettingsIcon />
             </Button>
@@ -554,8 +582,14 @@ export default function App() {
           </div>
         </header>
 
+        {view === 'dashboard' && (
+          <div className="min-h-0 flex-1 overflow-y-auto">
+            <Dashboard summary={summarize(project, toIso(new Date()))} />
+          </div>
+        )}
         <Gantt
-          className="min-h-0 w-full flex-1"
+          // hidden, not unmounted, so the chart keeps its scroll position and zoom
+          className={cn('min-h-0 w-full flex-1', view !== 'gantt' && 'hidden')}
           events={events}
           resources={resources}
           columns={columns}

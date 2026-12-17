@@ -96,6 +96,7 @@ const fs = globalThis as unknown as {
 const FORMATS = {
   json: { description: 'Komuro Project', mime: 'application/json' },
   xml: { description: 'Microsoft Project (XML)', mime: 'application/xml' },
+  html: { description: 'Relatório (HTML)', mime: 'text/html' },
 }
 type Format = keyof typeof FORMATS
 const pickerTypes = (format: Format) => [

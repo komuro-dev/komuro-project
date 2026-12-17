@@ -12,6 +12,8 @@ Planejamento de projetos em gráfico de Gantt, gratuito, direto no navegador: <h
 - "Importar Excel" lê um `.xlsx` com uma tarefa por linha (colunas `id`, `Grupo`, `Tarefa`, `Atribuído para`, `Progresso`, `Início`, `Dias`, `idLink`; só `Tarefa` é obrigatória; sem `Início`, a tarefa começa na data da importação). Qualquer erro cancela a importação inteira.
 - "Exportar para MS Project (.xml)" gera um arquivo MSPDI com tarefas, datas, progresso, predecessoras, grupos, marcos, responsáveis e o calendário (fins de semana e feriados). É só exportação: o site reabre apenas o `.json`.
 - Edição direto na linha: clique em Atribuído para, Início, Dias ou % para alterar sem abrir a tarefa.
+- Dashboard com o resumo para o gerente do projeto: progresso realizado e planejado, prazo, tarefas atrasadas, próximas tarefas, marcos, grupos e pessoas.
+- Exportação em HTML: um único arquivo, com o dashboard e o Gantt, que abre em qualquer navegador sem precisar do site.
 - Tema claro e escuro, e uma tela de configurações (engrenagem) para a aparência: largura dos dias, linhas compactas, colunas visíveis, setas de ligação e mais. As preferências ficam guardadas no navegador.
 
 ## Desenvolvimento

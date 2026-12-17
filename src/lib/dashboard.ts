@@ -1,0 +1,108 @@
+import { addDays, schedule, workingDaysBetween, type Task } from './schedule'
+import type { Project } from './storage'
+
+export type Status = 'done' | 'late' | 'running' | 'todo'
+
+/** Tasks in the order the tree shows them, each with how deep it sits. */
+export function outline(tasks: Task[]): { task: Task; depth: number }[] {
+  const walk = (parentId: string | undefined, depth: number): { task: Task; depth: number }[] =>
+    tasks.filter((t) => t.parentId === parentId).flatMap((task) => [{ task, depth }, ...walk(task.id, depth + 1)])
+  return walk(undefined, 0)
+}
+
+const pct = (part: number, whole: number) => (whole ? Math.round((part / whole) * 100) : 0)
+
+/** The numbers a project manager looks at first, as of `today` (YYYY-MM-DD). */
+export function summarize(project: Project, today: string) {
+  const holidays = new Set(project.holidays.map((h) => h.date))
+  const sched = schedule(project.tasks, holidays)
+  const byId = new Map(project.tasks.map((t) => [t.id, t]))
+  const rootOf = (t: Task): Task => {
+    const seen = new Set<string>()
+    while (t.parentId && byId.has(t.parentId) && !seen.has(t.id)) {
+      seen.add(t.id)
+      t = byId.get(t.parentId)!
+    }
+    return t
+  }
+
+  const leaves = project.tasks.flatMap((task) => {
+    const s = sched.get(task.id)
+    if (task.group || !s) return []
+    const status: Status =
+      task.progress >= 100 ? 'done' : s.end < today ? 'late' : s.start <= today || task.progress > 0 ? 'running' : 'todo'
+    // share of the task that should be done by the end of yesterday
+    const planned =
+      today > s.end ? 1 : today <= s.start || !task.duration ? 0 : workingDaysBetween(s.start, addDays(today, -1), holidays) / task.duration
+    const root = rootOf(task)
+    return [{ task, ...s, status, planned, group: root !== task && root.group ? root : undefined }]
+  })
+
+  // longer tasks weigh more; when every task is a milestone they all weigh the same
+  const weighted = leaves.some((l) => l.task.duration > 0)
+  const weight = (l: (typeof leaves)[number]) => (weighted ? l.task.duration : 1)
+  const progressOf = (list: typeof leaves) =>
+    pct(list.reduce((n, l) => n + weight(l) * l.task.progress, 0), list.reduce((n, l) => n + weight(l), 0) * 100)
+  const count = (list: typeof leaves, status: Status) => list.filter((l) => l.status === status).length
+  const span = (list: typeof leaves) => ({
+    start: list.reduce((d, l) => (l.start < d ? l.start : d), list[0]?.start ?? today),
+    end: list.reduce((d, l) => (l.end > d ? l.end : d), list[0]?.end ?? today),
+  })
+
+  const { start, end } = span(leaves)
+  const totalDays = workingDaysBetween(start, end, holidays)
+  const elapsedDays = today < start ? 0 : workingDaysBetween(start, today < end ? today : end, holidays)
+  const soon = addDays(today, 14)
+  const row = (l: (typeof leaves)[number]) => ({
+    id: l.task.id, name: l.task.name, group: l.group?.name, assignee: l.task.assignee, start: l.start, end: l.end, progress: l.task.progress,
+  })
+  const collect = <K,>(key: (l: (typeof leaves)[number]) => K | undefined) => {
+    const map = new Map<K, typeof leaves>()
+    for (const l of leaves) {
+      const k = key(l)
+      if (k !== undefined) map.set(k, [...(map.get(k) ?? []), l])
+    }
+    return [...map]
+  }
+
+  return {
+    name: project.name,
+    today,
+    start,
+    end,
+    totalDays,
+    elapsedDays,
+    remainingDays: totalDays - elapsedDays,
+    total: leaves.length,
+    progress: progressOf(leaves),
+    planned: pct(leaves.reduce((n, l) => n + weight(l) * l.planned, 0), leaves.reduce((n, l) => n + weight(l), 0)),
+    counts: { done: count(leaves, 'done'), late: count(leaves, 'late'), running: count(leaves, 'running'), todo: count(leaves, 'todo') },
+    late: leaves
+      .filter((l) => l.status === 'late')
+      .sort((a, b) => a.end.localeCompare(b.end))
+      .map((l) => ({ ...row(l), daysLate: workingDaysBetween(addDays(l.end, 1), today, holidays) })),
+    upcoming: leaves
+      .filter((l) => l.status === 'todo' && l.task.duration > 0 && l.start <= soon)
+      .sort((a, b) => a.start.localeCompare(b.start))
+      .map(row),
+    milestones: leaves
+      .filter((l) => l.task.duration === 0)
+      .sort((a, b) => a.end.localeCompare(b.end))
+      .map((l) => ({ ...row(l), status: l.status })),
+    groups: collect((l) => l.group).map(([g, list]) => ({
+      name: g.name, ...span(list), total: list.length, done: count(list, 'done'), late: count(list, 'late'), progress: progressOf(list),
+    })),
+    people: collect((l) => l.task.assignee ?? '')
+      .map(([name, list]) => ({
+        name,
+        total: list.length,
+        done: count(list, 'done'),
+        late: count(list, 'late'),
+        // working days of effort still to do
+        remainingDays: Math.round(list.reduce((n, l) => n + (l.task.duration * (100 - l.task.progress)) / 100, 0)),
+      }))
+      .sort((a, b) => (a.name === '' ? 1 : b.name === '' ? -1 : a.name.localeCompare(b.name))),
+  }
+}
+
+export type Summary = ReturnType<typeof summarize>
