@@ -173,7 +173,12 @@ export default function App() {
 
   const saveTask = (task: Task) => {
     // a group has no predecessors and cannot be one
-    if (task.group) task = { ...task, deps: [] }
+    if (task.group) {
+      const links = task.deps.length + tasks.filter((t) => t.deps.includes(task.id)).length
+      const text = links === 1 ? 'A ligação “começa depois de” desta tarefa será removida' : `As ${links} ligações “começa depois de” desta tarefa serão removidas`
+      if (links && !confirm(`${text}, porque um grupo não tem predecessoras nem pode ser uma. Continuar?`)) return
+      task = { ...task, deps: [] }
+    }
     change((p) => {
       const next = p.tasks.some((t) => t.id === task.id) ? p.tasks.map((t) => (t.id === task.id ? task : t)) : [...p.tasks, task]
       return { ...p, tasks: task.group ? next.map((t) => ({ ...t, deps: t.deps.filter((d) => d !== task.id) })) : next }
