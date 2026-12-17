@@ -13,6 +13,7 @@ import { TaskDialog } from '@/components/task-dialog'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { TooltipProvider } from '@/components/ui/tooltip'
+import { DEFAULT_APPEARANCE, loadAppearance, saveAppearance, type Theme } from '@/lib/appearance'
 import { toMspdi } from '@/lib/mspdi'
 import { addDays, DEFAULT_COLOR, nextWorkingDay, schedule, workingDaysBetween, type Task } from '@/lib/schedule'
 import {
@@ -42,12 +43,22 @@ const I18N = {
   },
 }
 
-// Narrow day columns (rem at zoom 1) so a month scale shows several weeks at once.
-const GANTT_METRICS = { unitWidths: { month: 1.75 } }
+// Width of a day in the month scale (rem at zoom 1); narrow enough to show several weeks at once.
+const DAY_WIDTHS = { compact: 1.25, normal: 1.75, wide: 3 }
+const DEFAULT_AUTOSAVE_SECONDS = 30
+const systemIsDark = () => matchMedia('(prefers-color-scheme: dark)').matches
 
 // Widths of the list columns; "name" is the built-in task name column.
 const COLUMN_WIDTHS = { name: 230, assignee: 150, start: 84, end: 84, days: 56, progress: 52 }
 type ColumnId = keyof typeof COLUMN_WIDTHS
+// The columns that can be hidden in the settings (the task name always stays).
+const LIST_COLUMNS = [
+  { id: 'assignee', title: 'Atribuído para' },
+  { id: 'start', title: 'Início' },
+  { id: 'end', title: 'Fim' },
+  { id: 'days', title: 'Dias' },
+  { id: 'progress', title: '%' },
+]
 const MIN_COLUMN_WIDTH = 40
 
 /** Drag handle on a column header's edge; also works with the arrow keys, and a double click restores the default. */
@@ -88,8 +99,20 @@ function ColumnResizer({ label, side, width, onWidth, onReset }: {
 export default function App() {
   const [restored] = useState(loadAutosave)
   const [project, setProject] = useState<Project>(() => restored ?? emptyProject())
-  const [autosaveSeconds, setAutosaveSeconds] = useState(() => Number(localStorage.getItem('kp:autosaveSeconds')) || 30)
-  const [dark, setDark] = useState(() => document.documentElement.classList.contains('dark'))
+  const [autosaveSeconds, setAutosaveSeconds] = useState(() => Number(localStorage.getItem('kp:autosaveSeconds')) || DEFAULT_AUTOSAVE_SECONDS)
+  // 'kp:theme' is also read by index.html before the first paint; no entry means "same as the system"
+  const [theme, setTheme] = useState<Theme>(() => {
+    const stored = localStorage.getItem('kp:theme')
+    return stored === 'dark' || stored === 'light' ? stored : 'system'
+  })
+  const dark = theme === 'dark' || (theme === 'system' && systemIsDark())
+  useEffect(() => {
+    document.documentElement.classList.toggle('dark', dark)
+    if (theme === 'system') localStorage.removeItem('kp:theme')
+    else localStorage.setItem('kp:theme', theme)
+  }, [theme, dark])
+  const [appearance, setAppearance] = useState(loadAppearance)
+  useEffect(() => saveAppearance(appearance), [appearance])
   const [editing, setEditing] = useState<Task | null>(null)
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [importOpen, setImportOpen] = useState(false)
@@ -199,18 +222,16 @@ export default function App() {
       />
     )
     const cell = (id: ColumnId, title: string, text: (t: Task, s: { start: string; end: string }) => string): GanttColumn => ({
-      id, title: <>{title}{resizer(id, title)}</>, width: widths[id], align: 'end', className: 'relative',
+      id, title, width: widths[id], align: 'end', className: 'relative',
       render: ({ resource }) => {
         const t = tasks.find((o) => o.id === resource.id)
         const s = sched.get(resource.id)
         return t && s ? <span className="tabular-nums">{text(t, s)}</span> : null
       },
     })
-    return [
+    const all: GanttColumn[] = [
       {
-        id: 'assignee', width: widths.assignee, className: 'relative',
-        // the name column's header is not ours to draw on, so its handle sits on this column's left edge
-        title: <>{resizer('name', 'Tarefas', 'start')}Atribuído para{resizer('assignee', 'Atribuído para')}</>,
+        id: 'assignee', title: 'Atribuído para', width: widths.assignee, className: 'relative',
         render: ({ resource }) => {
           const name = tasks.find((o) => o.id === resource.id)?.assignee
           return name ? <span className="truncate" title={name}>{name}</span> : null
@@ -221,7 +242,22 @@ export default function App() {
       cell('days', 'Dias', (t, s) => String(t.group ? workingDaysBetween(s.start, s.end, holidays) : t.duration)),
       cell('progress', '%', (t) => (t.group ? '' : `${t.progress}%`)),
     ]
-  }, [tasks, sched, holidays, widths])
+    return all
+      .filter((c) => !appearance.hiddenColumns.includes(c.id))
+      .map((c, i) => {
+        const title = String(c.title)
+        // the name column's header is not ours to draw on, so its handle sits on the first column's left edge
+        return { ...c, title: <>{i === 0 && resizer('name', 'Tarefas', 'start')}{title}{resizer(c.id as ColumnId, title)}</> }
+      })
+  }, [tasks, sched, holidays, widths, appearance.hiddenColumns])
+
+  const metrics = useMemo(
+    () => ({
+      unitWidths: { month: DAY_WIDTHS[appearance.dayWidth] ?? DAY_WIDTHS.normal },
+      ...(appearance.compactRows && { minRowHeight: 1.75, rowPadding: 0.25 }),
+    }),
+    [appearance.dayWidth, appearance.compactRows],
+  )
 
   const offDays = useMemo(
     () => ({ weekendDays: [0, 6], dates: project.holidays.map((h) => toLocalDate(h.date)) }),
@@ -368,11 +404,12 @@ export default function App() {
     setStatus('')
   }
 
-  const toggleDark = () => {
-    const next = !dark
-    document.documentElement.classList.toggle('dark', next)
-    localStorage.setItem('kp:theme', next ? 'dark' : 'light')
-    setDark(next)
+  const resetSettings = () => {
+    setTheme('system')
+    setAppearance(DEFAULT_APPEARANCE)
+    setWidths(COLUMN_WIDTHS)
+    localStorage.setItem('kp:autosaveSeconds', String(DEFAULT_AUTOSAVE_SECONDS))
+    setAutosaveSeconds(DEFAULT_AUTOSAVE_SECONDS)
   }
 
   return (
@@ -410,10 +447,10 @@ export default function App() {
             <Button size="sm" variant="ghost" onClick={exportXml}>
               <FileDownIcon /> Exportar para MS Project (.xml)
             </Button>
-            <Button size="sm" variant="ghost" onClick={() => setSettingsOpen(true)}>
-              <SettingsIcon /> Feriados e configurações
+            <Button size="icon-sm" variant="ghost" onClick={() => setSettingsOpen(true)} aria-label="Configurações" title="Configurações">
+              <SettingsIcon />
             </Button>
-            <Button size="icon-sm" variant="ghost" onClick={toggleDark} aria-label={dark ? 'Usar tema claro' : 'Usar tema escuro'}>
+            <Button size="icon-sm" variant="ghost" onClick={() => setTheme(dark ? 'light' : 'dark')} aria-label={dark ? 'Usar tema claro' : 'Usar tema escuro'} title={dark ? 'Usar tema claro' : 'Usar tema escuro'}>
               {dark ? <SunIcon /> : <MoonIcon />}
             </Button>
           </div>
@@ -430,8 +467,10 @@ export default function App() {
           defaultScale="month"
           scheduleMode="single"
           weekStartsOn={1}
-          barLabel="auto"
-          metrics={GANTT_METRICS}
+          barLabel={appearance.barLabel}
+          dependencyLines={appearance.dependencyLines}
+          nowIndicator={appearance.nowIndicator}
+          metrics={metrics}
           collapsedGroups={collapsed}
           onCollapsedGroupsChange={setCollapsed}
           treeHeaderExtra={
@@ -477,6 +516,12 @@ export default function App() {
       {importOpen && <ImportDialog replaces={tasks.length} onImport={importTasks} onClose={() => setImportOpen(false)} />}
       {settingsOpen && (
         <SettingsDialog
+          theme={theme}
+          onTheme={setTheme}
+          appearance={appearance}
+          onAppearance={(patch) => setAppearance((prev) => ({ ...prev, ...patch }))}
+          columns={LIST_COLUMNS}
+          onReset={resetSettings}
           autosaveSeconds={autosaveSeconds}
           onAutosaveSeconds={(s) => {
             localStorage.setItem('kp:autosaveSeconds', String(s))

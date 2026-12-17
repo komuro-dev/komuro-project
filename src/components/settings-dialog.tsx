@@ -1,62 +1,133 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { Trash2Icon } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
+import { Checkbox } from '@/components/ui/checkbox'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { Switch } from '@/components/ui/switch'
+import type { Appearance, Theme } from '@/lib/appearance'
 import type { Holiday } from '@/lib/schedule'
 
-const INTERVALS = [
-  [10, '10 segundos'],
-  [30, '30 segundos'],
-  [60, '1 minuto'],
-  [300, '5 minutos'],
-] as const
+const INTERVALS = { 10: '10 segundos', 30: '30 segundos', 60: '1 minuto', 300: '5 minutos' }
+const THEMES = { system: 'Igual ao do sistema', light: 'Claro', dark: 'Escuro' }
+const DAY_WIDTHS = { compact: 'Estreita', normal: 'Normal', wide: 'Larga' }
+const BAR_LABELS = { auto: 'Dentro, ou ao lado se não couber', inside: 'Sempre dentro da barra', outside: 'Sempre ao lado da barra' }
 
 interface Props {
+  theme: Theme
+  onTheme: (theme: Theme) => void
+  appearance: Appearance
+  onAppearance: (patch: Partial<Appearance>) => void
+  /** The list columns that can be shown or hidden. */
+  columns: { id: string; title: string }[]
   autosaveSeconds: number
   onAutosaveSeconds: (seconds: number) => void
   holidays: Holiday[]
   onHolidays: (holidays: Holiday[]) => void
+  onReset: () => void
   onClose: () => void
 }
 
 const formatDate = (iso: string) => iso.split('-').reverse().join('/')
 
-export function SettingsDialog({ autosaveSeconds, onAutosaveSeconds, holidays, onHolidays, onClose }: Props) {
+function Choice<T extends string>({ id, label, value, options, onChange }: {
+  id: string
+  label: string
+  value: T
+  options: Record<T, string>
+  onChange: (value: T) => void
+}) {
+  return (
+    <div className="grid gap-2">
+      <Label htmlFor={id}>{label}</Label>
+      <Select value={value} onValueChange={(v) => onChange(v as T)}>
+        <SelectTrigger id={id} className="w-full">
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          {Object.entries<string>(options).map(([key, text]) => (
+            <SelectItem key={key} value={key}>
+              {text}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+    </div>
+  )
+}
+
+const Section = ({ title, children }: { title: string; children: ReactNode }) => (
+  <section className="grid gap-3 border-t pt-4">
+    <h3 className="font-medium">{title}</h3>
+    {children}
+  </section>
+)
+
+export function SettingsDialog({
+  theme, onTheme, appearance, onAppearance, columns, autosaveSeconds, onAutosaveSeconds, holidays, onHolidays, onReset, onClose,
+}: Props) {
   const [date, setDate] = useState('')
   const [name, setName] = useState('')
+  const toggle = (key: 'compactRows' | 'dependencyLines' | 'nowIndicator', text: string) => (
+    <Label className="font-normal">
+      <Switch checked={appearance[key]} onCheckedChange={(on) => onAppearance({ [key]: on })} />
+      {text}
+    </Label>
+  )
 
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent>
+      <DialogContent className="max-h-[92dvh] overflow-y-auto sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>Configurações</DialogTitle>
-          <DialogDescription>Sábados e domingos nunca contam como dia útil.</DialogDescription>
+          <DialogDescription>
+            A aparência e o salvamento automático ficam guardados neste navegador. Os feriados ficam no arquivo do projeto.
+          </DialogDescription>
         </DialogHeader>
 
-        <div className="grid gap-2">
-          <Label htmlFor="autosave">Salvar automaticamente a cada</Label>
-          <Select value={String(autosaveSeconds)} onValueChange={(v) => onAutosaveSeconds(Number(v))}>
-            <SelectTrigger id="autosave" className="w-full">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {INTERVALS.map(([seconds, text]) => (
-                <SelectItem key={seconds} value={String(seconds)}>
-                  {text}
-                </SelectItem>
+        <Section title="Aparência">
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Choice id="theme" label="Tema" value={theme} options={THEMES} onChange={onTheme} />
+            <Choice id="day-width" label="Largura dos dias" value={appearance.dayWidth} options={DAY_WIDTHS} onChange={(dayWidth) => onAppearance({ dayWidth })} />
+          </div>
+          <Choice id="bar-label" label="Nome da tarefa na barra" value={appearance.barLabel} options={BAR_LABELS} onChange={(barLabel) => onAppearance({ barLabel })} />
+          {toggle('compactRows', 'Linhas compactas (mais tarefas na tela)')}
+          {toggle('dependencyLines', 'Mostrar as setas de ligação entre tarefas')}
+          {toggle('nowIndicator', 'Mostrar a linha do dia de hoje')}
+          <fieldset>
+            <legend className="mb-2 text-sm font-medium">Colunas da lista</legend>
+            <div className="flex flex-wrap gap-x-4 gap-y-2">
+              {columns.map((c) => (
+                <Label key={c.id} className="font-normal">
+                  <Checkbox
+                    checked={!appearance.hiddenColumns.includes(c.id)}
+                    onCheckedChange={(on) =>
+                      onAppearance({ hiddenColumns: on ? appearance.hiddenColumns.filter((id) => id !== c.id) : [...appearance.hiddenColumns, c.id] })
+                    }
+                  />
+                  {c.title}
+                </Label>
               ))}
-            </SelectContent>
-          </Select>
-        </div>
+            </div>
+          </fieldset>
+        </Section>
 
-        <div className="grid gap-2">
-          <h3 className="text-sm font-medium">Feriados</h3>
+        <Section title="Salvamento automático">
+          <Choice
+            id="autosave"
+            label="Salvar automaticamente a cada"
+            value={String(autosaveSeconds) as `${keyof typeof INTERVALS}`}
+            options={INTERVALS}
+            onChange={(v) => onAutosaveSeconds(Number(v))}
+          />
+        </Section>
+
+        <Section title="Feriados">
           <p className="text-muted-foreground text-sm">
-            Dias sem trabalho neste projeto. Ficam gravados no arquivo do projeto.
+            Dias sem trabalho neste projeto. Sábados e domingos nunca contam como dia útil.
           </p>
           <form
             className="flex items-end gap-2"
@@ -72,7 +143,7 @@ export function SettingsDialog({ autosaveSeconds, onAutosaveSeconds, holidays, o
               <Label htmlFor="holiday-date">Data</Label>
               <Input id="holiday-date" type="date" required value={date} onChange={(e) => setDate(e.target.value)} />
             </div>
-            <div className="grid flex-1 gap-2">
+            <div className="grid min-w-0 flex-1 gap-2">
               <Label htmlFor="holiday-name">Nome</Label>
               <Input id="holiday-name" placeholder="Ex.: Natal" value={name} onChange={(e) => setName(e.target.value)} />
             </div>
@@ -83,7 +154,7 @@ export function SettingsDialog({ autosaveSeconds, onAutosaveSeconds, holidays, o
               {holidays.map((h) => (
                 <li key={h.date} className="flex items-center gap-3 py-1 ps-3 pe-1 text-sm">
                   <span className="tabular-nums">{formatDate(h.date)}</span>
-                  <span className="text-muted-foreground flex-1 truncate">{h.name}</span>
+                  <span className="text-muted-foreground min-w-0 flex-1 truncate">{h.name}</span>
                   <Button
                     variant="ghost"
                     size="icon-sm"
@@ -96,6 +167,12 @@ export function SettingsDialog({ autosaveSeconds, onAutosaveSeconds, holidays, o
               ))}
             </ul>
           )}
+        </Section>
+
+        <div className="border-t pt-4">
+          <Button variant="outline" onClick={onReset}>
+            Restaurar aparência e salvamento padrão
+          </Button>
         </div>
       </DialogContent>
     </Dialog>
