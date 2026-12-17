@@ -14,6 +14,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { DEFAULT_APPEARANCE, loadAppearance, saveAppearance, type Theme } from '@/lib/appearance'
+import { cn } from '@/lib/utils'
 import { toMspdi } from '@/lib/mspdi'
 import { addDays, DEFAULT_COLOR, nextWorkingDay, schedule, workingDaysBetween, type Task } from '@/lib/schedule'
 import {
@@ -62,6 +63,76 @@ const LIST_COLUMNS = [
 const MIN_COLUMN_WIDTH = 40
 
 /** Drag handle on a column header's edge; also works with the arrow keys, and a double click restores the default. */
+/** A list cell that turns into a field on click, so a value changes without opening the task dialog. */
+function InlineCell({ label, text, value, type = 'text', list, max, align = 'end', onCommit }: {
+  label: string
+  /** What the cell shows while not being edited. */
+  text: string
+  value: string
+  type?: 'text' | 'date' | 'number'
+  list?: string
+  max?: number
+  align?: 'start' | 'end'
+  onCommit: (value: string) => void
+}) {
+  const [draft, setDraft] = useState<string | null>(null)
+  const cancelled = useRef(false)
+  // the row itself reacts to drag, double click and keys; none of that should fire from the field
+  const quiet = { onPointerDown: stop, onMouseDown: stop, onClick: stop, onDoubleClick: stop }
+  if (draft === null)
+    return (
+      <button
+        type="button"
+        {...quiet}
+        title={`${label}: clique para alterar`}
+        aria-label={`${label}: ${text || 'vazio'}`}
+        className={cn('hover:bg-accent focus-visible:ring-ring h-6 w-full min-w-0 cursor-text truncate rounded px-1 tabular-nums outline-none focus-visible:ring-2', align === 'end' ? 'text-end' : 'text-start')}
+        onClick={(e) => {
+          e.stopPropagation()
+          cancelled.current = false
+          setDraft(value)
+        }}
+      >
+        {text}
+      </button>
+    )
+  const commit = () => {
+    setDraft(null)
+    if (cancelled.current || draft === value) return
+    const n = Number(draft)
+    if (type === 'number' && (draft === '' || !Number.isInteger(n) || n < 0 || n > (max ?? Infinity))) return
+    if (type === 'date' && !/^\d{4}-\d{2}-\d{2}$/.test(draft)) return
+    onCommit(draft)
+  }
+  return (
+    <input
+      {...quiet}
+      autoFocus
+      aria-label={label}
+      type={type}
+      list={list}
+      min={type === 'number' ? 0 : undefined}
+      max={max}
+      value={draft}
+      onChange={(e) => setDraft(e.target.value)}
+      onFocus={(e) => type !== 'date' && e.target.select()}
+      onBlur={commit}
+      onKeyDown={(e) => {
+        e.stopPropagation()
+        if (e.key === 'Escape') cancelled.current = true
+        if (e.key === 'Enter' || e.key === 'Escape') e.currentTarget.blur()
+      }}
+      className={cn(
+        'bg-background ring-ring h-6 w-full min-w-0 rounded px-1 tabular-nums outline-none ring-2',
+        // no room for the calendar button or the spinner in these narrow columns
+        '[appearance:textfield] [&::-webkit-calendar-picker-indicator]:hidden [&::-webkit-inner-spin-button]:appearance-none',
+        align === 'end' ? 'text-end' : 'text-start',
+      )}
+    />
+  )
+}
+const stop = (e: { stopPropagation: () => void }) => e.stopPropagation()
+
 function ColumnResizer({ label, side, width, onWidth, onReset }: {
   label: string
   side: 'start' | 'end'
@@ -211,6 +282,8 @@ export default function App() {
     [tasks, sched],
   )
 
+  const taskById = useMemo(() => new Map(tasks.map((t) => [t.id, t])), [tasks])
+  const people = useMemo(() => [...new Set(tasks.flatMap((t) => t.assignee ?? []))].sort((a, b) => a.localeCompare(b)), [tasks])
   const columns = useMemo((): GanttColumn[] => {
     const resizer = (id: ColumnId, label: string, side: 'start' | 'end' = 'end') => (
       <ColumnResizer
@@ -221,26 +294,46 @@ export default function App() {
         onReset={() => setWidths((prev) => ({ ...prev, [id]: COLUMN_WIDTHS[id] }))}
       />
     )
-    const cell = (id: ColumnId, title: string, text: (t: Task, s: { start: string; end: string }) => string): GanttColumn => ({
+    const patch = (id: string, values: Partial<Task>) =>
+      change((p) => ({ ...p, tasks: p.tasks.map((t) => (t.id === id ? { ...t, ...values } : t)) }))
+    // `edit` gives the field for a task; groups are calculated, so they stay as plain text
+    const cell = (
+      id: ColumnId, title: string,
+      text: (t: Task, s: { start: string; end: string }) => string,
+      edit?: (t: Task, s: { start: string; end: string }) => { value: string; type: 'date' | 'number'; max?: number; commit: (v: string) => Partial<Task> },
+    ): GanttColumn => ({
       id, title, width: widths[id], align: 'end', className: 'relative',
       render: ({ resource }) => {
-        const t = tasks.find((o) => o.id === resource.id)
+        const t = taskById.get(resource.id)
         const s = sched.get(resource.id)
-        return t && s ? <span className="tabular-nums">{text(t, s)}</span> : null
+        if (!t || !s) return null
+        const e = !t.group && edit?.(t, s)
+        if (!e) return <span className="px-1 tabular-nums">{text(t, s)}</span>
+        return <InlineCell label={`${title} de ${t.name}`} text={text(t, s)} value={e.value} type={e.type} max={e.max} onCommit={(v) => patch(t.id, e.commit(v))} />
       },
     })
     const all: GanttColumn[] = [
       {
         id: 'assignee', title: 'Atribuído para', width: widths.assignee, className: 'relative',
         render: ({ resource }) => {
-          const name = tasks.find((o) => o.id === resource.id)?.assignee
-          return name ? <span className="truncate" title={name}>{name}</span> : null
+          const t = taskById.get(resource.id)
+          if (!t || t.group) return null
+          return (
+            <InlineCell
+              label={`Atribuído para de ${t.name}`} align="start" list="row-people"
+              text={t.assignee ?? ''} value={t.assignee ?? ''}
+              onCommit={(v) => patch(t.id, { assignee: v.trim() || undefined })}
+            />
+          )
         },
       },
-      cell('start', 'Início', (_, s) => shortDate(s.start)),
+      // the field starts from the date on screen; a task held back by a predecessor keeps following it
+      cell('start', 'Início', (_, s) => shortDate(s.start), (_, s) => ({ value: s.start, type: 'date', commit: (v) => ({ start: v }) })),
       cell('end', 'Fim', (_, s) => shortDate(s.end)),
-      cell('days', 'Dias', (t, s) => String(t.group ? workingDaysBetween(s.start, s.end, holidays) : t.duration)),
-      cell('progress', '%', (t) => (t.group ? '' : `${t.progress}%`)),
+      cell('days', 'Dias', (t, s) => String(t.group ? workingDaysBetween(s.start, s.end, holidays) : t.duration),
+        (t) => ({ value: String(t.duration), type: 'number', max: 10000, commit: (v) => ({ duration: Number(v) }) })),
+      cell('progress', '%', (t) => (t.group ? '' : `${t.progress}%`),
+        (t) => ({ value: String(t.progress), type: 'number', max: 100, commit: (v) => ({ progress: Number(v) }) })),
     ]
     return all
       .filter((c) => !appearance.hiddenColumns.includes(c.id))
@@ -249,7 +342,7 @@ export default function App() {
         // the name column's header is not ours to draw on, so its handle sits on the first column's left edge
         return { ...c, title: <>{i === 0 && resizer('name', 'Tarefas', 'start')}{title}{resizer(c.id as ColumnId, title)}</> }
       })
-  }, [tasks, sched, holidays, widths, appearance.hiddenColumns])
+  }, [taskById, sched, holidays, widths, appearance.hiddenColumns])
 
   const metrics = useMemo(
     () => ({
@@ -415,6 +508,11 @@ export default function App() {
   return (
     <TooltipProvider>
       <div className="flex h-dvh flex-col">
+        <datalist id="row-people">
+          {people.map((name) => (
+            <option key={name} value={name} />
+          ))}
+        </datalist>
         <header className="flex flex-wrap items-center gap-2 border-b px-3 py-2">
           <span className="bg-primary text-primary-foreground rounded-md px-2 py-1 text-sm font-bold" title="Komuro Project">
             KP
