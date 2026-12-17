@@ -42,6 +42,46 @@ const I18N = {
   },
 }
 
+// Widths of the list columns; "name" is the built-in task name column.
+const COLUMN_WIDTHS = { name: 230, assignee: 150, start: 84, end: 84, days: 56, progress: 52 }
+type ColumnId = keyof typeof COLUMN_WIDTHS
+const MIN_COLUMN_WIDTH = 40
+
+/** Drag handle on a column header's edge; also works with the arrow keys, and a double click restores the default. */
+function ColumnResizer({ label, side, width, onWidth, onReset }: {
+  label: string
+  side: 'start' | 'end'
+  width: number
+  onWidth: (width: number) => void
+  onReset: () => void
+}) {
+  const drag = useRef<{ x: number; width: number } | null>(null)
+  const set = (w: number) => onWidth(Math.max(MIN_COLUMN_WIDTH, Math.round(w)))
+  return (
+    <span
+      role="separator"
+      aria-orientation="vertical"
+      aria-label={`Largura da coluna ${label}`}
+      aria-valuenow={width}
+      tabIndex={0}
+      title="Arraste para mudar a largura"
+      className={`hover:bg-primary/40 focus-visible:bg-primary/60 active:bg-primary/60 absolute inset-y-1 z-10 w-1.5 cursor-col-resize touch-none rounded-full outline-none ${side === 'end' ? '-end-0.5' : '-start-1'}`}
+      onPointerDown={(e) => {
+        e.currentTarget.setPointerCapture(e.pointerId)
+        drag.current = { x: e.clientX, width }
+      }}
+      onPointerMove={(e) => drag.current && set(drag.current.width + e.clientX - drag.current.x)}
+      onPointerUp={() => (drag.current = null)}
+      onPointerCancel={() => (drag.current = null)}
+      onDoubleClick={onReset}
+      onKeyDown={(e) => {
+        if (e.key === 'ArrowLeft') set(width - 10)
+        else if (e.key === 'ArrowRight') set(width + 10)
+      }}
+    />
+  )
+}
+
 export default function App() {
   const [restored] = useState(loadAutosave)
   const [project, setProject] = useState<Project>(() => restored ?? emptyProject())
@@ -50,6 +90,14 @@ export default function App() {
   const [editing, setEditing] = useState<Task | null>(null)
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [importOpen, setImportOpen] = useState(false)
+  const [widths, setWidths] = useState<typeof COLUMN_WIDTHS>(() => {
+    try {
+      return { ...COLUMN_WIDTHS, ...JSON.parse(localStorage.getItem('kp:columns') ?? '{}') }
+    } catch {
+      return COLUMN_WIDTHS
+    }
+  })
+  useEffect(() => localStorage.setItem('kp:columns', JSON.stringify(widths)), [widths])
   const [status, setStatus] = useState(restored ? 'Trabalho anterior restaurado do salvamento automático.' : '')
   const [error, setError] = useState('')
 
@@ -137,8 +185,17 @@ export default function App() {
   )
 
   const columns = useMemo((): GanttColumn[] => {
-    const cell = (id: string, title: string, width: number, text: (t: Task, s: { start: string; end: string }) => string): GanttColumn => ({
-      id, title, width, align: 'end',
+    const resizer = (id: ColumnId, label: string, side: 'start' | 'end' = 'end') => (
+      <ColumnResizer
+        label={label}
+        side={side}
+        width={widths[id]}
+        onWidth={(w) => setWidths((prev) => ({ ...prev, [id]: w }))}
+        onReset={() => setWidths((prev) => ({ ...prev, [id]: COLUMN_WIDTHS[id] }))}
+      />
+    )
+    const cell = (id: ColumnId, title: string, text: (t: Task, s: { start: string; end: string }) => string): GanttColumn => ({
+      id, title: <>{title}{resizer(id, title)}</>, width: widths[id], align: 'end', className: 'relative',
       render: ({ resource }) => {
         const t = tasks.find((o) => o.id === resource.id)
         const s = sched.get(resource.id)
@@ -147,18 +204,20 @@ export default function App() {
     })
     return [
       {
-        id: 'assignee', title: 'Atribuído para', width: 150,
+        id: 'assignee', width: widths.assignee, className: 'relative',
+        // the name column's header is not ours to draw on, so its handle sits on this column's left edge
+        title: <>{resizer('name', 'Tarefas', 'start')}Atribuído para{resizer('assignee', 'Atribuído para')}</>,
         render: ({ resource }) => {
           const name = tasks.find((o) => o.id === resource.id)?.assignee
           return name ? <span className="truncate" title={name}>{name}</span> : null
         },
       },
-      cell('start', 'Início', 84, (_, s) => shortDate(s.start)),
-      cell('end', 'Fim', 84, (_, s) => shortDate(s.end)),
-      cell('days', 'Dias', 56, (t, s) => String(t.group ? workingDaysBetween(s.start, s.end, holidays) : t.duration)),
-      cell('progress', '%', 52, (t) => (t.group ? '' : `${t.progress}%`)),
+      cell('start', 'Início', (_, s) => shortDate(s.start)),
+      cell('end', 'Fim', (_, s) => shortDate(s.end)),
+      cell('days', 'Dias', (t, s) => String(t.group ? workingDaysBetween(s.start, s.end, holidays) : t.duration)),
+      cell('progress', '%', (t) => (t.group ? '' : `${t.progress}%`)),
     ]
-  }, [tasks, sched, holidays])
+  }, [tasks, sched, holidays, widths])
 
   const offDays = useMemo(
     () => ({ weekendDays: [0, 6], dates: project.holidays.map((h) => toLocalDate(h.date)) }),
@@ -368,7 +427,7 @@ export default function App() {
           scheduleMode="single"
           rowCheckboxes={false}
           displayCreateTaskHint
-          treePanel={{ width: 680, nameColumnWidth: 230, maxWidth: 1100 }}
+          treePanel={{ width: 680, nameColumnWidth: widths.name, maxWidth: 1600 }}
           onCreateTask={newTask}
           onEventUpdate={onEventUpdate}
           onEventDoubleClick={(o) => openTask(o.eventId)}
