@@ -37,6 +37,7 @@ export function TaskDialog({ task, tasks, onSave, onDelete, onClose }: Props) {
   const plain = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
   const groupName = (o: Task) => (o.parentId ? label(byId.get(o.parentId) ?? o) : '')
   const people = [...new Set(tasks.flatMap((o) => o.assignee ?? []))].sort((a, b) => a.localeCompare(b))
+  const [typingPerson, setTypingPerson] = useState(people.length === 0)
   const predecessors = tasks.filter(
     (o) => o.id !== task.id && !o.group && !wouldCycle(tasks, task.id, o.id),
   )
@@ -93,18 +94,41 @@ export function TaskDialog({ task, tasks, onSave, onDelete, onClose }: Props) {
           {!isGroup && (
             <div className="grid gap-2">
               <Label htmlFor="task-assignee">Atribuído para</Label>
-              <Input
-                id="task-assignee"
-                list="task-people"
-                placeholder="Escolha um nome ou digite um novo"
-                value={t.assignee ?? ''}
-                onChange={(e) => set({ assignee: e.target.value || undefined })}
-              />
-              <datalist id="task-people">
-                {people.map((name) => (
-                  <option key={name} value={name} />
-                ))}
-              </datalist>
+              {typingPerson ? (
+                <div className="flex gap-2">
+                  <Input
+                    id="task-assignee"
+                    autoFocus={people.length > 0}
+                    placeholder="Digite o nome"
+                    value={t.assignee ?? ''}
+                    onChange={(e) => set({ assignee: e.target.value || undefined })}
+                  />
+                  {people.length > 0 && (
+                    <Button type="button" variant="outline" onClick={() => { set({ assignee: undefined }); setTypingPerson(false) }}>
+                      Escolher da lista
+                    </Button>
+                  )}
+                </div>
+              ) : (
+                // a list, not suggestions: suggestions only show the names that match what is already typed
+                <Select
+                  value={t.assignee ?? 'none'}
+                  onValueChange={(v) => (v === 'new' ? (set({ assignee: undefined }), setTypingPerson(true)) : set({ assignee: v === 'none' ? undefined : v }))}
+                >
+                  <SelectTrigger id="task-assignee" className="w-full min-w-0 [&>span]:truncate">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="none">Ninguém</SelectItem>
+                    {people.map((name) => (
+                      <SelectItem key={name} value={`${name}`}>
+                        {name}
+                      </SelectItem>
+                    ))}
+                    <SelectItem value="new">Outro nome…</SelectItem>
+                  </SelectContent>
+                </Select>
+              )}
             </div>
           )}
 
