@@ -111,6 +111,14 @@ export function toMspdi(project: Project): string {
     })
     .join('\n')
 
+  // People become work resources, each assigned full time to their tasks.
+  const people = [...new Set(rows.flatMap((r) => (!r.summary && r.task.assignee) || []))]
+  const resources = people.map((name, i) => `<Resource>${tag('UID', i + 1)}${tag('ID', i + 1)}${tag('Name', name)}${tag('Type', 1)}</Resource>`).join('')
+  const assignments = rows
+    .filter((r) => !r.summary && r.task.assignee)
+    .map((r, i) => `<Assignment>${tag('UID', i + 1)}${tag('TaskUID', r.uid)}${tag('ResourceUID', people.indexOf(r.task.assignee!) + 1)}${tag('Units', 1)}</Assignment>`)
+    .join('')
+
   return [
     '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>',
     '<Project xmlns="http://schemas.microsoft.com/project">',
@@ -121,6 +129,7 @@ export function toMspdi(project: Project): string {
     `<Calendars><Calendar>${tag('UID', 1)}${tag('Name', 'Standard')}${tag('IsBaseCalendar', 1)}${tag('BaseCalendarUID', -1)}` +
       `<WeekDays>${weekDays}${legacyHolidays}</WeekDays>${exceptions ? `<Exceptions>${exceptions}</Exceptions>` : ''}</Calendar></Calendars>`,
     `<Tasks>\n${tasks}\n</Tasks>`,
+    ...(people.length ? [`<Resources>${resources}</Resources>`, `<Assignments>${assignments}</Assignments>`] : []),
     '</Project>',
     '',
   ].join('\n')

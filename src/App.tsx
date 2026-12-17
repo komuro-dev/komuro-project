@@ -1,12 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { addDays as addDaysToDate, format } from 'date-fns'
 import { ptBR } from 'date-fns/locale'
-import { FileDownIcon, FolderOpenIcon, FolderPlusIcon, MoonIcon, PlusIcon, SaveIcon, SettingsIcon, SunIcon, FilePlusIcon } from 'lucide-react'
+import { FileDownIcon, FileSpreadsheetIcon, FolderOpenIcon, FolderPlusIcon, MoonIcon, PlusIcon, SaveIcon, SettingsIcon, SunIcon, FilePlusIcon } from 'lucide-react'
 
 import { Gantt, type GanttColumn } from '@/components/reui/gantt/gantt'
 import { GanttNav } from '@/components/reui/gantt/gantt-nav'
 import type { GanttEvent, GanttProposedUpdate, GanttResource } from '@/components/reui/gantt/gantt-types'
 import { GanttView } from '@/components/reui/gantt/gantt-view'
+import { ImportDialog } from '@/components/import-dialog'
 import { SettingsDialog } from '@/components/settings-dialog'
 import { TaskDialog } from '@/components/task-dialog'
 import { Button } from '@/components/ui/button'
@@ -48,6 +49,7 @@ export default function App() {
   const [dark, setDark] = useState(() => document.documentElement.classList.contains('dark'))
   const [editing, setEditing] = useState<Task | null>(null)
   const [settingsOpen, setSettingsOpen] = useState(false)
+  const [importOpen, setImportOpen] = useState(false)
   const [status, setStatus] = useState(restored ? 'Trabalho anterior restaurado do salvamento automático.' : '')
   const [error, setError] = useState('')
 
@@ -144,6 +146,13 @@ export default function App() {
       },
     })
     return [
+      {
+        id: 'assignee', title: 'Atribuído para', width: 150,
+        render: ({ resource }) => {
+          const name = tasks.find((o) => o.id === resource.id)?.assignee
+          return name ? <span className="truncate" title={name}>{name}</span> : null
+        },
+      },
       cell('start', 'Início', 84, (_, s) => shortDate(s.start)),
       cell('end', 'Fim', 84, (_, s) => shortDate(s.end)),
       cell('days', 'Dias', 56, (t, s) => String(t.group ? workingDaysBetween(s.start, s.end, holidays) : t.duration)),
@@ -173,6 +182,7 @@ export default function App() {
 
   const saveTask = (task: Task) => {
     // a group has no predecessors and cannot be one
+    task = { ...task, assignee: task.group ? undefined : task.assignee?.trim() || undefined }
     if (task.group) {
       const links = task.deps.length + tasks.filter((t) => t.deps.includes(task.id)).length
       const text = links === 1 ? 'A ligação “começa depois de” desta tarefa será removida' : `As ${links} ligações “começa depois de” desta tarefa serão removidas`
@@ -272,6 +282,15 @@ export default function App() {
       setStatus(handle ? `Salvo no arquivo às ${clock()}.` : `Arquivo baixado às ${clock()}.`)
     })
 
+  // Replaces the tasks; the holidays stay, they are about the calendar and not the sheet.
+  const importTasks = (name: string, imported: Task[]) => {
+    fileHandle.current = undefined
+    change((p) => ({ ...p, name, tasks: imported }))
+    setImportOpen(false)
+    setError('')
+    setStatus(`${imported.filter((t) => !t.group).length} tarefas importadas de “${name}”.`)
+  }
+
   // Export only: never becomes the file autosave writes to.
   const exportXml = () =>
     run(async () => {
@@ -319,6 +338,9 @@ export default function App() {
             <Button size="sm" variant="ghost" onClick={open}>
               <FolderOpenIcon /> Abrir
             </Button>
+            <Button size="sm" variant="ghost" onClick={() => setImportOpen(true)}>
+              <FileSpreadsheetIcon /> Importar Excel
+            </Button>
             <Button size="sm" variant="outline" onClick={save}>
               <SaveIcon /> Salvar
             </Button>
@@ -346,7 +368,7 @@ export default function App() {
           scheduleMode="single"
           rowCheckboxes={false}
           displayCreateTaskHint
-          treePanel={{ width: 520, nameColumnWidth: 220, maxWidth: 900 }}
+          treePanel={{ width: 680, nameColumnWidth: 230, maxWidth: 1100 }}
           onCreateTask={newTask}
           onEventUpdate={onEventUpdate}
           onEventDoubleClick={(o) => openTask(o.eventId)}
@@ -374,6 +396,7 @@ export default function App() {
       {editing && (
         <TaskDialog key={editing.id} task={editing} tasks={tasks} onSave={saveTask} onDelete={deleteTask} onClose={() => setEditing(null)} />
       )}
+      {importOpen && <ImportDialog replaces={tasks.length} onImport={importTasks} onClose={() => setImportOpen(false)} />}
       {settingsOpen && (
         <SettingsDialog
           autosaveSeconds={autosaveSeconds}

@@ -40,6 +40,7 @@ export function parseProject(text: string): Project {
       progress: int(t.progress, 0, 100),
       deps: Array.isArray(t.deps) ? t.deps.filter((x: unknown) => typeof x === 'string') : [],
       parentId: typeof t.parentId === 'string' ? t.parentId : undefined,
+      assignee: (typeof t.assignee === 'string' && t.assignee.trim()) || undefined,
       color: typeof t.color === 'string' && /^#[0-9a-f]{6}$/i.test(t.color) ? t.color : undefined,
     }
   })

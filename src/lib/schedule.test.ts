@@ -46,7 +46,7 @@ test('cycles do not hang; a group spans what is inside it', () => {
 import { parseProject, serialize } from './storage'
 
 test('project file round-trips and bad files are rejected', () => {
-  const p = { name: 'X', holidays: [{ date: '2026-12-25', name: 'Natal' }], tasks: [{ ...task('a', '2026-12-17', 2), group: true }, task('b', '2026-12-17', 1, [], 'a')] }
+  const p = { name: 'X', holidays: [{ date: '2026-12-25', name: 'Natal' }], tasks: [{ ...task('a', '2026-12-17', 2), group: true }, { ...task('b', '2026-12-17', 1, [], 'a'), assignee: 'Ana' }] }
   expect(parseProject(serialize(p))).toEqual({ ...p, tasks: p.tasks.map((t) => ({ ...t, color: undefined })) })
   // files from before groups existed: whatever has tasks inside it is a group
   const old = { ...p, tasks: [{ ...task('a', '2026-12-17', 2, ['b']) }, task('b', '2026-12-17', 1, [], 'a')] }

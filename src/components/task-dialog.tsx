@@ -32,6 +32,7 @@ export function TaskDialog({ task, tasks, onSave, onDelete, onClose }: Props) {
     return false
   }
   const parents = tasks.filter((o) => o.group && !isInside(o))
+  const people = [...new Set(tasks.flatMap((o) => o.assignee ?? []))].sort((a, b) => a.localeCompare(b))
   const predecessors = tasks.filter(
     (o) => o.id !== task.id && !o.group && !wouldCycle(tasks, task.id, o.id),
   )
@@ -80,6 +81,24 @@ export function TaskDialog({ task, tasks, onSave, onDelete, onClose }: Props) {
                 <Label htmlFor="task-progress">Concluído (%)</Label>
                 <Input id="task-progress" type="number" min={0} max={100} required value={t.progress} onChange={(e) => set({ progress: Math.min(100, Math.max(0, Math.round(e.target.valueAsNumber) || 0)) })} />
               </div>
+            </div>
+          )}
+
+          {!isGroup && (
+            <div className="grid gap-2">
+              <Label htmlFor="task-assignee">Atribuído para</Label>
+              <Input
+                id="task-assignee"
+                list="task-people"
+                placeholder="Escolha um nome ou digite um novo"
+                value={t.assignee ?? ''}
+                onChange={(e) => set({ assignee: e.target.value || undefined })}
+              />
+              <datalist id="task-people">
+                {people.map((name) => (
+                  <option key={name} value={name} />
+                ))}
+              </datalist>
             </div>
           )}
 

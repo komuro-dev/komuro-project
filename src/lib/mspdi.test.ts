@@ -10,8 +10,8 @@ const xml = toMspdi({
   name: 'Site <novo> & "cia"',
   holidays: [{ date: '2026-12-25', name: "Natal d'ouro <&>" }],
   tasks: [
-    task({ id: 'a', name: 'Análise & <desenho>', start: '2026-12-21', duration: 4, progress: 100, parentId: 'g' }),
-    task({ id: 'b', name: 'Desenvolvimento', duration: 3, progress: 40, deps: ['a', 'a', 'g', 'gone'], parentId: 'g' }),
+    task({ id: 'a', name: 'Análise & <desenho>', start: '2026-12-21', duration: 4, progress: 100, parentId: 'g', assignee: 'Ana & Cia' }),
+    task({ id: 'b', name: 'Desenvolvimento', duration: 3, progress: 40, deps: ['a', 'a', 'g', 'gone'], parentId: 'g', assignee: 'Ana & Cia' }),
     task({ id: 'g', name: 'Fase 1', group: true }),
     task({ id: 'm', name: 'Entrega', duration: 0, deps: ['b'] }),
     task({ id: 'e', name: 'Vazio', group: true, start: '2026-12-26' }),
@@ -63,8 +63,17 @@ test('tasks: outline, scheduled dates, links, milestone', () => {
   expect(m).toContain('<PredecessorUID>3</PredecessorUID>')
 })
 
+test('people become resources assigned to their tasks', () => {
+  expect(xml).toContain('<Resources><Resource><UID>1</UID><ID>1</ID><Name>Ana &amp; Cia</Name><Type>1</Type></Resource></Resources>')
+  expect(xml).toContain(
+    '<Assignments><Assignment><UID>1</UID><TaskUID>2</TaskUID><ResourceUID>1</ResourceUID><Units>1</Units></Assignment>' +
+      '<Assignment><UID>2</UID><TaskUID>3</TaskUID><ResourceUID>1</ResourceUID><Units>1</Units></Assignment></Assignments>',
+  )
+})
+
 test('empty project still exports', () => {
   const empty = toMspdi({ name: '', tasks: [], holidays: [] })
   expect(empty).toContain('<Tasks>')
   expect(empty).not.toContain('StartDate')
+  expect(empty).not.toContain('Resources')
 })

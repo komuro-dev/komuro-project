@@ -14,6 +14,8 @@ export interface Task {
   deps: string[]
   parentId?: string
   color?: string
+  /** Person responsible. The project's list of people is simply every distinct name used here. */
+  assignee?: string
   /**
    * A group only gathers other tasks: its dates are calculated from what is
    * inside it, and its own start, duration, progress and deps are ignored.
