@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { addDays as addDaysToDate, format } from 'date-fns'
 import { ptBR } from 'date-fns/locale'
-import { FileDownIcon, FileSpreadsheetIcon, FolderOpenIcon, FolderPlusIcon, MoonIcon, PlusIcon, SaveIcon, SettingsIcon, SunIcon, FilePlusIcon } from 'lucide-react'
+import { ChevronsDownUpIcon, ChevronsUpDownIcon, FileDownIcon, FileSpreadsheetIcon, FolderOpenIcon, FolderPlusIcon, MoonIcon, PlusIcon, SaveIcon, SettingsIcon, SunIcon, FilePlusIcon } from 'lucide-react'
 
 import { Gantt, type GanttColumn } from '@/components/reui/gantt/gantt'
 import { GanttNav } from '@/components/reui/gantt/gantt-nav'
@@ -93,6 +93,7 @@ export default function App() {
   const [editing, setEditing] = useState<Task | null>(null)
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [importOpen, setImportOpen] = useState(false)
+  const [collapsed, setCollapsed] = useState<string[]>([])
   const [widths, setWidths] = useState<typeof COLUMN_WIDTHS>(() => {
     try {
       return { ...COLUMN_WIDTHS, ...JSON.parse(localStorage.getItem('kp:columns') ?? '{}') }
@@ -431,6 +432,18 @@ export default function App() {
           weekStartsOn={1}
           barLabel="auto"
           metrics={GANTT_METRICS}
+          collapsedGroups={collapsed}
+          onCollapsedGroupsChange={setCollapsed}
+          treeHeaderExtra={
+            <>
+              <Button size="icon-xs" variant="ghost" title="Abrir todos os grupos" aria-label="Abrir todos os grupos" onClick={() => setCollapsed([])}>
+                <ChevronsUpDownIcon />
+              </Button>
+              <Button size="icon-xs" variant="ghost" title="Fechar todos os grupos" aria-label="Fechar todos os grupos" onClick={() => setCollapsed(tasks.filter((t) => t.group).map((t) => t.id))}>
+                <ChevronsDownUpIcon />
+              </Button>
+            </>
+          }
           rowCheckboxes={false}
           displayCreateTaskHint
           treePanel={{ width: 680, nameColumnWidth: widths.name, maxWidth: 1600 }}

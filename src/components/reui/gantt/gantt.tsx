@@ -1372,6 +1372,8 @@ interface GanttViewConfig<TData = unknown> {
    * home for an add/remove-columns dropdown menu.
    */
   columnsMenu?: ReactNode
+  /** KP: content for the empty strip of the tree header, under the column titles. */
+  treeHeaderExtra?: ReactNode
   /** Tree-panel width, splitter bounds, and resizability. */
   treePanel?: GanttTreePanelConfig
   /**
@@ -1577,6 +1579,7 @@ const VIEW_CONFIG_KEYS: Array<keyof GanttViewConfig> = [
   "offDays",
   "columns",
   "columnsMenu",
+  "treeHeaderExtra",
   "treePanel",
   "metrics",
   "timelineLines",

@@ -130,7 +130,9 @@ export function TaskDialog({ task, tasks, onSave, onDelete, onClose }: Props) {
           {!isGroup && predecessors.length > 0 && (
             <fieldset className="grid gap-2">
               <legend className="mb-2 text-sm font-medium">Começa depois de</legend>
-              <div className="grid max-h-36 gap-2 overflow-y-auto rounded-md border p-3">
+              {/* relative: each checkbox carries a hidden absolutely-positioned input, which otherwise escapes this
+                  scroll box and makes the whole dialog scroll */}
+              <div className="relative grid max-h-36 gap-2 overflow-y-auto rounded-md border p-3">
                 {predecessors.map((o) => (
                   <Label key={o.id} className="min-w-0 font-normal">
                     <Checkbox

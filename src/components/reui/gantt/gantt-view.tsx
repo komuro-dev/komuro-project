@@ -2285,6 +2285,11 @@ function GanttView({
             </div>
           )}
         </div>
+        {viewConfig.treeHeaderExtra && (
+          <div data-slot="gantt-tree-header-extra" className="sticky start-0 flex h-8 w-fit items-center ps-2">
+            {viewConfig.treeHeaderExtra}
+          </div>
+        )}
       </div>
       <div ref={treeRowsRef} className="flex flex-col">
         {rows.map((row) => (
