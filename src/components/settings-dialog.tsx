@@ -9,14 +9,12 @@ import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Switch } from '@/components/ui/switch'
 import type { Appearance, Theme } from '@/lib/appearance'
+import { LANGUAGES, tr, type Language } from '@/lib/i18n'
 import type { Holiday } from '@/lib/schedule'
 
-const INTERVALS = { 10: '10 segundos', 30: '30 segundos', 60: '1 minuto', 300: '5 minutos' }
-const THEMES = { system: 'Igual ao do sistema', light: 'Claro', dark: 'Escuro' }
-const DAY_WIDTHS = { compact: 'Estreita', normal: 'Normal', wide: 'Larga' }
-const BAR_LABELS = { auto: 'Dentro, ou ao lado se não couber', inside: 'Sempre dentro da barra', outside: 'Sempre ao lado da barra' }
-
 interface Props {
+  language: Language
+  onLanguage: (language: Language) => void
   theme: Theme
   onTheme: (theme: Theme) => void
   appearance: Appearance
@@ -67,10 +65,14 @@ const Section = ({ title, children }: { title: string; children: ReactNode }) =>
 )
 
 export function SettingsDialog({
-  theme, onTheme, appearance, onAppearance, columns, autosaveSeconds, onAutosaveSeconds, holidays, onHolidays, onReset, onClose,
+  language, onLanguage, theme, onTheme, appearance, onAppearance, columns, autosaveSeconds, onAutosaveSeconds, holidays, onHolidays, onReset, onClose,
 }: Props) {
   const [date, setDate] = useState('')
   const [name, setName] = useState('')
+  const INTERVALS = { 10: tr('10 segundos'), 30: tr('30 segundos'), 60: tr('1 minuto'), 300: tr('5 minutos') }
+  const THEMES = { system: tr('Igual ao do sistema'), light: tr('Claro'), dark: tr('Escuro') }
+  const DAY_WIDTHS = { compact: tr('Estreita'), normal: tr('Normal'), wide: tr('Larga') }
+  const BAR_LABELS = { auto: tr('Dentro, ou ao lado se não couber'), inside: tr('Sempre dentro da barra'), outside: tr('Sempre ao lado da barra') }
   const toggle = (key: 'compactRows' | 'dependencyLines' | 'nowIndicator', text: string) => (
     <Label className="font-normal">
       <Switch checked={appearance[key]} onCheckedChange={(on) => onAppearance({ [key]: on })} />
@@ -82,23 +84,26 @@ export function SettingsDialog({
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="max-h-[92dvh] overflow-y-auto sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle>Configurações</DialogTitle>
+          <DialogTitle>{tr('Configurações')}</DialogTitle>
           <DialogDescription>
-            A aparência e o salvamento automático ficam guardados neste navegador. Os feriados ficam no arquivo do projeto.
+            {tr('A aparência e o salvamento automático ficam guardados neste navegador. Os feriados ficam no arquivo do projeto.')}
           </DialogDescription>
         </DialogHeader>
 
-        <Section title="Aparência">
+        {/* first and never translated, so anyone can find it */}
+        <Choice id="language" label="Idioma / Language / 言語 / 语言" value={language} options={LANGUAGES} onChange={onLanguage} />
+
+        <Section title={tr('Aparência')}>
           <div className="grid gap-3 sm:grid-cols-2">
-            <Choice id="theme" label="Tema" value={theme} options={THEMES} onChange={onTheme} />
-            <Choice id="day-width" label="Largura dos dias" value={appearance.dayWidth} options={DAY_WIDTHS} onChange={(dayWidth) => onAppearance({ dayWidth })} />
+            <Choice id="theme" label={tr('Tema')} value={theme} options={THEMES} onChange={onTheme} />
+            <Choice id="day-width" label={tr('Largura dos dias')} value={appearance.dayWidth} options={DAY_WIDTHS} onChange={(dayWidth) => onAppearance({ dayWidth })} />
           </div>
-          <Choice id="bar-label" label="Nome da tarefa na barra" value={appearance.barLabel} options={BAR_LABELS} onChange={(barLabel) => onAppearance({ barLabel })} />
-          {toggle('compactRows', 'Linhas compactas (mais tarefas na tela)')}
-          {toggle('dependencyLines', 'Mostrar as setas de ligação entre tarefas')}
-          {toggle('nowIndicator', 'Mostrar a linha do dia de hoje')}
+          <Choice id="bar-label" label={tr('Nome da tarefa na barra')} value={appearance.barLabel} options={BAR_LABELS} onChange={(barLabel) => onAppearance({ barLabel })} />
+          {toggle('compactRows', tr('Linhas compactas (mais tarefas na tela)'))}
+          {toggle('dependencyLines', tr('Mostrar as setas de ligação entre tarefas'))}
+          {toggle('nowIndicator', tr('Mostrar a linha do dia de hoje'))}
           <fieldset>
-            <legend className="mb-2 text-sm font-medium">Colunas da lista</legend>
+            <legend className="mb-2 text-sm font-medium">{tr('Colunas da lista')}</legend>
             <div className="flex flex-wrap gap-x-4 gap-y-2">
               {columns.map((c) => (
                 <Label key={c.id} className="font-normal">
@@ -108,26 +113,26 @@ export function SettingsDialog({
                       onAppearance({ hiddenColumns: on ? appearance.hiddenColumns.filter((id) => id !== c.id) : [...appearance.hiddenColumns, c.id] })
                     }
                   />
-                  {c.title}
+                  {tr(c.title)}
                 </Label>
               ))}
             </div>
           </fieldset>
         </Section>
 
-        <Section title="Salvamento automático">
+        <Section title={tr('Salvamento automático')}>
           <Choice
             id="autosave"
-            label="Salvar automaticamente a cada"
+            label={tr('Salvar automaticamente a cada')}
             value={String(autosaveSeconds) as `${keyof typeof INTERVALS}`}
             options={INTERVALS}
             onChange={(v) => onAutosaveSeconds(Number(v))}
           />
         </Section>
 
-        <Section title="Feriados">
+        <Section title={tr('Feriados')}>
           <p className="text-muted-foreground text-sm">
-            Dias sem trabalho neste projeto. Sábados e domingos nunca contam como dia útil.
+            {tr('Dias sem trabalho neste projeto. Sábados e domingos nunca contam como dia útil.')}
           </p>
           <form
             className="flex items-end gap-2"
@@ -140,14 +145,14 @@ export function SettingsDialog({
             }}
           >
             <div className="grid gap-2">
-              <Label htmlFor="holiday-date">Data</Label>
+              <Label htmlFor="holiday-date">{tr('Data')}</Label>
               <Input id="holiday-date" type="date" required value={date} onChange={(e) => setDate(e.target.value)} />
             </div>
             <div className="grid min-w-0 flex-1 gap-2">
-              <Label htmlFor="holiday-name">Nome</Label>
-              <Input id="holiday-name" placeholder="Ex.: Natal" value={name} onChange={(e) => setName(e.target.value)} />
+              <Label htmlFor="holiday-name">{tr('Nome')}</Label>
+              <Input id="holiday-name" placeholder={tr('Ex.: Natal')} value={name} onChange={(e) => setName(e.target.value)} />
             </div>
-            <Button type="submit">Adicionar</Button>
+            <Button type="submit">{tr('Adicionar')}</Button>
           </form>
           {holidays.length > 0 && (
             <ul className="max-h-48 divide-y overflow-y-auto rounded-md border">
@@ -158,7 +163,7 @@ export function SettingsDialog({
                   <Button
                     variant="ghost"
                     size="icon-sm"
-                    aria-label={`Remover feriado ${formatDate(h.date)}`}
+                    aria-label={tr('Remover feriado {date}', { date: formatDate(h.date) })}
                     onClick={() => onHolidays(holidays.filter((o) => o.date !== h.date))}
                   >
                     <Trash2Icon />
@@ -171,7 +176,7 @@ export function SettingsDialog({
 
         <div className="border-t pt-4">
           <Button variant="outline" onClick={onReset}>
-            Restaurar aparência e salvamento padrão
+            {tr('Restaurar aparência e salvamento padrão')}
           </Button>
         </div>
       </DialogContent>

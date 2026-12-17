@@ -3,7 +3,7 @@
 **Planejamento de projetos em gráfico de Gantt, gratuito, direto no navegador.**
 Sem cadastro, sem servidor e sem instalar nada: <https://project.komuro.com.br>
 
-*KP (Komuro Project) is a free, open-source Gantt planner that runs entirely in the browser. The interface is in Brazilian Portuguese.*
+*KP (Komuro Project) is a free, open-source Gantt planner that runs entirely in the browser. The interface is available in Portuguese, English, Spanish, Japanese and Chinese.*
 
 ![Gantt do KP](docs/gantt.png)
 
@@ -39,6 +39,7 @@ Nem toda empresa oferece o MS Project, e o cronograma acaba virando uma planilha
 **Conforto**
 - Salvamento automático a cada X segundos (configurável), para não perder o trabalho se a página ou a internet caírem.
 - Tema claro e escuro, largura dos dias, linhas compactas e colunas visíveis.
+- Cinco idiomas, escolhidos nas configurações: Português (Brasil), English, Español, 日本語 e 中文. Na primeira visita o KP segue o idioma do navegador.
 
 ## Privacidade
 
@@ -83,6 +84,7 @@ React, TypeScript, Vite, Tailwind, componentes [shadcn/ui](https://ui.shadcn.com
 | `src/lib/import-excel.ts` | Importação da planilha |
 | `src/lib/mspdi.ts` | Exportação para MS Project |
 | `src/lib/dashboard.ts` | Números do dashboard |
+| `src/lib/i18n.ts` e `src/lib/locales/` | Idiomas: o texto em português é a chave; cada arquivo traduz para um idioma |
 | `src/components/report.tsx` | Relatório HTML |
 | `src/components/reui/gantt/` | Gantt do ReUI, com pequenos ajustes marcados com `KP:` |
 | `src/App.tsx` | A tela principal |

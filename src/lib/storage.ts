@@ -1,3 +1,4 @@
+import { tr } from './i18n'
 import type { Holiday, Task } from './schedule'
 
 export interface Project {
@@ -9,7 +10,7 @@ export interface Project {
 const APP = 'komuro-project'
 const AUTOSAVE_KEY = 'kp:autosave'
 
-export const emptyProject = (): Project => ({ name: 'Novo projeto', tasks: [], holidays: [] })
+export const emptyProject = (): Project => ({ name: tr('Novo projeto'), tasks: [], holidays: [] })
 
 export const serialize = (p: Project) => JSON.stringify({ app: APP, version: 1, ...p }, null, 2)
 
@@ -19,7 +20,7 @@ const int = (v: unknown, min: number, max: number) => Math.min(max, Math.max(min
 
 /** Parses and validates a project file; the file comes from outside, so nothing in it is trusted. */
 export function parseProject(text: string): Project {
-  const bad = () => new Error('Este arquivo não é um projeto válido do Komuro Project.')
+  const bad = () => new Error(tr('Este arquivo não é um projeto válido do Komuro Project.'))
   let d: any
   try {
     d = JSON.parse(text)
@@ -96,7 +97,7 @@ const fs = globalThis as unknown as {
 const FORMATS = {
   json: { description: 'Komuro Project', mime: 'application/json' },
   xml: { description: 'Microsoft Project (XML)', mime: 'application/xml' },
-  html: { description: 'Relatório (HTML)', mime: 'text/html' },
+  html: { description: 'HTML - Report', mime: 'text/html' },
 }
 type Format = keyof typeof FORMATS
 const pickerTypes = (format: Format) => [

@@ -6,6 +6,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Switch } from '@/components/ui/switch'
+import { tr } from '@/lib/i18n'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { DEFAULT_COLOR, wouldCycle, type Task } from '@/lib/schedule'
 
@@ -25,7 +26,7 @@ export function TaskDialog({ task, tasks, onSave, onDelete, onClose }: Props) {
   const exists = tasks.some((o) => o.id === task.id)
   const isGroup = !!t.group
   const hasInside = tasks.some((o) => o.parentId === task.id)
-  const label = (o: Task) => o.name || '(sem nome)'
+  const label = (o: Task) => o.name || tr('(sem nome)')
 
   const byId = new Map(tasks.map((o) => [o.id, o]))
   const isInside = (o: Task) => {
@@ -55,37 +56,37 @@ export function TaskDialog({ task, tasks, onSave, onDelete, onClose }: Props) {
           }}
         >
           <DialogHeader>
-            <DialogTitle>{isGroup ? (exists ? 'Editar grupo' : 'Novo grupo') : exists ? 'Editar tarefa' : 'Nova tarefa'}</DialogTitle>
+            <DialogTitle>{isGroup ? (exists ? tr('Editar grupo') : tr('Novo grupo')) : exists ? tr('Editar tarefa') : tr('Nova tarefa')}</DialogTitle>
             <DialogDescription>
               {isGroup
-                ? 'Um grupo só reúne tarefas. O início e o fim dele são calculados pelas tarefas que estão dentro.'
-                : 'A duração conta apenas dias úteis. Use 0 para um marco.'}
+                ? tr('Um grupo só reúne tarefas. O início e o fim dele são calculados pelas tarefas que estão dentro.')
+                : tr('A duração conta apenas dias úteis. Use 0 para um marco.')}
             </DialogDescription>
           </DialogHeader>
 
           <div className="grid gap-2">
-            <Label htmlFor="task-name">Nome</Label>
+            <Label htmlFor="task-name">{tr('Nome')}</Label>
             <Input id="task-name" value={t.name} onChange={(e) => set({ name: e.target.value })} autoFocus required />
           </div>
 
           <Label className="font-normal">
             {/* a group that still holds tasks cannot go back to being a task */}
             <Switch checked={isGroup} disabled={isGroup && hasInside} onCheckedChange={(on) => set({ group: on || undefined })} />
-            É um grupo{isGroup && hasInside ? ' (esvazie o grupo para voltar a ser tarefa)' : ''}
+            {isGroup && hasInside ? tr('É um grupo (esvazie o grupo para voltar a ser tarefa)') : tr('É um grupo')}
           </Label>
 
           {!isGroup && (
             <div className="grid grid-cols-[1.5fr_1fr_1fr] gap-3">
               <div className="grid gap-2">
-                <Label htmlFor="task-start">Início</Label>
+                <Label htmlFor="task-start">{tr('Início')}</Label>
                 <Input id="task-start" type="date" required value={t.start} onChange={(e) => e.target.value && set({ start: e.target.value })} />
               </div>
               <div className="grid gap-2">
-                <Label htmlFor="task-duration">Dias úteis</Label>
+                <Label htmlFor="task-duration">{tr('Dias úteis')}</Label>
                 <Input id="task-duration" type="number" min={0} max={10000} required value={t.duration} onChange={(e) => set({ duration: Math.max(0, Math.round(e.target.valueAsNumber) || 0) })} />
               </div>
               <div className="grid gap-2">
-                <Label htmlFor="task-progress">Concluído (%)</Label>
+                <Label htmlFor="task-progress">{tr('Concluído (%)')}</Label>
                 <Input id="task-progress" type="number" min={0} max={100} required value={t.progress} onChange={(e) => set({ progress: Math.min(100, Math.max(0, Math.round(e.target.valueAsNumber) || 0)) })} />
               </div>
             </div>
@@ -93,19 +94,19 @@ export function TaskDialog({ task, tasks, onSave, onDelete, onClose }: Props) {
 
           {!isGroup && (
             <div className="grid gap-2">
-              <Label htmlFor="task-assignee">Atribuído para</Label>
+              <Label htmlFor="task-assignee">{tr('Atribuído para')}</Label>
               {typingPerson ? (
                 <div className="flex gap-2">
                   <Input
                     id="task-assignee"
                     autoFocus={people.length > 0}
-                    placeholder="Digite o nome"
+                    placeholder={tr('Digite o nome')}
                     value={t.assignee ?? ''}
                     onChange={(e) => set({ assignee: e.target.value || undefined })}
                   />
                   {people.length > 0 && (
                     <Button type="button" variant="outline" onClick={() => { set({ assignee: undefined }); setTypingPerson(false) }}>
-                      Escolher da lista
+                      {tr('Escolher da lista')}
                     </Button>
                   )}
                 </div>
@@ -119,13 +120,13 @@ export function TaskDialog({ task, tasks, onSave, onDelete, onClose }: Props) {
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="none">Ninguém</SelectItem>
+                    <SelectItem value="none">{tr('Ninguém')}</SelectItem>
                     {people.map((name) => (
                       <SelectItem key={name} value={`${name}`}>
                         {name}
                       </SelectItem>
                     ))}
-                    <SelectItem value="new">Outro nome…</SelectItem>
+                    <SelectItem value="new">{tr('Outro nome…')}</SelectItem>
                   </SelectContent>
                 </Select>
               )}
@@ -134,13 +135,13 @@ export function TaskDialog({ task, tasks, onSave, onDelete, onClose }: Props) {
 
           <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-3">
             <div className="grid min-w-0 gap-2">
-              <Label htmlFor="task-parent">Dentro do grupo</Label>
+              <Label htmlFor="task-parent">{tr('Dentro do grupo')}</Label>
               <Select value={t.parentId ?? 'none'} onValueChange={(v) => set({ parentId: v === 'none' ? undefined : v })}>
                 <SelectTrigger id="task-parent" className="w-full min-w-0 [&>span]:truncate">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="none">Nenhum</SelectItem>
+                  <SelectItem value="none">{tr('Nenhum')}</SelectItem>
                   {parents.map((o) => (
                     <SelectItem key={o.id} value={o.id}>
                       {label(o)}
@@ -151,7 +152,7 @@ export function TaskDialog({ task, tasks, onSave, onDelete, onClose }: Props) {
             </div>
             {!isGroup && (
               <div className="grid gap-2">
-                <Label htmlFor="task-color">Cor</Label>
+                <Label htmlFor="task-color">{tr('Cor')}</Label>
                 <Input id="task-color" type="color" className="w-16 p-1" value={t.color ?? DEFAULT_COLOR} onChange={(e) => set({ color: e.target.value })} />
               </div>
             )}
@@ -159,13 +160,13 @@ export function TaskDialog({ task, tasks, onSave, onDelete, onClose }: Props) {
 
           {!isGroup && predecessors.length > 0 && (
             <fieldset className="grid gap-2">
-              <legend className="mb-2 text-sm font-medium">Começa depois de</legend>
+              <legend className="mb-2 text-sm font-medium">{tr('Começa depois de')}</legend>
               {/* relative: each checkbox carries a hidden absolutely-positioned input, which otherwise escapes this
                   scroll box and makes the whole dialog scroll */}
               <Input
                 type="search"
-                aria-label="Filtrar tarefas"
-                placeholder="Filtrar por nome da tarefa ou do grupo"
+                aria-label={tr('Filtrar tarefas')}
+                placeholder={tr('Filtrar por nome da tarefa ou do grupo')}
                 value={filter}
                 onChange={(e) => setFilter(e.target.value)}
                 // Enter here must not save the whole task
@@ -184,7 +185,7 @@ export function TaskDialog({ task, tasks, onSave, onDelete, onClose }: Props) {
                     </span>
                   </Label>
                 ))}
-                {shown.length === 0 && <p className="text-muted-foreground">Nenhuma tarefa com esse nome.</p>}
+                {shown.length === 0 && <p className="text-muted-foreground">{tr('Nenhuma tarefa com esse nome.')}</p>}
               </div>
             </fieldset>
           )}
@@ -192,13 +193,13 @@ export function TaskDialog({ task, tasks, onSave, onDelete, onClose }: Props) {
           <DialogFooter>
             {exists && (
               <Button type="button" variant="destructive" className="sm:me-auto" onClick={() => onDelete(task.id)}>
-                Excluir
+                {tr('Excluir')}
               </Button>
             )}
             <Button type="button" variant="outline" onClick={onClose}>
-              Cancelar
+              {tr('Cancelar')}
             </Button>
-            <Button type="submit">Salvar</Button>
+            <Button type="submit">{tr('Salvar')}</Button>
           </DialogFooter>
         </form>
       </DialogContent>

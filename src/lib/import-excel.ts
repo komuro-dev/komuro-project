@@ -1,4 +1,5 @@
 // Turns the rows of a spreadsheet (first row = column titles) into tasks.
+import { tr } from './i18n'
 import type { Task } from './schedule'
 
 /** The columns the import understands; also the table shown to the user. */
@@ -46,7 +47,7 @@ function toIsoDate(v: unknown): string | undefined {
 export function rowsToTasks(rows: unknown[][], today: string): Task[] {
   const header = (rows[0] ?? []).map(norm)
   const col = Object.fromEntries(IMPORT_COLUMNS.map((c) => [c.key, header.indexOf(c.key)])) as Record<Key, number>
-  const missing = IMPORT_COLUMNS.filter((c) => c.required && col[c.key] < 0).map((c) => `A planilha não tem a coluna “${c.title}”.`)
+  const missing = IMPORT_COLUMNS.filter((c) => c.required && col[c.key] < 0).map((c) => tr('A planilha não tem a coluna “{name}”.', { name: c.title }))
   if (missing.length) throw new ImportError(missing)
 
   const problems: string[] = []
@@ -54,13 +55,13 @@ export function rowsToTasks(rows: unknown[][], today: string): Task[] {
     .slice(1)
     .map((row, i) => ({ line: i + 2, cell: (key: Key) => (col[key] < 0 ? undefined : row[col[key]]) }))
     .filter(({ cell }) => IMPORT_COLUMNS.some((c) => text(cell(c.key))))
-  if (!lines.length) throw new ImportError(['A planilha não tem nenhuma tarefa.'])
+  if (!lines.length) throw new ImportError([tr('A planilha não tem nenhuma tarefa.')])
 
   // ids given in the sheet are reserved first, so automatic numbers never collide with them
   const used = new Set<string>()
   for (const { line, cell } of lines) {
     const id = text(cell('id'))
-    if (id && used.has(id)) problems.push(`Linha ${line}: o id “${id}” está repetido.`)
+    if (id && used.has(id)) problems.push(tr('Linha {line}: o id “{id}” está repetido.', { line, id }))
     used.add(id)
   }
   // tasks are numbered 1, 2, 3...; groups count on their own so they leave no gaps
@@ -81,16 +82,16 @@ export function rowsToTasks(rows: unknown[][], today: string): Task[] {
 
   for (const { line, cell } of lines) {
     const name = text(cell('tarefa'))
-    if (!name) problems.push(`Linha ${line}: falta o campo “Tarefa”.`)
+    if (!name) problems.push(tr('Linha {line}: falta o campo “Tarefa”.', { line }))
     const start = text(cell('inicio')) ? toIsoDate(cell('inicio')) : today
-    if (!start) problems.push(`Linha ${line}: a data de início “${text(cell('inicio'))}” não é válida.`)
+    if (!start) problems.push(tr('Linha {line}: a data de início “{value}” não é válida.', { line, value: text(cell('inicio')) }))
 
     const duration = text(cell('dias')) ? number(cell('dias')) : 1
-    if (!Number.isFinite(duration) || duration < 0) problems.push(`Linha ${line}: “Dias” deve ser um número a partir de 0.`)
+    if (!Number.isFinite(duration) || duration < 0) problems.push(tr('Linha {line}: “Dias” deve ser um número a partir de 0.', { line }))
     let progress = text(cell('progresso')) ? number(cell('progresso')) : 0
     // a cell formatted as percentage arrives as a fraction (0.5 = 50%)
     if (progress > 0 && progress < 1) progress *= 100
-    if (!Number.isFinite(progress) || progress < 0 || progress > 100) problems.push(`Linha ${line}: “Progresso” deve ser um número de 0 a 100.`)
+    if (!Number.isFinite(progress) || progress < 0 || progress > 100) problems.push(tr('Linha {line}: “Progresso” deve ser um número de 0 a 100.', { line }))
 
     const groupName = text(cell('grupo'))
     let parentId: string | undefined
@@ -122,8 +123,8 @@ export function rowsToTasks(rows: unknown[][], today: string): Task[] {
   const ids = new Set(imported.map(({ task }) => task.id))
   for (const { task, line } of imported) {
     for (const dep of task.deps) {
-      if (dep === task.id) problems.push(`Linha ${line}: a tarefa não pode ter idLink para ela mesma.`)
-      else if (!ids.has(dep)) problems.push(`Linha ${line}: o idLink “${dep}” não é o id de nenhuma tarefa.`)
+      if (dep === task.id) problems.push(tr('Linha {line}: a tarefa não pode ter idLink para ela mesma.', { line }))
+      else if (!ids.has(dep)) problems.push(tr('Linha {line}: o idLink “{id}” não é o id de nenhuma tarefa.', { line, id: dep }))
     }
   }
 

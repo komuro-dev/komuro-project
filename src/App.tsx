@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { addDays as addDaysToDate, format } from 'date-fns'
-import { ptBR } from 'date-fns/locale'
+import { enUS, es, ja, ptBR, zhCN } from 'date-fns/locale'
 import { ChartNoAxesGanttIcon, ChevronDownIcon, LayoutDashboardIcon, ChevronsDownUpIcon, ChevronsUpDownIcon, FileDownIcon, FileSpreadsheetIcon, FolderOpenIcon, FolderPlusIcon, MoonIcon, PlusIcon, SaveIcon, SettingsIcon, SunIcon, FilePlusIcon } from 'lucide-react'
 
 import { Gantt, type GanttColumn } from '@/components/reui/gantt/gantt'
@@ -18,6 +18,7 @@ import { TooltipProvider } from '@/components/ui/tooltip'
 import { DEFAULT_APPEARANCE, loadAppearance, saveAppearance, type Theme } from '@/lib/appearance'
 import { cn } from '@/lib/utils'
 import { summarize } from '@/lib/dashboard'
+import { getLanguage, setLanguage, tr, type Language } from '@/lib/i18n'
 import { toMspdi } from '@/lib/mspdi'
 import { addDays, DEFAULT_COLOR, nextWorkingDay, schedule, workingDaysBetween, type Task } from '@/lib/schedule'
 import {
@@ -35,17 +36,19 @@ const toLocalDate = (iso: string) => {
 const shortDate = (iso: string) => format(toLocalDate(iso), 'dd/MM/yy')
 const clock = () => format(new Date(), 'HH:mm:ss')
 
-const I18N = {
+const DATE_LOCALES = { 'pt-BR': ptBR, en: enUS, es, ja, zh: zhCN }
+
+const ganttI18n = () => ({
   labels: {
-    today: 'Hoje', previous: 'Anterior', next: 'Próximo', addTask: 'Adicionar tarefa', resources: 'Tarefas',
-    goToDate: 'Ir para a data', reorder: 'Reordenar', selectView: 'Escala', zoomIn: 'Aproximar', zoomOut: 'Afastar',
-    resizePanel: 'Redimensionar painel', milestone: 'Marco', loading: 'Carregando',
-    progress: (p: number) => `${p}% concluído`,
-    durationDays: (d: number) => `${d} ${d === 1 ? 'dia' : 'dias'}`,
-    jumpToBar: (title: string) => `Ir para ${title}`,
-    scales: { day: 'Dia', week: 'Semana', month: 'Mês', quarter: 'Trimestre', year: 'Ano' },
+    today: tr('Hoje'), previous: tr('Anterior'), next: tr('Próximo'), addTask: tr('Adicionar tarefa'), resources: tr('Tarefas'),
+    goToDate: tr('Ir para a data'), reorder: tr('Reordenar'), selectView: tr('Escala'), zoomIn: tr('Aproximar'), zoomOut: tr('Afastar'),
+    resizePanel: tr('Redimensionar painel'), milestone: tr('Marco'), loading: tr('Carregando'),
+    progress: (p: number) => tr('{n}% concluído', { n: p }),
+    durationDays: (d: number) => (d === 1 ? tr('1 dia') : tr('{n} dias', { n: d })),
+    jumpToBar: (title: string) => tr('Ir para {name}', { name: title }),
+    scales: { day: tr('Dia'), week: tr('Semana'), month: tr('Mês'), quarter: tr('Trimestre'), year: tr('Ano') },
   },
-}
+})
 
 // Width of a day in the month scale (rem at zoom 1); narrow enough to show several weeks at once.
 const DAY_WIDTHS = { compact: 1.25, normal: 1.75, wide: 3 }
@@ -89,8 +92,8 @@ function InlineCell({ label, text, value, type = 'text', options, max, align = '
       <button
         type="button"
         {...quiet}
-        title={`${label}: clique para alterar`}
-        aria-label={`${label}: ${text || 'vazio'}`}
+        title={tr('{field}: clique para alterar', { field: label })}
+        aria-label={`${label}: ${text || tr('vazio')}`}
         className={cn('hover:bg-accent focus-visible:ring-ring h-6 w-full min-w-0 cursor-text truncate rounded px-1 tabular-nums outline-none focus-visible:ring-2', align === 'end' ? 'text-end' : 'text-start')}
         onClick={(e) => {
           e.stopPropagation()
@@ -140,11 +143,11 @@ function InlineCell({ label, text, value, type = 'text', options, max, align = '
           if (e.target.value !== value) onCommit(e.target.value)
         }}
       >
-        <option value="">(ninguém)</option>
+        <option value="">{tr('(ninguém)')}</option>
         {options?.map((o) => (
           <option key={o}>{o}</option>
         ))}
-        <option value={NEW_VALUE}>Outro nome…</option>
+        <option value={NEW_VALUE}>{tr('Outro nome…')}</option>
       </select>
     )
   return (
@@ -189,10 +192,10 @@ function ColumnResizer({ label, side, width, onWidth, onReset }: {
     <span
       role="separator"
       aria-orientation="vertical"
-      aria-label={`Largura da coluna ${label}`}
+      aria-label={tr('Largura da coluna {name}', { name: label })}
       aria-valuenow={width}
       tabIndex={0}
-      title="Arraste para mudar a largura"
+      title={tr('Arraste para mudar a largura')}
       className={`hover:bg-primary/40 focus-visible:bg-primary/60 active:bg-primary/60 absolute inset-y-1 z-10 w-1.5 cursor-col-resize touch-none rounded-full outline-none ${side === 'end' ? '-end-0.5' : '-start-1'}`}
       onPointerDown={(e) => {
         e.currentTarget.setPointerCapture(e.pointerId)
@@ -226,6 +229,13 @@ export default function App() {
     else localStorage.setItem('kp:theme', theme)
   }, [theme, dark])
   const [appearance, setAppearance] = useState(loadAppearance)
+  // tr() reads the language from its module; this state only makes the screen draw again
+  const [lang, setLang] = useState(getLanguage)
+  const changeLanguage = (language: Language) => {
+    setLanguage(language)
+    setLang(language)
+  }
+  const i18n = useMemo(ganttI18n, [lang])
   useEffect(() => saveAppearance(appearance), [appearance])
   const [editing, setEditing] = useState<Task | null>(null)
   const [settingsOpen, setSettingsOpen] = useState(false)
@@ -240,7 +250,7 @@ export default function App() {
     }
   })
   useEffect(() => localStorage.setItem('kp:columns', JSON.stringify(widths)), [widths])
-  const [status, setStatus] = useState(restored ? 'Trabalho anterior restaurado do salvamento automático.' : '')
+  const [status, setStatus] = useState(restored ? tr('Trabalho anterior restaurado do salvamento automático.') : '')
   const [error, setError] = useState('')
 
   const fileHandle = useRef<FileSystemFileHandle | undefined>(undefined)
@@ -266,11 +276,11 @@ export default function App() {
         const handle = fileHandle.current
         const toFile = !!handle && (await canWrite(handle))
         if (toFile) await writeHandle(handle, serialize(latest.current))
-        setStatus(`Salvo automaticamente às ${clock()} ${toFile ? 'no arquivo' : 'neste navegador'}.`)
+        setStatus(toFile ? tr('Salvo automaticamente às {time} no arquivo.', { time: clock() }) : tr('Salvo automaticamente às {time} neste navegador.', { time: clock() }))
         setError('')
       } catch {
         dirty.current = true
-        setError('Falha no salvamento automático. Use “Salvar” para não perder o trabalho.')
+        setError(tr('Falha no salvamento automático. Use “Salvar” para não perder o trabalho.'))
       }
     }
     const timer = setInterval(save, autosaveSeconds * 1000)
@@ -299,7 +309,7 @@ export default function App() {
         .filter((t) => t.parentId === parentId)
         .map((t) => {
           const children = level(t.id)
-          return { id: t.id, title: t.name || '(sem nome)', children: children.length ? children : undefined }
+          return { id: t.id, title: t.name || tr('(sem nome)'), children: children.length ? children : undefined }
         })
     return level()
   }, [tasks])
@@ -353,18 +363,18 @@ export default function App() {
         if (!t || !s) return null
         const e = !t.group && edit?.(t, s)
         if (!e) return <span className="px-1 tabular-nums">{text(t, s)}</span>
-        return <InlineCell label={`${title} de ${t.name}`} text={text(t, s)} value={e.value} type={e.type} max={e.max} onCommit={(v) => patch(t.id, e.commit(v))} />
+        return <InlineCell label={tr('{field} de {task}', { field: title, task: t.name })} text={text(t, s)} value={e.value} type={e.type} max={e.max} onCommit={(v) => patch(t.id, e.commit(v))} />
       },
     })
     const all: GanttColumn[] = [
       {
-        id: 'assignee', title: 'Atribuído para', width: widths.assignee, className: 'relative',
+        id: 'assignee', title: tr('Atribuído para'), width: widths.assignee, className: 'relative',
         render: ({ resource }) => {
           const t = taskById.get(resource.id)
           if (!t || t.group) return null
           return (
             <InlineCell
-              label={`Atribuído para de ${t.name}`} align="start" options={people}
+              label={tr('{field} de {task}', { field: tr('Atribuído para'), task: t.name })} align="start" options={people}
               text={t.assignee ?? ''} value={t.assignee ?? ''}
               onCommit={(v) => patch(t.id, { assignee: v.trim() || undefined })}
             />
@@ -372,9 +382,9 @@ export default function App() {
         },
       },
       // the field starts from the date on screen; a task held back by a predecessor keeps following it
-      cell('start', 'Início', (_, s) => shortDate(s.start), (_, s) => ({ value: s.start, type: 'date', commit: (v) => ({ start: v }) })),
-      cell('end', 'Fim', (_, s) => shortDate(s.end)),
-      cell('days', 'Dias', (t, s) => String(t.group ? workingDaysBetween(s.start, s.end, holidays) : t.duration),
+      cell('start', tr('Início'), (_, s) => shortDate(s.start), (_, s) => ({ value: s.start, type: 'date', commit: (v) => ({ start: v }) })),
+      cell('end', tr('Fim'), (_, s) => shortDate(s.end)),
+      cell('days', tr('Dias'), (t, s) => String(t.group ? workingDaysBetween(s.start, s.end, holidays) : t.duration),
         (t) => ({ value: String(t.duration), type: 'number', max: 10000, commit: (v) => ({ duration: Number(v) }) })),
       cell('progress', '%', (t) => (t.group ? '' : `${t.progress}%`),
         (t) => ({ value: String(t.progress), type: 'number', max: 100, commit: (v) => ({ progress: Number(v) }) })),
@@ -384,9 +394,9 @@ export default function App() {
       .map((c, i) => {
         const title = String(c.title)
         // the name column's header is not ours to draw on, so its handle sits on the first column's left edge
-        return { ...c, title: <>{i === 0 && resizer('name', 'Tarefas', 'start')}{title}{resizer(c.id as ColumnId, title)}</> }
+        return { ...c, title: <>{i === 0 && resizer('name', tr('Tarefas'), 'start')}{title}{resizer(c.id as ColumnId, title)}</> }
       })
-  }, [taskById, people, sched, holidays, widths, appearance.hiddenColumns])
+  }, [taskById, people, sched, holidays, widths, appearance.hiddenColumns, lang])
 
   const metrics = useMemo(
     () => ({
@@ -421,8 +431,10 @@ export default function App() {
     task = { ...task, assignee: task.group ? undefined : task.assignee?.trim() || undefined }
     if (task.group) {
       const links = task.deps.length + tasks.filter((t) => t.deps.includes(task.id)).length
-      const text = links === 1 ? 'A ligação “começa depois de” desta tarefa será removida' : `As ${links} ligações “começa depois de” desta tarefa serão removidas`
-      if (links && !confirm(`${text}, porque um grupo não tem predecessoras nem pode ser uma. Continuar?`)) return
+      const text = links === 1
+        ? tr('A ligação “começa depois de” desta tarefa será removida, porque um grupo não tem predecessoras nem pode ser uma. Continuar?')
+        : tr('As {n} ligações “começa depois de” desta tarefa serão removidas, porque um grupo não tem predecessoras nem pode ser uma. Continuar?', { n: links })
+      if (links && !confirm(text)) return
       task = { ...task, deps: [] }
     }
     change((p) => {
@@ -434,7 +446,7 @@ export default function App() {
 
   const deleteTask = (id: string) => {
     const inside = tasks.filter((t) => t.parentId === id).length
-    if (inside && !confirm('Excluir o grupo e tudo o que está dentro dele?')) return
+    if (inside && !confirm(tr('Excluir o grupo e tudo o que está dentro dele?'))) return
     change((p) => {
       const gone = new Set([id])
       // children come after their parent often but not always, so loop until stable
@@ -492,7 +504,7 @@ export default function App() {
       await action()
       setError('')
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Algo deu errado.')
+      setError(e instanceof Error ? e.message : tr('Algo deu errado.'))
     }
   }
 
@@ -505,7 +517,7 @@ export default function App() {
       dirty.current = false
       setProject(opened)
       saveAutosave(opened)
-      setStatus(`“${opened.name}” aberto.`)
+      setStatus(tr('“{name}” aberto.', { name: opened.name }))
     })
 
   const save = () =>
@@ -515,7 +527,7 @@ export default function App() {
       fileHandle.current = handle
       dirty.current = false
       saveAutosave(project)
-      setStatus(handle ? `Salvo no arquivo às ${clock()}.` : `Arquivo baixado às ${clock()}.`)
+      setStatus(handle ? tr('Salvo no arquivo às {time}.', { time: clock() }) : tr('Arquivo baixado às {time}.', { time: clock() }))
     })
 
   // Replaces the tasks; the holidays stay, they are about the calendar and not the sheet.
@@ -524,14 +536,14 @@ export default function App() {
     change((p) => ({ ...p, name, tasks: imported }))
     setImportOpen(false)
     setError('')
-    setStatus(`${imported.filter((t) => !t.group).length} tarefas importadas de “${name}”.`)
+    setStatus(tr('{n} tarefas importadas de “{name}”.', { n: imported.filter((t) => !t.group).length, name }))
   }
 
   // Export only: never becomes the file autosave writes to.
   const exportXml = () =>
     run(async () => {
       const result = await saveFile(toMspdi(project), project.name, undefined, 'xml')
-      if (result !== null) setStatus(`Exportado para MS Project às ${clock()}.`)
+      if (result !== null) setStatus(tr('Exportado para MS Project às {time}.', { time: clock() }))
     })
 
   // The report code is only needed on export, so it stays out of the first load.
@@ -539,11 +551,11 @@ export default function App() {
     run(async () => {
       const { reportHtml } = await import('@/components/report')
       const result = await saveFile(reportHtml(project, toIso(new Date()), dark), project.name, undefined, 'html')
-      if (result !== null) setStatus(`Relatório HTML exportado às ${clock()}.`)
+      if (result !== null) setStatus(tr('Relatório HTML exportado às {time}.', { time: clock() }))
     })
 
   const reset = () => {
-    if (tasks.length && !confirm('Começar um projeto novo? O que não foi salvo em arquivo será perdido.')) return
+    if (tasks.length && !confirm(tr('Começar um projeto novo? O que não foi salvo em arquivo será perdido.'))) return
     fileHandle.current = undefined
     change(emptyProject)
     setStatus('')
@@ -565,42 +577,42 @@ export default function App() {
             KP
           </span>
           <Input
-            aria-label="Nome do projeto"
+            aria-label={tr('Nome do projeto')}
             className="w-56 font-medium"
             value={project.name}
             onChange={(e) => change((p) => ({ ...p, name: e.target.value }))}
           />
           <Button size="sm" onClick={newTask}>
-            <PlusIcon /> Nova tarefa
+            <PlusIcon /> {tr('Nova tarefa')}
           </Button>
           <Button size="sm" variant="outline" onClick={newGroup}>
-            <FolderPlusIcon /> Novo grupo
+            <FolderPlusIcon /> {tr('Novo grupo')}
           </Button>
-          <div className="flex rounded-md border p-0.5" role="group" aria-label="Visão">
+          <div className="flex rounded-md border p-0.5" role="group" aria-label={tr('Visão')}>
             <Button size="xs" variant={view === 'gantt' ? 'secondary' : 'ghost'} aria-pressed={view === 'gantt'} onClick={() => setView('gantt')}>
-              <ChartNoAxesGanttIcon /> Gantt
+              <ChartNoAxesGanttIcon /> {tr('Gantt')}
             </Button>
             <Button size="xs" variant={view === 'dashboard' ? 'secondary' : 'ghost'} aria-pressed={view === 'dashboard'} onClick={() => setView('dashboard')}>
-              <LayoutDashboardIcon /> Dashboard
+              <LayoutDashboardIcon /> {tr('Dashboard')}
             </Button>
           </div>
           <div className="ms-auto flex flex-wrap items-center gap-1">
             <Button size="sm" variant="ghost" onClick={reset}>
-              <FilePlusIcon /> Novo
+              <FilePlusIcon /> {tr('Novo')}
             </Button>
             <Button size="sm" variant="ghost" onClick={open}>
-              <FolderOpenIcon /> Abrir
+              <FolderOpenIcon /> {tr('Abrir')}
             </Button>
             <Button size="sm" variant="ghost" onClick={() => setImportOpen(true)}>
-              <FileSpreadsheetIcon /> Importar Excel
+              <FileSpreadsheetIcon /> {tr('Importar Excel')}
             </Button>
             <Button size="sm" variant="outline" onClick={save}>
-              <SaveIcon /> Salvar
+              <SaveIcon /> {tr('Salvar')}
             </Button>
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button size="sm" variant="ghost">
-                  <FileDownIcon /> Exportar <ChevronDownIcon />
+                  <FileDownIcon /> {tr('Exportar')} <ChevronDownIcon />
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
@@ -608,10 +620,10 @@ export default function App() {
                 <DropdownMenuItem onSelect={exportXml}>MS Project</DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
-            <Button size="icon-sm" variant="ghost" onClick={() => setSettingsOpen(true)} aria-label="Configurações" title="Configurações">
+            <Button size="icon-sm" variant="ghost" onClick={() => setSettingsOpen(true)} aria-label={tr('Configurações')} title={tr('Configurações')}>
               <SettingsIcon />
             </Button>
-            <Button size="icon-sm" variant="ghost" onClick={() => setTheme(dark ? 'light' : 'dark')} aria-label={dark ? 'Usar tema claro' : 'Usar tema escuro'} title={dark ? 'Usar tema claro' : 'Usar tema escuro'}>
+            <Button size="icon-sm" variant="ghost" onClick={() => setTheme(dark ? 'light' : 'dark')} aria-label={dark ? tr('Usar tema claro') : tr('Usar tema escuro')} title={dark ? tr('Usar tema claro') : tr('Usar tema escuro')}>
               {dark ? <SunIcon /> : <MoonIcon />}
             </Button>
           </div>
@@ -629,8 +641,8 @@ export default function App() {
           resources={resources}
           columns={columns}
           offDays={offDays}
-          locale={ptBR}
-          i18n={I18N}
+          locale={DATE_LOCALES[lang]}
+          i18n={i18n}
           defaultScale="month"
           scheduleMode="single"
           weekStartsOn={1}
@@ -642,10 +654,10 @@ export default function App() {
           onCollapsedGroupsChange={setCollapsed}
           treeHeaderExtra={
             <>
-              <Button size="icon-xs" variant="ghost" title="Abrir todos os grupos" aria-label="Abrir todos os grupos" onClick={() => setCollapsed([])}>
+              <Button size="icon-xs" variant="ghost" title={tr('Abrir todos os grupos')} aria-label={tr('Abrir todos os grupos')} onClick={() => setCollapsed([])}>
                 <ChevronsUpDownIcon />
               </Button>
-              <Button size="icon-xs" variant="ghost" title="Fechar todos os grupos" aria-label="Fechar todos os grupos" onClick={() => setCollapsed(tasks.filter((t) => t.group).map((t) => t.id))}>
+              <Button size="icon-xs" variant="ghost" title={tr('Fechar todos os grupos')} aria-label={tr('Fechar todos os grupos')} onClick={() => setCollapsed(tasks.filter((t) => t.group).map((t) => t.id))}>
                 <ChevronsDownUpIcon />
               </Button>
             </>
@@ -666,12 +678,12 @@ export default function App() {
 
         <footer className="text-muted-foreground flex flex-wrap items-center gap-x-4 gap-y-1 border-t px-3 py-1.5 text-xs">
           <span role="status" className={error ? 'text-destructive' : undefined}>
-            {error || status || 'Dê dois cliques em uma tarefa para editar. Arraste as barras para mudar as datas.'}
+            {error || status || tr('Dê dois cliques em uma tarefa para editar. Arraste as barras para mudar as datas.')}
           </span>
           <span className="ms-auto">
-            Nada é enviado para servidores: seu projeto fica só no seu computador.{' '}
+            {tr('Nada é enviado para servidores: seu projeto fica só no seu computador.')}{' '}
             <a className="underline" href={REPO_URL} target="_blank" rel="noreferrer">
-              Código aberto
+              {tr('Código aberto')}
             </a>
           </span>
         </footer>
@@ -683,6 +695,8 @@ export default function App() {
       {importOpen && <ImportDialog replaces={tasks.length} onImport={importTasks} onClose={() => setImportOpen(false)} />}
       {settingsOpen && (
         <SettingsDialog
+          language={lang}
+          onLanguage={changeLanguage}
           theme={theme}
           onTheme={setTheme}
           appearance={appearance}
