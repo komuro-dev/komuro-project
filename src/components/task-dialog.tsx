@@ -39,9 +39,9 @@ export function TaskDialog({ task, tasks, onSave, onDelete, onClose }: Props) {
 
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent>
+      <DialogContent className="max-h-[92dvh] overflow-y-auto sm:max-w-lg">
         <form
-          className="grid gap-4"
+          className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4"
           onSubmit={(e) => {
             e.preventDefault()
             onSave(t)
@@ -102,11 +102,11 @@ export function TaskDialog({ task, tasks, onSave, onDelete, onClose }: Props) {
             </div>
           )}
 
-          <div className="grid grid-cols-[1fr_auto] gap-3">
-            <div className="grid gap-2">
+          <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-3">
+            <div className="grid min-w-0 gap-2">
               <Label htmlFor="task-parent">Dentro do grupo</Label>
               <Select value={t.parentId ?? 'none'} onValueChange={(v) => set({ parentId: v === 'none' ? undefined : v })}>
-                <SelectTrigger id="task-parent" className="w-full">
+                <SelectTrigger id="task-parent" className="w-full min-w-0 [&>span]:truncate">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -132,7 +132,7 @@ export function TaskDialog({ task, tasks, onSave, onDelete, onClose }: Props) {
               <legend className="mb-2 text-sm font-medium">Começa depois de</legend>
               <div className="grid max-h-36 gap-2 overflow-y-auto rounded-md border p-3">
                 {predecessors.map((o) => (
-                  <Label key={o.id} className="font-normal">
+                  <Label key={o.id} className="min-w-0 font-normal">
                     <Checkbox
                       checked={t.deps.includes(o.id)}
                       onCheckedChange={(on) => set({ deps: on ? [...t.deps, o.id] : t.deps.filter((d) => d !== o.id) })}
