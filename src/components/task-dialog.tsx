@@ -5,6 +5,7 @@ import { Checkbox } from '@/components/ui/checkbox'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { Switch } from '@/components/ui/switch'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { DEFAULT_COLOR, wouldCycle, type Task } from '@/lib/schedule'
 
@@ -21,7 +22,8 @@ export function TaskDialog({ task, tasks, onSave, onDelete, onClose }: Props) {
   const [t, setT] = useState(task)
   const set = (patch: Partial<Task>) => setT((prev) => ({ ...prev, ...patch }))
   const exists = tasks.some((o) => o.id === task.id)
-  const isGroup = !!task.group
+  const isGroup = !!t.group
+  const hasInside = tasks.some((o) => o.parentId === task.id)
   const label = (o: Task) => o.name || '(sem nome)'
 
   const byId = new Map(tasks.map((o) => [o.id, o]))
@@ -57,6 +59,12 @@ export function TaskDialog({ task, tasks, onSave, onDelete, onClose }: Props) {
             <Label htmlFor="task-name">Nome</Label>
             <Input id="task-name" value={t.name} onChange={(e) => set({ name: e.target.value })} autoFocus required />
           </div>
+
+          <Label className="font-normal">
+            {/* a group that still holds tasks cannot go back to being a task */}
+            <Switch checked={isGroup} disabled={isGroup && hasInside} onCheckedChange={(on) => set({ group: on || undefined })} />
+            É um grupo{isGroup && hasInside ? ' (esvazie o grupo para voltar a ser tarefa)' : ''}
+          </Label>
 
           {!isGroup && (
             <div className="grid grid-cols-[1.5fr_1fr_1fr] gap-3">

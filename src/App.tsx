@@ -172,10 +172,12 @@ export default function App() {
   const openTask = (id: string) => setEditing(tasks.find((t) => t.id === id) ?? null)
 
   const saveTask = (task: Task) => {
-    change((p) => ({
-      ...p,
-      tasks: p.tasks.some((t) => t.id === task.id) ? p.tasks.map((t) => (t.id === task.id ? task : t)) : [...p.tasks, task],
-    }))
+    // a group has no predecessors and cannot be one
+    if (task.group) task = { ...task, deps: [] }
+    change((p) => {
+      const next = p.tasks.some((t) => t.id === task.id) ? p.tasks.map((t) => (t.id === task.id ? task : t)) : [...p.tasks, task]
+      return { ...p, tasks: task.group ? next.map((t) => ({ ...t, deps: t.deps.filter((d) => d !== task.id) })) : next }
+    })
     setEditing(null)
   }
 
