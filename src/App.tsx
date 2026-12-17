@@ -67,18 +67,20 @@ const MIN_COLUMN_WIDTH = 40
 
 /** Drag handle on a column header's edge; also works with the arrow keys, and a double click restores the default. */
 /** A list cell that turns into a field on click, so a value changes without opening the task dialog. */
-function InlineCell({ label, text, value, type = 'text', list, max, align = 'end', onCommit }: {
+function InlineCell({ label, text, value, type = 'text', options, max, align = 'end', onCommit }: {
   label: string
   /** What the cell shows while not being edited. */
   text: string
   value: string
   type?: 'text' | 'date' | 'number'
-  list?: string
+  /** Known values: the cell opens as a list of all of them, with a way out to type a new one. */
+  options?: string[]
   max?: number
   align?: 'start' | 'end'
   onCommit: (value: string) => void
 }) {
   const [draft, setDraft] = useState<string | null>(null)
+  const [typing, setTyping] = useState(false)
   const cancelled = useRef(false)
   // the row itself reacts to drag, double click and keys; none of that should fire from the field
   const quiet = { onPointerDown: stop, onMouseDown: stop, onClick: stop, onDoubleClick: stop }
@@ -93,6 +95,7 @@ function InlineCell({ label, text, value, type = 'text', list, max, align = 'end
         onClick={(e) => {
           e.stopPropagation()
           cancelled.current = false
+          setTyping(!options?.length)
           setDraft(value)
         }}
       >
@@ -107,13 +110,49 @@ function InlineCell({ label, text, value, type = 'text', list, max, align = 'end
     if (type === 'date' && !/^\d{4}-\d{2}-\d{2}$/.test(draft)) return
     onCommit(draft)
   }
+  if (!typing)
+    return (
+      <select
+        {...quiet}
+        autoFocus
+        aria-label={label}
+        value={value}
+        className="bg-background ring-ring h-6 w-full min-w-0 rounded px-1 outline-none ring-2"
+        // opens the list right away, so one click is enough
+        onFocus={(e) => {
+          try {
+            e.currentTarget.showPicker()
+          } catch {
+            // not supported or not allowed: the closed list still works
+          }
+        }}
+        onBlur={() => setDraft(null)}
+        onKeyDown={(e) => {
+          e.stopPropagation()
+          if (e.key === 'Escape') setDraft(null)
+        }}
+        onChange={(e) => {
+          if (e.target.value === NEW_VALUE) {
+            setDraft('')
+            return setTyping(true)
+          }
+          setDraft(null)
+          if (e.target.value !== value) onCommit(e.target.value)
+        }}
+      >
+        <option value="">(ninguém)</option>
+        {options?.map((o) => (
+          <option key={o}>{o}</option>
+        ))}
+        <option value={NEW_VALUE}>Outro nome…</option>
+      </select>
+    )
   return (
     <input
       {...quiet}
       autoFocus
       aria-label={label}
       type={type}
-      list={list}
       min={type === 'number' ? 0 : undefined}
       max={max}
       value={draft}
@@ -134,6 +173,7 @@ function InlineCell({ label, text, value, type = 'text', list, max, align = 'end
     />
   )
 }
+const NEW_VALUE = '\u0000new'
 const stop = (e: { stopPropagation: () => void }) => e.stopPropagation()
 
 function ColumnResizer({ label, side, width, onWidth, onReset }: {
@@ -324,7 +364,7 @@ export default function App() {
           if (!t || t.group) return null
           return (
             <InlineCell
-              label={`Atribuído para de ${t.name}`} align="start" list="row-people"
+              label={`Atribuído para de ${t.name}`} align="start" options={people}
               text={t.assignee ?? ''} value={t.assignee ?? ''}
               onCommit={(v) => patch(t.id, { assignee: v.trim() || undefined })}
             />
@@ -346,7 +386,7 @@ export default function App() {
         // the name column's header is not ours to draw on, so its handle sits on the first column's left edge
         return { ...c, title: <>{i === 0 && resizer('name', 'Tarefas', 'start')}{title}{resizer(c.id as ColumnId, title)}</> }
       })
-  }, [taskById, sched, holidays, widths, appearance.hiddenColumns])
+  }, [taskById, people, sched, holidays, widths, appearance.hiddenColumns])
 
   const metrics = useMemo(
     () => ({
@@ -520,11 +560,6 @@ export default function App() {
   return (
     <TooltipProvider>
       <div className="flex h-dvh flex-col">
-        <datalist id="row-people">
-          {people.map((name) => (
-            <option key={name} value={name} />
-          ))}
-        </datalist>
         <header className="flex flex-wrap items-center gap-2 border-b px-3 py-2">
           <span className="bg-primary text-primary-foreground rounded-md px-2 py-1 text-sm font-bold" title="Komuro Project">
             KP
