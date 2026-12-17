@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { addDays as addDaysToDate, format } from 'date-fns'
 import { ptBR } from 'date-fns/locale'
-import { FileDownIcon, FolderOpenIcon, MoonIcon, PlusIcon, SaveIcon, SettingsIcon, SunIcon, FilePlusIcon } from 'lucide-react'
+import { FileDownIcon, FolderOpenIcon, FolderPlusIcon, MoonIcon, PlusIcon, SaveIcon, SettingsIcon, SunIcon, FilePlusIcon } from 'lucide-react'
 
 import { Gantt, type GanttColumn } from '@/components/reui/gantt/gantt'
 import { GanttNav } from '@/components/reui/gantt/gantt-nav'
@@ -116,7 +116,8 @@ export default function App() {
     () =>
       tasks.flatMap((t): GanttEvent[] => {
         const s = sched.get(t.id)
-        if (!s) return []
+        // groups own no bar: the chart draws their summary from what is inside
+        if (!s || t.group) return []
         return [{
           id: t.id,
           resourceId: t.id,
@@ -145,10 +146,10 @@ export default function App() {
     return [
       cell('start', 'Início', 84, (_, s) => shortDate(s.start)),
       cell('end', 'Fim', 84, (_, s) => shortDate(s.end)),
-      cell('days', 'Dias', 56, (t) => String(t.duration)),
-      cell('progress', '%', 52, (t) => `${t.progress}%`),
+      cell('days', 'Dias', 56, (t, s) => String(t.group ? workingDaysBetween(s.start, s.end, holidays) : t.duration)),
+      cell('progress', '%', 52, (t) => (t.group ? '' : `${t.progress}%`)),
     ]
-  }, [tasks, sched])
+  }, [tasks, sched, holidays])
 
   const offDays = useMemo(
     () => ({ weekendDays: [0, 6], dates: project.holidays.map((h) => toLocalDate(h.date)) }),
@@ -165,6 +166,9 @@ export default function App() {
       deps: [],
     })
 
+  const newGroup = () =>
+    setEditing({ id: crypto.randomUUID().slice(0, 8), name: '', start: toIso(new Date()), duration: 0, progress: 0, deps: [], group: true })
+
   const openTask = (id: string) => setEditing(tasks.find((t) => t.id === id) ?? null)
 
   const saveTask = (task: Task) => {
@@ -176,6 +180,8 @@ export default function App() {
   }
 
   const deleteTask = (id: string) => {
+    const inside = tasks.filter((t) => t.parentId === id).length
+    if (inside && !confirm('Excluir o grupo e tudo o que está dentro dele?')) return
     change((p) => {
       const gone = new Set([id])
       // children come after their parent often but not always, so loop until stable
@@ -223,6 +229,10 @@ export default function App() {
       })
     change((p) => ({ ...p, tasks: flat(tree) }))
   }
+
+  // Only groups hold other rows; dropping a row into a plain task would hide that task's bar.
+  const canReorderResource = ({ parentId }: { parentId: string | null }) =>
+    parentId === null || !!tasks.find((t) => t.id === parentId)?.group
 
   const run = async (action: () => Promise<void>) => {
     try {
@@ -292,6 +302,9 @@ export default function App() {
           <Button size="sm" onClick={newTask}>
             <PlusIcon /> Nova tarefa
           </Button>
+          <Button size="sm" variant="outline" onClick={newGroup}>
+            <FolderPlusIcon /> Novo grupo
+          </Button>
           <div className="ms-auto flex flex-wrap items-center gap-1">
             <Button size="sm" variant="ghost" onClick={reset}>
               <FilePlusIcon /> Novo
@@ -332,6 +345,7 @@ export default function App() {
           onEventDoubleClick={(o) => openTask(o.eventId)}
           onResourceDoubleClick={({ resource }) => openTask(resource.id)}
           onResourceReorder={onResourceReorder}
+          canReorderResource={canReorderResource}
         >
           <GanttNav />
           <GanttView />

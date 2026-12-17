@@ -12,8 +12,9 @@ const xml = toMspdi({
   tasks: [
     task({ id: 'a', name: 'Análise & <desenho>', start: '2026-12-21', duration: 4, progress: 100, parentId: 'g' }),
     task({ id: 'b', name: 'Desenvolvimento', duration: 3, progress: 40, deps: ['a', 'a', 'g', 'gone'], parentId: 'g' }),
-    task({ id: 'g', name: 'Fase 1' }),
+    task({ id: 'g', name: 'Fase 1', group: true }),
     task({ id: 'm', name: 'Entrega', duration: 0, deps: ['b'] }),
+    task({ id: 'e', name: 'Vazio', group: true, start: '2026-12-26' }),
   ],
 })
 const tasks = [...xml.matchAll(/<Task>.*?<\/Task>/g)].map((m) => m[0])
@@ -37,10 +38,13 @@ test('tasks: outline, scheduled dates, links, milestone', () => {
     ['2', '1.1', '2', 'Análise &amp; &lt;desenho&gt;'],
     ['3', '1.2', '2', 'Desenvolvimento'],
     ['4', '2', '1', 'Entrega'],
+    ['5', '3', '1', 'Vazio'],
   ])
-  const [group, a, b, m] = tasks
+  const [group, a, b, m, empty] = tasks
 
-  expect(group).toContain('<Summary>1</Summary>')
+  expect([field(group, 'Summary'), field(group, 'Type'), field(group, 'PercentComplete')]).toEqual(['1', '1', undefined])
+  expect([field(empty, 'Summary'), field(empty, 'Start'), field(empty, 'Finish')]).toEqual(['1', '2026-12-28T08:00:00', '2026-12-28T17:00:00'])
+  expect(field(a, 'Type')).toBe('0')
   expect([field(group, 'Start'), field(group, 'Finish')]).toEqual(['2026-12-21T08:00:00', '2026-12-30T17:00:00'])
   expect(group).not.toContain('PredecessorLink')
 

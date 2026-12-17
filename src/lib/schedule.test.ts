@@ -33,11 +33,12 @@ test('own start wins when later than predecessors; milestone sits on the last da
   expect(s.get('late')!.start).toBe('2026-12-30')
 })
 
-test('cycles and groups do not hang or schedule', () => {
-  const tasks = [task('a', '2026-12-17', 1, ['b']), task('b', '2026-12-17', 1, ['a']), task('g', '2026-12-17', 1), task('child', '2026-12-17', 1, [], 'g')]
+test('cycles do not hang; a group spans what is inside it', () => {
+  const tasks = [task('a', '2026-12-17', 1, ['b']), task('b', '2026-12-17', 1, ['a']), { ...task('g', '2026-12-01', 1), group: true }, task('child', '2026-12-17', 2, [], 'g'), { ...task('empty', '2026-12-01', 1), group: true }]
   const s = schedule(tasks, none)
   expect(s.has('a') && s.has('b') && s.has('child')).toBe(true)
-  expect(s.has('g')).toBe(false)
+  expect(s.get('g')).toEqual({ start: '2026-12-17', end: '2026-12-18' })
+  expect(s.has('empty')).toBe(false)
   expect(wouldCycle(tasks, 'child', 'a')).toBe(false)
   expect(wouldCycle([task('a', '2026-12-17', 1), task('b', '2026-12-17', 1, ['a'])], 'a', 'b')).toBe(true)
 })
@@ -45,8 +46,11 @@ test('cycles and groups do not hang or schedule', () => {
 import { parseProject, serialize } from './storage'
 
 test('project file round-trips and bad files are rejected', () => {
-  const p = { name: 'X', holidays: [{ date: '2026-12-25', name: 'Natal' }], tasks: [task('a', '2026-12-17', 2), task('b', '2026-12-17', 1, ['a'], 'a')] }
+  const p = { name: 'X', holidays: [{ date: '2026-12-25', name: 'Natal' }], tasks: [{ ...task('a', '2026-12-17', 2), group: true }, task('b', '2026-12-17', 1, [], 'a')] }
   expect(parseProject(serialize(p))).toEqual({ ...p, tasks: p.tasks.map((t) => ({ ...t, color: undefined })) })
+  // files from before groups existed: whatever has tasks inside it is a group
+  const old = { ...p, tasks: [{ ...task('a', '2026-12-17', 2, ['b']) }, task('b', '2026-12-17', 1, [], 'a')] }
+  expect(parseProject(serialize(old)).tasks[0]).toMatchObject({ group: true, deps: [] })
   expect(() => parseProject('{"tasks":[]}')).toThrow()
   expect(() => parseProject('not json')).toThrow()
   const loop = { app: 'komuro-project', holidays: [], tasks: [{ id: 'a', start: '2026-01-01', parentId: 'b' }, { id: 'b', start: '2026-01-01', parentId: 'a' }, { id: 'c', start: '2026-01-01', parentId: 'zz', color: 'red;x' }] }

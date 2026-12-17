@@ -56,6 +56,15 @@ export function parseProject(text: string): Project {
     }
   }
 
+  // only groups hold other tasks, and a group has no predecessors of its own
+  const marked = new Set(d.tasks.filter((t: any) => t.group === true).map((t: any) => t.id))
+  const parents = new Set(tasks.map((t) => t.parentId))
+  for (const t of tasks) {
+    if (!marked.has(t.id) && !parents.has(t.id)) continue
+    t.group = true
+    t.deps = []
+  }
+
   const holidays: Holiday[] = d.holidays
     .filter((h: any) => isDate(h?.date))
     .map((h: any) => ({ date: h.date, name: String(h.name ?? '') }))

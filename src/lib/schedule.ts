@@ -14,6 +14,12 @@ export interface Task {
   deps: string[]
   parentId?: string
   color?: string
+  /**
+   * A group only gathers other tasks: its dates are calculated from what is
+   * inside it, and its own start, duration, progress and deps are ignored.
+   * Only groups can be a parentId.
+   */
+  group?: boolean
 }
 
 export const DEFAULT_COLOR = '#3b82f6'
@@ -63,12 +69,10 @@ export function workingDaysBetween(start: string, end: string, holidays: Readonl
   return n
 }
 
-export const hasChildren = (tasks: Task[], id: string) => tasks.some((t) => t.parentId === id)
-
 /**
- * Real dates for every leaf task: start = first working day >= own start and
- * after every predecessor's end. Groups (tasks with children) get no entry;
- * the chart rolls them up from their children.
+ * Real dates for every task: start = first working day >= own start and after
+ * every predecessor's end. A group runs from its earliest to its latest
+ * descendant; an empty group gets no entry.
  */
 export function schedule(tasks: Task[], holidays: ReadonlySet<string>): Map<string, Scheduled> {
   const byId = new Map(tasks.map((t) => [t.id, t]))
@@ -78,7 +82,7 @@ export function schedule(tasks: Task[], holidays: ReadonlySet<string>): Map<stri
   const visit = (t: Task): Scheduled | undefined => {
     const done = out.get(t.id)
     if (done) return done
-    if (visiting.has(t.id) || hasChildren(tasks, t.id)) return undefined // cycle or group: ignore as predecessor
+    if (visiting.has(t.id) || t.group) return undefined // cycle or group: ignore as predecessor
     visiting.add(t.id)
     let start = t.start
     for (const depId of t.deps) {
@@ -97,6 +101,17 @@ export function schedule(tasks: Task[], holidays: ReadonlySet<string>): Map<stri
   }
 
   for (const t of tasks) visit(t)
+
+  for (const t of tasks) {
+    const s = t.group ? undefined : out.get(t.id)
+    if (!s) continue
+    const seen = new Set<string>()
+    for (let p = t.parentId; p && !seen.has(p); p = byId.get(p)?.parentId) {
+      seen.add(p)
+      const span = out.get(p)
+      out.set(p, span ? { start: s.start < span.start ? s.start : span.start, end: s.end > span.end ? s.end : span.end } : { ...s })
+    }
+  }
   return out
 }
 

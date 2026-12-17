@@ -33,26 +33,25 @@ export function toMspdi(project: Project): string {
   const holidays = new Set(project.holidays.map((h) => h.date))
   const sched = schedule(project.tasks, holidays)
 
-  // Rows in outline order (MS Project wants parents right before their children);
-  // a group spans from its earliest to its latest descendant.
+  // Rows in outline order: MS Project reads the hierarchy from each summary task
+  // being followed by its children one OutlineLevel deeper.
   const rows: Row[] = []
-  const walk = (parentId: string | undefined, prefix: string, level: number) => {
-    let start = ''
-    let end = ''
+  const walk = (parentId: string | undefined, prefix: string, level: number) =>
     project.tasks
       .filter((t) => t.parentId === parentId)
       .forEach((task, i) => {
-        const row: Row = { task, uid: rows.length + 1, outline: `${prefix}${i + 1}`, level, summary: false, start: '', end: '' }
-        rows.push(row)
-        const own = sched.get(task.id)
-        const span = own ?? walk(task.id, `${row.outline}.`, level + 1)
-        Object.assign(row, { summary: !own, start: span.start, end: span.end })
-        if (span.start && (!start || span.start < start)) start = span.start
-        if (span.end > end) end = span.end
+        const outline = `${prefix}${i + 1}`
+        // an empty group has no dates of its own; give it one day so the file stays valid
+        const day = nextWorkingDay(task.start, holidays)
+        const span = sched.get(task.id) ?? { start: day, end: day }
+        rows.push({ task, uid: rows.length + 1, outline, level, summary: !!task.group, ...span })
+        walk(task.id, `${outline}.`, level + 1)
       })
-    return { start, end }
+  walk(undefined, '', 1)
+  const whole = {
+    start: rows.reduce((min, r) => (!min || r.start < min ? r.start : min), ''),
+    end: rows.reduce((max, r) => (r.end > max ? r.end : max), ''),
   }
-  const whole = walk(undefined, '', 1)
   const uidOf = new Map(rows.filter((r) => !r.summary).map((r) => [r.task.id, r.uid]))
 
   const tag = (name: string, value: string | number) => `<${name}>${typeof value === 'string' ? escapeXml(value) : value}</${name}>`
@@ -98,7 +97,8 @@ export function toMspdi(project: Project): string {
             .map((uid) => `<PredecessorLink>${tag('PredecessorUID', uid)}${tag('Type', 1)}${tag('LinkLag', 0)}${tag('LagFormat', 7)}</PredecessorLink>`)
             .join('')
       return (
-        `<Task>${tag('UID', r.uid)}${tag('ID', r.uid)}${tag('Name', t.name)}${tag('Type', 0)}${tag('IsNull', 0)}` +
+        // Type 1 (fixed duration) is how MS Project itself writes summary tasks
+        `<Task>${tag('UID', r.uid)}${tag('ID', r.uid)}${tag('Name', t.name)}${tag('Type', r.summary ? 1 : 0)}${tag('IsNull', 0)}` +
         `${tag('WBS', r.outline)}${tag('OutlineNumber', r.outline)}${tag('OutlineLevel', r.level)}` +
         `${tag('Start', start)}${tag('Finish', `${r.end}${DAY_END}`)}` +
         `${tag('Duration', `PT${days * HOURS_PER_DAY}H0M0S`)}${tag('DurationFormat', 7)}${tag('Estimated', 0)}` +

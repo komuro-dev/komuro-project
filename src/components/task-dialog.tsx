@@ -6,7 +6,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { DEFAULT_COLOR, hasChildren, wouldCycle, type Task } from '@/lib/schedule'
+import { DEFAULT_COLOR, wouldCycle, type Task } from '@/lib/schedule'
 
 
 interface Props {
@@ -21,7 +21,7 @@ export function TaskDialog({ task, tasks, onSave, onDelete, onClose }: Props) {
   const [t, setT] = useState(task)
   const set = (patch: Partial<Task>) => setT((prev) => ({ ...prev, ...patch }))
   const exists = tasks.some((o) => o.id === task.id)
-  const isGroup = hasChildren(tasks, task.id)
+  const isGroup = !!task.group
   const label = (o: Task) => o.name || '(sem nome)'
 
   const byId = new Map(tasks.map((o) => [o.id, o]))
@@ -29,9 +29,9 @@ export function TaskDialog({ task, tasks, onSave, onDelete, onClose }: Props) {
     for (let p: string | undefined = o.id; p; p = byId.get(p)?.parentId) if (p === task.id) return true
     return false
   }
-  const parents = tasks.filter((o) => !isInside(o))
+  const parents = tasks.filter((o) => o.group && !isInside(o))
   const predecessors = tasks.filter(
-    (o) => o.id !== task.id && !hasChildren(tasks, o.id) && !wouldCycle(tasks, task.id, o.id),
+    (o) => o.id !== task.id && !o.group && !wouldCycle(tasks, task.id, o.id),
   )
 
   return (
@@ -45,10 +45,10 @@ export function TaskDialog({ task, tasks, onSave, onDelete, onClose }: Props) {
           }}
         >
           <DialogHeader>
-            <DialogTitle>{exists ? 'Editar tarefa' : 'Nova tarefa'}</DialogTitle>
+            <DialogTitle>{isGroup ? (exists ? 'Editar grupo' : 'Novo grupo') : exists ? 'Editar tarefa' : 'Nova tarefa'}</DialogTitle>
             <DialogDescription>
               {isGroup
-                ? 'Este é um grupo: as datas vêm das tarefas dentro dele.'
+                ? 'Um grupo só reúne tarefas. O início e o fim dele são calculados pelas tarefas que estão dentro.'
                 : 'A duração conta apenas dias úteis. Use 0 para um marco.'}
             </DialogDescription>
           </DialogHeader>

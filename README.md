@@ -3,7 +3,8 @@
 Planejamento de projetos em gráfico de Gantt, gratuito, direto no navegador: <https://project.komuro.com.br>
 
 - Sem cadastro e sem servidor: o projeto fica só no seu computador.
-- Tarefas com duração em dias úteis, grupos, marcos (duração 0) e dependências ("começa depois de").
+- Tarefas com duração em dias úteis, marcos (duração 0) e dependências ("começa depois de").
+- Grupos ("Novo grupo") só reúnem tarefas: o início e o fim são calculados pelo que está dentro. No `.json` são tarefas com `"group": true`; no XML do MS Project saem como tarefas de resumo.
 - Sábados e domingos não contam; feriados são configuráveis e ficam gravados no arquivo do projeto.
 - Salvamento automático no navegador a cada X segundos (configurável) e, no Chrome/Edge, também no próprio arquivo aberto.
 - "Salvar" gera um arquivo `.json`; "Abrir" carrega esse arquivo de volta.
