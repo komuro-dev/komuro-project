@@ -20,6 +20,7 @@ interface Props {
 
 export function TaskDialog({ task, tasks, onSave, onDelete, onClose }: Props) {
   const [t, setT] = useState(task)
+  const [filter, setFilter] = useState('')
   const set = (patch: Partial<Task>) => setT((prev) => ({ ...prev, ...patch }))
   const exists = tasks.some((o) => o.id === task.id)
   const isGroup = !!t.group
@@ -32,10 +33,15 @@ export function TaskDialog({ task, tasks, onSave, onDelete, onClose }: Props) {
     return false
   }
   const parents = tasks.filter((o) => o.group && !isInside(o))
+  // ignores case and accents; also looks at the group's name, since many tasks share a name across groups
+  const plain = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+  const groupName = (o: Task) => (o.parentId ? label(byId.get(o.parentId) ?? o) : '')
   const people = [...new Set(tasks.flatMap((o) => o.assignee ?? []))].sort((a, b) => a.localeCompare(b))
   const predecessors = tasks.filter(
     (o) => o.id !== task.id && !o.group && !wouldCycle(tasks, task.id, o.id),
   )
+  // ticked ones stay visible whatever the filter says, so nothing is linked out of sight
+  const shown = predecessors.filter((o) => t.deps.includes(o.id) || plain(`${o.name} ${groupName(o)}`).includes(plain(filter.trim())))
 
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
@@ -132,16 +138,29 @@ export function TaskDialog({ task, tasks, onSave, onDelete, onClose }: Props) {
               <legend className="mb-2 text-sm font-medium">Começa depois de</legend>
               {/* relative: each checkbox carries a hidden absolutely-positioned input, which otherwise escapes this
                   scroll box and makes the whole dialog scroll */}
+              <Input
+                type="search"
+                aria-label="Filtrar tarefas"
+                placeholder="Filtrar por nome da tarefa ou do grupo"
+                value={filter}
+                onChange={(e) => setFilter(e.target.value)}
+                // Enter here must not save the whole task
+                onKeyDown={(e) => e.key === 'Enter' && e.preventDefault()}
+              />
               <div className="relative grid max-h-36 gap-2 overflow-y-auto rounded-md border p-3">
-                {predecessors.map((o) => (
+                {shown.map((o) => (
                   <Label key={o.id} className="min-w-0 font-normal">
                     <Checkbox
                       checked={t.deps.includes(o.id)}
                       onCheckedChange={(on) => set({ deps: on ? [...t.deps, o.id] : t.deps.filter((d) => d !== o.id) })}
                     />
-                    {label(o)}
+                    <span className="min-w-0">
+                      {label(o)}
+                      {o.parentId && <span className="text-muted-foreground"> · {groupName(o)}</span>}
+                    </span>
                   </Label>
                 ))}
+                {shown.length === 0 && <p className="text-muted-foreground">Nenhuma tarefa com esse nome.</p>}
               </div>
             </fieldset>
           )}
