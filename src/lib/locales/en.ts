@@ -215,4 +215,8 @@ export const en: Record<string, string> = {
   "Duração em dias úteis. Use 0 para um marco.": "Duration in working days. Use 0 for a milestone.",
   "vazio (sem ligação)": "empty (no link)",
   "id da tarefa que precisa terminar antes desta. Para mais de uma, separe com ponto e vírgula.": "id of the task that must finish before this one. For more than one, separate them with semicolons.",
+  "Komuro Project — Gantt gratuito no navegador": "Komuro Project — free Gantt in the browser",
+  "Arraste até outra tarefa para ligar: ela começará depois desta": "Drag onto another task to link it: that task will start after this one",
+  "Essa ligação criaria um ciclo entre as tarefas.": "That link would create a loop between the tasks.",
+  "“{task}” agora começa depois de “{after}”.": "“{task}” now starts after “{after}”.",
 }

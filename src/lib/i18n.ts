@@ -22,13 +22,12 @@ function initial(): Language {
 }
 
 let current = initial()
-if (typeof document !== 'undefined') document.documentElement.lang = current
 
 export const getLanguage = () => current
 export function setLanguage(language: Language) {
   current = language
   localStorage.setItem(KEY, language)
-  document.documentElement.lang = language
+  applyToPage()
 }
 
 /** Translates a Portuguese text; `{name}` placeholders are filled from `values`. */
@@ -37,3 +36,9 @@ export function tr(text: string, values?: Record<string, string | number>): stri
   for (const [k, v] of Object.entries(values ?? {})) out = out.replaceAll(`{${k}}`, String(v))
   return out
 }
+
+function applyToPage() {
+  document.documentElement.lang = current
+  document.title = tr('Komuro Project — Gantt gratuito no navegador')
+}
+if (typeof document !== 'undefined') applyToPage()

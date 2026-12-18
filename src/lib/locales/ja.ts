@@ -215,4 +215,8 @@ export const ja: Record<string, string> = {
   "Duração em dias úteis. Use 0 para um marco.": "営業日での期間。マイルストーンは 0 にします。",
   "vazio (sem ligação)": "空（リンクなし）",
   "id da tarefa que precisa terminar antes desta. Para mais de uma, separe com ponto e vírgula.": "このタスクより先に終わる必要があるタスクの id。複数ある場合はセミコロンで区切ります。",
+  "Komuro Project — Gantt gratuito no navegador": "Komuro Project — ブラウザーで使える無料のガントチャート",
+  "Arraste até outra tarefa para ligar: ela começará depois desta": "別のタスクまでドラッグするとリンクします。そのタスクはこのタスクの後に開始します",
+  "Essa ligação criaria um ciclo entre as tarefas.": "そのリンクはタスク同士が循環するため作成できません。",
+  "“{task}” agora começa depois de “{after}”.": "「{task}」は「{after}」の後に開始するようになりました。",
 }

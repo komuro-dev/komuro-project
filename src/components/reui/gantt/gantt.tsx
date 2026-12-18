@@ -1471,6 +1471,8 @@ interface GanttViewConfig<TData = unknown> {
    * (useGantt) or your own state - fully headless. Omit for no menu.
    */
   renderEventMenu?: (props: GanttRenderEventProps<TData>) => ReactNode
+  /** KP: extra content inside every bar, after the resize handles (the link handle). */
+  renderBarExtra?: (props: GanttRenderEventProps<TData>) => ReactNode
   /**
    * Tree-node label. Receives the resource with its tree position; return
    * any rich content (icons, badges). Default is the plain title.
@@ -1606,6 +1608,7 @@ const VIEW_CONFIG_KEYS: Array<keyof GanttViewConfig> = [
   "classNames",
   "renderEvent",
   "renderEventMenu",
+  "renderBarExtra",
   "renderResourceLabel",
   "renderResourceMenu",
   "renderNoResources",

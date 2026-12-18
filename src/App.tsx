@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { addDays as addDaysToDate, format } from 'date-fns'
 import { enUS, es, ja, ptBR, zhCN } from 'date-fns/locale'
 import { ChartNoAxesGanttIcon, ChevronDownIcon, LayoutDashboardIcon, ChevronsDownUpIcon, ChevronsUpDownIcon, FileDownIcon, FileSpreadsheetIcon, FolderOpenIcon, FolderPlusIcon, MoonIcon, PlusIcon, SaveIcon, SettingsIcon, SunIcon, FilePlusIcon } from 'lucide-react'
@@ -20,7 +21,7 @@ import { cn } from '@/lib/utils'
 import { summarize } from '@/lib/dashboard'
 import { getLanguage, setLanguage, tr, type Language } from '@/lib/i18n'
 import { toMspdi } from '@/lib/mspdi'
-import { addDays, DEFAULT_COLOR, nextWorkingDay, schedule, workingDaysBetween, type Task } from '@/lib/schedule'
+import { addDays, DEFAULT_COLOR, nextWorkingDay, schedule, workingDaysBetween, wouldCycle, type Task } from '@/lib/schedule'
 import {
   canWrite, emptyProject, loadAutosave, openFile, parseProject, saveAutosave, saveFile, serialize, writeHandle,
   type Project,
@@ -176,6 +177,48 @@ function InlineCell({ label, text, value, type = 'text', options, max, align = '
     />
   )
 }
+/** The dot at the end of a bar: drag it onto another bar and that task starts after this one. */
+function LinkHandle({ onLink }: { onLink: (targetId: string) => void }) {
+  const [line, setLine] = useState<{ x1: number; y1: number; x2: number; y2: number } | null>(null)
+  return (
+    <span
+      // mouse only: with the keyboard the same link is made in the task dialog ("Começa depois de")
+      aria-hidden
+      data-slot="kp-link-handle"
+      title={tr('Arraste até outra tarefa para ligar: ela começará depois desta')}
+      className="bg-foreground/70 ring-background absolute end-3 top-1/2 size-2 -translate-y-1/2 cursor-crosshair touch-none rounded-full opacity-0 ring-1 group-hover/gantt-bar-group:opacity-100 hover:scale-150 pointer-coarse:opacity-100"
+      onClick={stop}
+      onDoubleClick={stop}
+      onPointerDown={(e) => {
+        // not a move of the bar
+        e.stopPropagation()
+        e.preventDefault()
+        e.currentTarget.setPointerCapture(e.pointerId)
+        const r = e.currentTarget.getBoundingClientRect()
+        setLine({ x1: r.left + r.width / 2, y1: r.top + r.height / 2, x2: e.clientX, y2: e.clientY })
+      }}
+      onPointerMove={(e) => line && setLine({ ...line, x2: e.clientX, y2: e.clientY })}
+      onPointerCancel={() => setLine(null)}
+      onPointerUp={(e) => {
+        if (!line) return
+        setLine(null)
+        const bar = document.elementsFromPoint(e.clientX, e.clientY).map((el) => el.closest('[data-event-id]')).find(Boolean)
+        const id = bar?.getAttribute('data-event-id')
+        if (id) onLink(id)
+      }}
+    >
+      {line &&
+        createPortal(
+          <svg className="text-primary pointer-events-none fixed inset-0 z-50 size-full">
+            <line {...line} stroke="currentColor" strokeWidth={2} strokeDasharray="5 4" />
+            <circle cx={line.x2} cy={line.y2} r={4} fill="currentColor" />
+          </svg>,
+          document.body,
+        )}
+    </span>
+  )
+}
+
 const NEW_VALUE = '\u0000new'
 const stop = (e: { stopPropagation: () => void }) => e.stopPropagation()
 
@@ -484,6 +527,17 @@ export default function App() {
     return { start: task.duration === 0 ? end : toLocalDate(placed.start), end }
   }
 
+  // Dropping a bar's link handle on another bar: that task now starts after this one.
+  const linkTasks = (fromId: string, toId: string) => {
+    const from = taskById.get(fromId)
+    const to = taskById.get(toId)
+    if (!from || !to || from === to || to.deps.includes(fromId)) return
+    if (wouldCycle(tasks, toId, fromId)) return setError(tr('Essa ligação criaria um ciclo entre as tarefas.'))
+    change((p) => ({ ...p, tasks: p.tasks.map((t) => (t.id === toId ? { ...t, deps: [...t.deps, fromId] } : t)) }))
+    setError('')
+    setStatus(tr('“{task}” agora começa depois de “{after}”.', { task: to.name, after: from.name }))
+  }
+
   // Dragging rows in the tree: adopt the new order and nesting.
   const onResourceReorder = ({ resources: tree }: { resources: GanttResource[] }) => {
     const byId = new Map(tasks.map((t) => [t.id, t]))
@@ -652,6 +706,7 @@ export default function App() {
           metrics={metrics}
           collapsedGroups={collapsed}
           onCollapsedGroupsChange={setCollapsed}
+          renderBarExtra={({ occurrence }) => <LinkHandle onLink={(toId) => linkTasks(occurrence.event.id, toId)} />}
           treeHeaderExtra={
             <>
               <Button size="icon-xs" variant="ghost" title={tr('Abrir todos os grupos')} aria-label={tr('Abrir todos os grupos')} onClick={() => setCollapsed([])}>

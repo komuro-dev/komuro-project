@@ -215,4 +215,8 @@ export const zh: Record<string, string> = {
   "Duração em dias úteis. Use 0 para um marco.": "以工作日计的工期。里程碑请填 0。",
   "vazio (sem ligação)": "空（无关联）",
   "id da tarefa que precisa terminar antes desta. Para mais de uma, separe com ponto e vírgula.": "必须在本任务之前完成的任务的 id。多个时用分号分隔。",
+  "Komuro Project — Gantt gratuito no navegador": "Komuro Project — 浏览器中的免费甘特图",
+  "Arraste até outra tarefa para ligar: ela começará depois desta": "拖到另一个任务上即可建立关联：该任务将在本任务之后开始",
+  "Essa ligação criaria um ciclo entre as tarefas.": "该关联会在任务之间形成循环。",
+  "“{task}” agora começa depois de “{after}”.": "“{task}”现在在“{after}”之后开始。",
 }

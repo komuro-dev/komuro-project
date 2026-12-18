@@ -215,4 +215,8 @@ export const es: Record<string, string> = {
   "Duração em dias úteis. Use 0 para um marco.": "Duración en días laborables. Usa 0 para un hito.",
   "vazio (sem ligação)": "vacío (sin vínculo)",
   "id da tarefa que precisa terminar antes desta. Para mais de uma, separe com ponto e vírgula.": "id de la tarea que debe terminar antes que esta. Para más de una, sepáralas con punto y coma.",
+  "Komuro Project — Gantt gratuito no navegador": "Komuro Project — Gantt gratuito en el navegador",
+  "Arraste até outra tarefa para ligar: ela começará depois desta": "Arrastra hasta otra tarea para vincularla: empezará después de esta",
+  "Essa ligação criaria um ciclo entre as tarefas.": "Ese vínculo crearía un ciclo entre las tareas.",
+  "“{task}” agora começa depois de “{after}”.": "“{task}” ahora empieza después de “{after}”.",
 }

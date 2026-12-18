@@ -282,6 +282,8 @@ function GanttBar<TData = unknown>({
     <Comp
       type="button"
       data-slot="gantt-bar"
+      // KP: lets a link dragged from another bar find the task it was dropped on
+      data-event-id={event.id}
       data-milestone={milestone || undefined}
       data-all-day={occurrence.allDay || undefined}
       data-recurring={occurrence.isRecurring || undefined}
@@ -381,6 +383,7 @@ function GanttBar<TData = unknown>({
       )}
       {content}
       {resizeHandles}
+      {viewConfig.renderBarExtra?.(renderProps)}
     </Comp>
   )
 

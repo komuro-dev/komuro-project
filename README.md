@@ -15,7 +15,7 @@ Nem toda empresa oferece o MS Project, e o cronograma acaba virando uma planilha
 
 **Cronograma**
 - Tarefas com duração em dias úteis, progresso, cor e responsável.
-- Dependências "começa depois de": mover uma tarefa reagenda as seguintes.
+- Dependências "começa depois de": mover uma tarefa reagenda as seguintes. Para ligar duas tarefas, arraste o ponto no fim de uma barra até a outra.
 - Grupos que só reúnem tarefas; o início e o fim são calculados pelo que está dentro.
 - Marcos (tarefas de duração 0).
 - Sábados e domingos nunca contam; feriados são cadastrados por projeto.
