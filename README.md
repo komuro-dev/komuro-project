@@ -32,6 +32,8 @@ Nem toda empresa oferece o MS Project, e o cronograma acaba virando uma planilha
 
 **Arquivos**
 - **Salvar / Abrir:** o projeto é um arquivo `.json` que fica no seu computador.
+- **Filtros na lista:** um campo sob cada coluna (tarefa, pessoa, início, fim, dias e %) para achar o que interessa em projetos grandes.
+- **Datas digitadas dia primeiro:** `7`, `07/03` ou `07/03/26`; o que faltar vem da data de hoje.
 - **Importar Excel:** um `.xlsx` com uma tarefa por linha (colunas `id`, `Grupo`, `Tarefa`, `Atribuído para`, `Progresso`, `Início`, `Dias`, `idLink`; só `Tarefa` é obrigatória). Os títulos valem em qualquer um dos cinco idiomas, por exemplo `Task`, `Tarea`, `タスク` ou `任务`.
 - **Usar com IA:** um prompt pronto para colar no ChatGPT, Claude ou Gemini junto com o seu `.json`; o arquivo que a IA devolve é importado de volta ([detalhes](#usar-com-ia)).
 - **Exportar → HTML - Report:** um único arquivo com o dashboard e o Gantt, que abre em qualquer navegador, sem internet. Bom para mandar a quem não usa o KP.
