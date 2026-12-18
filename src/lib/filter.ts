@@ -9,10 +9,12 @@ const plain = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').
 
 /**
  * Reads a date the way people type it here, always day first: "7", "07/03", "07/03/26", "07/03/2026".
+ * Digits alone work too, two per part: "0703", "070326", "07032026".
  * Whatever is left out comes from `today` (YYYY-MM-DD). Returns YYYY-MM-DD, or null when it is not a real date.
  */
 export function parseTypedDate(text: string, today: string): string | null {
-  const parts = text.trim().split(/[/.\-\s]+/)
+  const digits = /^(\d\d)(\d\d)(\d\d|\d{4})?$/.exec(text.trim())
+  const parts = digits ? digits.slice(1).filter(Boolean) : text.trim().split(/[/.\-\s]+/)
   if (parts.length > 3 || parts.some((p) => !/^\d+$/.test(p))) return null
   const [d, m = today.slice(5, 7), y = today.slice(0, 4)] = parts
   if (d.length > 2 || m.length > 2 || (y.length !== 2 && y.length !== 4)) return null

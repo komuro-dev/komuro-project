@@ -12,7 +12,10 @@ test('typed dates are day first and borrow what is missing from today', () => {
   expect(parseTypedDate('17/12/2026', today)).toBe('2026-12-17')
   expect(parseTypedDate('17-12-26', today)).toBe('2026-12-17')
   expect(parseTypedDate('29/02/28', today)).toBe('2028-02-29')
-  for (const bad of ['', 'abc', '31/02', '29/02/27', '0', '32', '1/13', '1/2/3', '1/2/026', '1/2/3/4', '12/17/26'])
+  expect(parseTypedDate('0503', today)).toBe('2026-03-05')
+  expect(parseTypedDate('050327', today)).toBe('2027-03-05')
+  expect(parseTypedDate('05032027', today)).toBe('2027-03-05')
+  for (const bad of ['', 'abc', '31/02', '29/02/27', '0', '32', '1/13', '1/2/3', '1/2/026', '1/2/3/4', '12/17/26', '123', '12345', '1234567', '3102', '171326'])
     expect(parseTypedDate(bad, today), bad).toBeNull()
 })
 
