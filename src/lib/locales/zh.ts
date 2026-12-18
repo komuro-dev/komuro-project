@@ -55,7 +55,6 @@ export const zh: Record<string, string> = {
   "Visão": "视图",
   "Gantt": "甘特图",
   "Dashboard": "仪表板",
-  "Novo": "新建",
   "Abrir": "打开",
   "Importar Excel": "导入 Excel",
   "Salvar": "保存",

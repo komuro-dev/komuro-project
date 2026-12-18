@@ -55,7 +55,6 @@ export const en: Record<string, string> = {
   "Visão": "View",
   "Gantt": "Gantt",
   "Dashboard": "Dashboard",
-  "Novo": "New",
   "Abrir": "Open",
   "Importar Excel": "Import Excel",
   "Salvar": "Save",

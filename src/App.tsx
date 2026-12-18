@@ -774,7 +774,7 @@ export default function App() {
           </div>
           <div className="ms-auto flex flex-wrap items-center gap-1">
             <Button size="sm" variant="ghost" onClick={reset}>
-              <FilePlusIcon /> {tr('Novo')}
+              <FilePlusIcon /> {tr('Novo projeto')}
             </Button>
             <Button size="sm" variant="ghost" onClick={open}>
               <FolderOpenIcon /> {tr('Abrir')}

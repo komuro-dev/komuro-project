@@ -55,7 +55,6 @@ export const ja: Record<string, string> = {
   "Visão": "表示",
   "Gantt": "ガント",
   "Dashboard": "ダッシュボード",
-  "Novo": "新規",
   "Abrir": "開く",
   "Importar Excel": "Excel を取り込む",
   "Salvar": "保存",
