@@ -186,7 +186,8 @@ function LinkHandle({ onLink }: { onLink: (targetId: string) => void }) {
       aria-hidden
       data-slot="kp-link-handle"
       title={tr('Arraste até outra tarefa para ligar: ela começará depois desta')}
-      className="bg-foreground/70 ring-background absolute end-3 top-1/2 size-2 -translate-y-1/2 cursor-crosshair touch-none rounded-full opacity-0 ring-1 group-hover/gantt-bar-group:opacity-100 hover:scale-150 pointer-coarse:opacity-100"
+      // a shade of the bar's own color: darker on the light theme, lighter on the dark one, so it stands out on the bar
+      className="ring-background absolute end-3 bg-[color-mix(in_oklab,var(--gantt-event-color)_60%,black)] dark:bg-[color-mix(in_oklab,var(--gantt-event-color)_55%,white)] top-1/2 size-2 -translate-y-1/2 cursor-crosshair touch-none rounded-full opacity-0 ring-1 group-hover/gantt-bar-group:opacity-100 hover:scale-150 pointer-coarse:opacity-100"
       onClick={stop}
       onDoubleClick={stop}
       onPointerDown={(e) => {
