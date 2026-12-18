@@ -238,4 +238,7 @@ export const es: Record<string, string> = {
   "Filtrar": "Filtrar",
   "Filtrar {field}": "Filtrar {field}",
   "Limpar filtros": "Quitar filtros",
+  "Duplicar": "Duplicar",
+  "{name} (cópia)": "{name} (copia)",
+  "{n} itens duplicados.": "{n} elementos duplicados.",
 }

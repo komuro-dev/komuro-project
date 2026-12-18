@@ -16,10 +16,11 @@ interface Props {
   tasks: Task[]
   onSave: (task: Task) => void
   onDelete: (id: string) => void
+  onDuplicate: (id: string) => void
   onClose: () => void
 }
 
-export function TaskDialog({ task, tasks, onSave, onDelete, onClose }: Props) {
+export function TaskDialog({ task, tasks, onSave, onDelete, onDuplicate, onClose }: Props) {
   const [t, setT] = useState(task)
   const [filter, setFilter] = useState('')
   const set = (patch: Partial<Task>) => setT((prev) => ({ ...prev, ...patch }))
@@ -192,9 +193,15 @@ export function TaskDialog({ task, tasks, onSave, onDelete, onClose }: Props) {
 
           <DialogFooter>
             {exists && (
-              <Button type="button" variant="destructive" className="sm:me-auto" onClick={() => onDelete(task.id)}>
-                {tr('Excluir')}
-              </Button>
+              <div className="flex gap-2 sm:me-auto">
+                <Button type="button" variant="destructive" onClick={() => onDelete(task.id)}>
+                  {tr('Excluir')}
+                </Button>
+                {/* copies what is saved, not what is being typed in this window */}
+                <Button type="button" variant="outline" onClick={() => onDuplicate(task.id)}>
+                  {tr('Duplicar')}
+                </Button>
+              </div>
             )}
             <Button type="button" variant="outline" onClick={onClose}>
               {tr('Cancelar')}

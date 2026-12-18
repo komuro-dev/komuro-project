@@ -118,6 +118,31 @@ export function schedule(tasks: Task[], holidays: ReadonlySet<string>): Map<stri
 }
 
 /** True if making `depId` a predecessor of `taskId` would create a loop. */
+/**
+ * Copies a task, or a group with everything inside it, right after the original.
+ * Links between the copied tasks point at the copies; links to tasks outside stay as they are.
+ */
+export function duplicate(tasks: Task[], id: string, rename: (name: string) => string, newId: () => string): Task[] {
+  const copied = new Map<string, string>()
+  if (tasks.some((t) => t.id === id)) copied.set(id, newId())
+  // children come after their parent often but not always, so loop until stable
+  for (let before = 0; before !== copied.size; ) {
+    before = copied.size
+    for (const t of tasks) if (t.parentId && copied.has(t.parentId) && !copied.has(t.id)) copied.set(t.id, newId())
+  }
+  const copies = tasks
+    .filter((t) => copied.has(t.id))
+    .map((t) => ({
+      ...t,
+      id: copied.get(t.id)!,
+      name: t.id === id ? rename(t.name) : t.name,
+      parentId: t.id === id ? t.parentId : copied.get(t.parentId!),
+      deps: t.deps.map((d) => copied.get(d) ?? d),
+    }))
+  const last = tasks.reduce((at, t, i) => (copied.has(t.id) ? i : at), -1)
+  return [...tasks.slice(0, last + 1), ...copies, ...tasks.slice(last + 1)]
+}
+
 export function wouldCycle(tasks: Task[], taskId: string, depId: string): boolean {
   const byId = new Map(tasks.map((t) => [t.id, t]))
   const seen = new Set<string>()

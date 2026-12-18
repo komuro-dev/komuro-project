@@ -23,7 +23,7 @@ import { summarize } from '@/lib/dashboard'
 import { getLanguage, setLanguage, tr, type Language } from '@/lib/i18n'
 import { parseTypedDate, visibleIds, type FilterField, type Filters } from '@/lib/filter'
 import { toMspdi } from '@/lib/mspdi'
-import { addDays, DEFAULT_COLOR, nextWorkingDay, schedule, workingDaysBetween, wouldCycle, type Task } from '@/lib/schedule'
+import { duplicate, addDays, DEFAULT_COLOR, nextWorkingDay, schedule, workingDaysBetween, wouldCycle, type Task } from '@/lib/schedule'
 import {
   canWrite, emptyProject, loadAutosave, openFile, parseProject, saveAutosave, saveFile, serialize, writeHandle,
   type Project,
@@ -571,6 +571,14 @@ export default function App() {
     setEditing(null)
   }
 
+  const duplicateTask = (id: string) => {
+    const before = tasks.length
+    const copy = duplicate(tasks, id, (name) => tr('{name} (cópia)', { name }), () => crypto.randomUUID().slice(0, 8))
+    change((p) => ({ ...p, tasks: copy }))
+    setEditing(null)
+    setStatus(tr('{n} itens duplicados.', { n: copy.length - before }))
+  }
+
   // Dragging or resizing a bar: snap to working days, then let the schedule place it.
   const onEventUpdate = (u: GanttProposedUpdate) => {
     const task = tasks.find((t) => t.id === u.event.id)
@@ -874,7 +882,7 @@ export default function App() {
       </div>
 
       {editing && (
-        <TaskDialog key={editing.id} task={editing} tasks={tasks} onSave={saveTask} onDelete={deleteTask} onClose={() => setEditing(null)} />
+        <TaskDialog key={editing.id} task={editing} tasks={tasks} onSave={saveTask} onDelete={deleteTask} onDuplicate={duplicateTask} onClose={() => setEditing(null)} />
       )}
       {aiOpen && <AiDialog replaces={tasks.length} onImport={importProject} onClose={() => setAiOpen(false)} />}
       {importOpen && <ImportDialog replaces={tasks.length} onImport={importTasks} onClose={() => setImportOpen(false)} />}

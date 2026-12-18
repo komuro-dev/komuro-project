@@ -238,4 +238,7 @@ export const zh: Record<string, string> = {
   "Filtrar": "筛选",
   "Filtrar {field}": "按{field}筛选",
   "Limpar filtros": "清除筛选",
+  "Duplicar": "复制一份",
+  "{name} (cópia)": "{name}（副本）",
+  "{n} itens duplicados.": "已复制 {n} 项。",
 }

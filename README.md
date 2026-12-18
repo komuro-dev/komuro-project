@@ -32,6 +32,7 @@ Nem toda empresa oferece o MS Project, e o cronograma acaba virando uma planilha
 
 **Arquivos**
 - **Salvar / Abrir:** o projeto é um arquivo `.json` que fica no seu computador.
+- **Duplicar:** copia uma tarefa, ou um grupo com tudo o que está dentro, mantendo as ligações entre as cópias.
 - **Filtros na lista:** um campo sob cada coluna (tarefa, pessoa, início, fim, dias e %) para achar o que interessa em projetos grandes.
 - **Datas digitadas dia primeiro:** `7`, `07/03` ou `07/03/26`; o que faltar vem da data de hoje.
 - **Importar Excel:** um `.xlsx` com uma tarefa por linha (colunas `id`, `Grupo`, `Tarefa`, `Atribuído para`, `Progresso`, `Início`, `Dias`, `idLink`; só `Tarefa` é obrigatória). Os títulos valem em qualquer um dos cinco idiomas, por exemplo `Task`, `Tarea`, `タスク` ou `任务`.

@@ -238,4 +238,7 @@ export const ja: Record<string, string> = {
   "Filtrar": "絞り込み",
   "Filtrar {field}": "{field}で絞り込み",
   "Limpar filtros": "絞り込みを解除",
+  "Duplicar": "複製",
+  "{name} (cópia)": "{name}（コピー）",
+  "{n} itens duplicados.": "{n} 件を複製しました。",
 }

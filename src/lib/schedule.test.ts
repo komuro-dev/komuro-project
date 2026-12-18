@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { endDate, nextWorkingDay, schedule, workingDaysBetween, wouldCycle, type Task } from './schedule'
+import { duplicate, endDate, nextWorkingDay, schedule, workingDaysBetween, wouldCycle, type Task } from './schedule'
 
 const none = new Set<string>()
 const task = (id: string, start: string, duration: number, deps: string[] = [], parentId?: string): Task => ({
@@ -57,4 +57,23 @@ test('project file round-trips and bad files are rejected', () => {
   const parsed = parseProject(JSON.stringify(loop)).tasks
   expect(parsed.filter((t) => t.parentId).length).toBeLessThan(2)
   expect(parsed[2]).toMatchObject({ parentId: undefined, color: undefined })
+})
+
+test('duplicating a group copies what is inside and keeps the links between the copies', () => {
+  const g: Task = { ...task('g', '2026-12-17', 0), group: true }
+  const tasks = [task('x', '2026-12-17', 1), g, { ...task('a', '2026-12-17', 2, ['x']), parentId: 'g' }, { ...task('b', '2026-12-17', 1, ['a']), parentId: 'g' }, task('z', '2026-12-17', 1, ['b'])]
+  let n = 0
+  const out = duplicate(tasks, 'g', (name) => `${name} 2`, () => `n${++n}`)
+  expect(out.map((t) => t.id)).toEqual(['x', 'g', 'a', 'b', 'n1', 'n2', 'n3', 'z'])
+  expect(out[4]).toMatchObject({ name: 'g 2', group: true, parentId: undefined })
+  expect(out[5]).toMatchObject({ name: 'a', parentId: 'n1', deps: ['x'] }) // outside link kept
+  expect(out[6]).toMatchObject({ name: 'b', parentId: 'n1', deps: ['n2'] }) // inside link follows the copy
+  expect(out[7].deps).toEqual(['b']) // nothing else changed
+  expect(tasks).toHaveLength(5)
+  expect(schedule(out, new Set()).size).toBe(8) // no cycle was created
+
+  const one = duplicate(tasks, 'a', (name) => `${name} 2`, () => 'c')
+  expect(one.map((t) => t.id)).toEqual(['x', 'g', 'a', 'c', 'b', 'z'])
+  expect(one[3]).toMatchObject({ name: 'a 2', parentId: 'g', deps: ['x'] })
+  expect(duplicate(tasks, 'nope', (x) => x, () => 'c')).toEqual(tasks)
 })
