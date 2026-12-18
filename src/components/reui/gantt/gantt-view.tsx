@@ -2763,7 +2763,7 @@ function GanttView({
                       size="icon-xs"
                       aria-label={settings.i18n.labels.zoomIn}
                       aria-disabled={!canZoomIn || undefined}
-                      className="text-muted-foreground hover:text-foreground size-5! rounded-b-none aria-disabled:cursor-not-allowed aria-disabled:opacity-50 aria-disabled:hover:bg-transparent"
+                      className="text-muted-foreground hover:text-foreground size-6! rounded-b-none aria-disabled:cursor-not-allowed aria-disabled:opacity-50 aria-disabled:hover:bg-transparent"
                       onClick={() => {
                         if (!canZoomIn) return
                         // controlled zoom anchors via fineCenterRef when
@@ -2789,7 +2789,7 @@ function GanttView({
                       size="icon-xs"
                       aria-label={settings.i18n.labels.zoomOut}
                       aria-disabled={!canZoomOut || undefined}
-                      className="text-muted-foreground hover:text-foreground size-5! rounded-t-none border-t aria-disabled:cursor-not-allowed aria-disabled:opacity-50 aria-disabled:hover:bg-transparent"
+                      className="text-muted-foreground hover:text-foreground size-6! rounded-t-none border-t aria-disabled:cursor-not-allowed aria-disabled:opacity-50 aria-disabled:hover:bg-transparent"
                       onClick={() => {
                         if (!canZoomOut) return
                         if (viewConfig.zoom === undefined) anchorZoomCenter()

@@ -747,6 +747,7 @@ export default function App() {
           </div>
         </header>
 
+        <main className="flex min-h-0 flex-1 flex-col">
         {view === 'dashboard' && (
           <div className="min-h-0 flex-1 overflow-y-auto">
             <Dashboard summary={summarize(project, toIso(new Date()))} />
@@ -798,6 +799,7 @@ export default function App() {
           <GanttNav />
           <GanttView />
         </Gantt>
+        </main>
 
         <footer className="text-muted-foreground flex flex-wrap items-center gap-x-4 gap-y-1 border-t px-3 py-1.5 text-xs">
           <span role="status" className={error ? 'text-destructive' : undefined}>
