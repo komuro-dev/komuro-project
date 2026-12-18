@@ -23,7 +23,7 @@ import { summarize } from '@/lib/dashboard'
 import { getLanguage, setLanguage, tr, type Language } from '@/lib/i18n'
 import { parseTypedDate, visibleIds, type FilterField, type Filters, type NameScope } from '@/lib/filter'
 import { toMspdi } from '@/lib/mspdi'
-import { duplicate, addDays, DEFAULT_COLOR, nextWorkingDay, schedule, workingDaysBetween, wouldCycle, type Task } from '@/lib/schedule'
+import { duplicate, parseTaskLines, addDays, DEFAULT_COLOR, nextWorkingDay, schedule, workingDaysBetween, wouldCycle, type Task } from '@/lib/schedule'
 import {
   canWrite, emptyProject, loadAutosave, openFile, parseProject, saveAutosave, saveFile, serialize, writeHandle,
   type Project,
@@ -532,14 +532,19 @@ export default function App() {
     })
 
   // same blanks as a spreadsheet row with only the name filled in: starts today, 1 day, 0%
-  const addTasks = (names: string[], parentId?: string) => {
+  const addTasks = (lines: ReturnType<typeof parseTaskLines>, parentId?: string) => {
     const start = nextWorkingDay(toIso(new Date()), holidays)
-    change((p) => ({
-      ...p,
-      tasks: [...p.tasks, ...names.map((name) => ({ id: crypto.randomUUID().slice(0, 8), name, start, duration: 1, progress: 0, deps: [], parentId }))],
-    }))
+    let group: string | undefined
+    const added: Task[] = lines.map(({ name, kind }) => {
+      const id = crypto.randomUUID().slice(0, 8)
+      if (kind === 'group') group = id
+      return kind === 'group'
+        ? { id, name, start, duration: 0, progress: 0, deps: [], parentId, group: true }
+        : { id, name, start, duration: 1, progress: 0, deps: [], parentId: kind === 'inside' ? group : parentId }
+    })
+    change((p) => ({ ...p, tasks: [...p.tasks, ...added] }))
     setEditing(null)
-    setStatus(tr('{n} tarefas adicionadas.', { n: names.length }))
+    setStatus(tr('{n} tarefas adicionadas.', { n: added.filter((t) => !t.group).length }))
   }
 
   const newGroup = () =>

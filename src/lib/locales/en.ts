@@ -264,4 +264,5 @@ export const en: Record<string, string> = {
   "Nomes das tarefas, um por linha": "Task names, one per line",
   "Adicionar {n}": "Add {n}",
   "{n} tarefas adicionadas.": "{n} tasks added.",
+  "Para criar grupos: comece a linha com >> para abrir um grupo e com >>> para cada tarefa dentro dele. Linhas sem marca são tarefas soltas.": "To create groups: start the line with >> to open a group and with >>> for each task inside it. Lines without a mark are loose tasks.",
 }

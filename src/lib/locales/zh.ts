@@ -264,4 +264,5 @@ export const zh: Record<string, string> = {
   "Nomes das tarefas, um por linha": "任务名称，每行一个",
   "Adicionar {n}": "添加 {n} 个",
   "{n} tarefas adicionadas.": "已添加 {n} 个任务。",
+  "Para criar grupos: comece a linha com >> para abrir um grupo e com >>> para cada tarefa dentro dele. Linhas sem marca são tarefas soltas.": "创建分组：行首用 >> 开始一个分组，分组内的每个任务用 >>>。没有标记的行是独立任务。",
 }

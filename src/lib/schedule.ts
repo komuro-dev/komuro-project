@@ -143,6 +143,20 @@ export function duplicate(tasks: Task[], id: string, rename: (name: string) => s
   return [...tasks.slice(0, last + 1), ...copies, ...tasks.slice(last + 1)]
 }
 
+/**
+ * Lines typed to add several tasks at once, in order. ">> name" opens a group, ">>> name" is a task inside the
+ * last group opened, anything else is a loose task. Empty lines are skipped; ">>>" before any group is a loose task.
+ */
+export function parseTaskLines(text: string): { name: string; kind: 'group' | 'inside' | 'task' }[] {
+  let open = false
+  return text.split('\n').flatMap((line) => {
+    const [, marks = '', name] = /^\s*(>>>?)?\s*(.*?)\s*$/.exec(line)!
+    if (!name) return []
+    if (marks === '>>') open = true
+    return [{ name, kind: marks === '>>' ? 'group' : marks && open ? 'inside' : 'task' } as const]
+  })
+}
+
 export function wouldCycle(tasks: Task[], taskId: string, depId: string): boolean {
   const byId = new Map(tasks.map((t) => [t.id, t]))
   const seen = new Set<string>()

@@ -9,15 +9,15 @@ import { Label } from '@/components/ui/label'
 import { Switch } from '@/components/ui/switch'
 import { tr } from '@/lib/i18n'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { DEFAULT_COLOR, wouldCycle, type Task } from '@/lib/schedule'
+import { DEFAULT_COLOR, parseTaskLines, wouldCycle, type Task } from '@/lib/schedule'
 
 
 interface Props {
   task: Task
   tasks: Task[]
   onSave: (task: Task) => void
-  /** One new task per name, in order; everything else as a blank new task (inside the group chosen here). */
-  onAddMany: (names: string[], parentId?: string) => void
+  /** One new task or group per line, in order; everything else as a blank new task (inside the group chosen here). */
+  onAddMany: (lines: ReturnType<typeof parseTaskLines>, parentId?: string) => void
   onDelete: (id: string) => void
   onDuplicate: (id: string) => void
   onClose: () => void
@@ -27,7 +27,7 @@ export function TaskDialog({ task, tasks, onSave, onAddMany, onDelete, onDuplica
   const [t, setT] = useState(task)
   const [filter, setFilter] = useState('')
   const [many, setMany] = useState<string | null>(null)
-  const names = (many ?? '').split('\n').map((n) => n.trim()).filter(Boolean)
+  const names = parseTaskLines(many ?? '')
   const set = (patch: Partial<Task>) => setT((prev) => ({ ...prev, ...patch }))
   const exists = tasks.some((o) => o.id === task.id)
   const isGroup = !!t.group
@@ -229,9 +229,11 @@ export function TaskDialog({ task, tasks, onSave, onAddMany, onDelete, onDuplica
               <DialogTitle>{tr('Adicionar várias tarefas')}</DialogTitle>
               <DialogDescription>{tr('Digite ou cole os nomes das tarefas, um por linha (Enter passa para a próxima linha). Cada linha vira uma tarefa, na mesma ordem. Linhas vazias são ignoradas.')}</DialogDescription>
             </DialogHeader>
+            <p className="text-muted-foreground text-sm">{tr('Para criar grupos: comece a linha com >> para abrir um grupo e com >>> para cada tarefa dentro dele. Linhas sem marca são tarefas soltas.')}</p>
             <textarea
               autoFocus
               rows={12}
+              placeholder={'>> ' + tr('Grupo') + ' 1\n>>> ' + tr('Tarefa') + ' 1\n>>> ' + tr('Tarefa') + ' 2\n' + tr('Tarefa') + ' 3'}
               value={many}
               aria-label={tr('Nomes das tarefas, um por linha')}
               onChange={(e) => setMany(e.target.value)}

@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { duplicate, endDate, nextWorkingDay, schedule, workingDaysBetween, wouldCycle, type Task } from './schedule'
+import { duplicate, parseTaskLines, endDate, nextWorkingDay, schedule, workingDaysBetween, wouldCycle, type Task } from './schedule'
 
 const none = new Set<string>()
 const task = (id: string, start: string, duration: number, deps: string[] = [], parentId?: string): Task => ({
@@ -76,4 +76,13 @@ test('duplicating a group copies what is inside and keeps the links between the 
   expect(one.map((t) => t.id)).toEqual(['x', 'g', 'a', 'c', 'b', 'z'])
   expect(one[3]).toMatchObject({ name: 'a 2', parentId: 'g', deps: ['x'] })
   expect(duplicate(tasks, 'nope', (x) => x, () => 'c')).toEqual(tasks)
+})
+
+test('lines typed in bulk: >> opens a group, >>> goes inside it, the rest are loose tasks', () => {
+  const text = '>> Grupo 1\n>>> item 1\n>>>item 2\n\ntarefa solta\n  >>   Grupo 2  \n>>> item 3\n>>\n'
+  expect(parseTaskLines(text).map((l) => `${l.kind}:${l.name}`)).toEqual([
+    'group:Grupo 1', 'inside:item 1', 'inside:item 2', 'task:tarefa solta', 'group:Grupo 2', 'inside:item 3',
+  ])
+  // nothing to be inside of yet
+  expect(parseTaskLines('>>> sem grupo\nsolta')).toEqual([{ name: 'sem grupo', kind: 'task' }, { name: 'solta', kind: 'task' }])
 })
