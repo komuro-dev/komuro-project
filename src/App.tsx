@@ -722,6 +722,14 @@ export default function App() {
       if (result !== null) setStatus(tr('Relatório HTML exportado às {time}.', { time: clock() }))
     })
 
+  const exportXlsx = () =>
+    run(async () => {
+      // loaded only here: the spreadsheet writer is bigger than the rest of the app
+      const { toXlsx } = await import('@/lib/excel-export')
+      const result = await saveFile(await toXlsx(project), project.name, undefined, 'xlsx')
+      if (result !== null) setStatus(tr('Exportado para Excel às {time}.', { time: clock() }))
+    })
+
   const reset = () => {
     if (tasks.length && !confirm(tr('Começar um projeto novo? O que não foi salvo em arquivo será perdido.'))) return
     fileHandle.current = undefined
@@ -789,6 +797,7 @@ export default function App() {
               <DropdownMenuContent align="end">
                 <DropdownMenuItem onSelect={exportHtml}>HTML - Report</DropdownMenuItem>
                 <DropdownMenuItem onSelect={exportXml}>MS Project</DropdownMenuItem>
+                <DropdownMenuItem onSelect={exportXlsx}>Excel</DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
             <Button size="icon-sm" variant="ghost" onClick={() => setSettingsOpen(true)} aria-label={tr('Configurações')} title={tr('Configurações')}>

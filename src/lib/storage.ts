@@ -98,6 +98,7 @@ const FORMATS = {
   json: { description: 'Komuro Project', mime: 'application/json' },
   xml: { description: 'Microsoft Project (XML)', mime: 'application/xml' },
   html: { description: 'HTML - Report', mime: 'text/html' },
+  xlsx: { description: 'Excel', mime: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' },
 }
 type Format = keyof typeof FORMATS
 const pickerTypes = (format: Format) => [
@@ -129,7 +130,7 @@ export async function openFile(): Promise<{ text: string; handle?: FileSystemFil
   })
 }
 
-export async function writeHandle(handle: FileSystemFileHandle, text: string) {
+export async function writeHandle(handle: FileSystemFileHandle, text: string | ArrayBuffer) {
   const stream = await handle.createWritable()
   await stream.write(text)
   await stream.close()
@@ -142,7 +143,7 @@ export const canWrite = async (handle: Handle) =>
  * Saves to `handle`, or asks where to save, or (browsers without the file API)
  * downloads the file. Returns the handle to keep saving to, if any; null when cancelled.
  */
-export async function saveFile(text: string, name: string, handle?: FileSystemFileHandle, format: Format = 'json') {
+export async function saveFile(text: string | ArrayBuffer, name: string, handle?: FileSystemFileHandle, format: Format = 'json') {
   const fileName = `${name.replace(/[\\/:*?"<>|]/g, '').trim() || 'projeto'}.${format}`
   if (!handle && fs.showSaveFilePicker) {
     try {
