@@ -531,6 +531,17 @@ export default function App() {
       deps: [],
     })
 
+  // same blanks as a spreadsheet row with only the name filled in: starts today, 1 day, 0%
+  const addTasks = (names: string[], parentId?: string) => {
+    const start = nextWorkingDay(toIso(new Date()), holidays)
+    change((p) => ({
+      ...p,
+      tasks: [...p.tasks, ...names.map((name) => ({ id: crypto.randomUUID().slice(0, 8), name, start, duration: 1, progress: 0, deps: [], parentId }))],
+    }))
+    setEditing(null)
+    setStatus(tr('{n} tarefas adicionadas.', { n: names.length }))
+  }
+
   const newGroup = () =>
     setEditing({ id: crypto.randomUUID().slice(0, 8), name: '', start: toIso(new Date()), duration: 0, progress: 0, deps: [], group: true })
 
@@ -904,7 +915,7 @@ export default function App() {
       </div>
 
       {editing && (
-        <TaskDialog key={editing.id} task={editing} tasks={tasks} onSave={saveTask} onDelete={deleteTask} onDuplicate={duplicateTask} onClose={() => setEditing(null)} />
+        <TaskDialog key={editing.id} task={editing} tasks={tasks} onSave={saveTask} onAddMany={addTasks} onDelete={deleteTask} onDuplicate={duplicateTask} onClose={() => setEditing(null)} />
       )}
       {aiOpen && <AiDialog replaces={tasks.length} onImport={importProject} onClose={() => setAiOpen(false)} />}
       {importOpen && <ImportDialog replaces={tasks.length} onImport={importTasks} onClose={() => setImportOpen(false)} />}

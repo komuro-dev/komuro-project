@@ -258,4 +258,10 @@ export const zh: Record<string, string> = {
   "Exportado para Excel às {time}.": "已于 {time} 导出到 Excel。",
   "Tudo": "全部",
   "Onde procurar o nome": "名称搜索范围",
+  "Adicionar várias tarefas": "添加多个任务",
+  "Digite ou cole os nomes das tarefas, um por linha (Enter passa para a próxima linha). Cada linha vira uma tarefa, na mesma ordem. Linhas vazias são ignoradas.": "输入或粘贴任务名称，每行一个（按 Enter 换到下一行）。每行按相同顺序成为一个任务。空行会被忽略。",
+  "As tarefas entram começando hoje, com 1 dia útil, 0% e sem responsável, dentro do grupo escolhido na janela anterior. Depois é só ajustar cada uma direto na lista.": "任务从今天开始，1 个工作日、0%、无负责人，并放入上一个窗口中选择的分组。之后可以直接在列表中逐个调整。",
+  "Nomes das tarefas, um por linha": "任务名称，每行一个",
+  "Adicionar {n}": "添加 {n} 个",
+  "{n} tarefas adicionadas.": "已添加 {n} 个任务。",
 }

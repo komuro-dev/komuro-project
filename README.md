@@ -35,6 +35,7 @@ E se mesmo assim você não se sentir seguro e quiser continuar no Excel, tudo b
 **Arquivos**
 - **Salvar / Abrir:** o projeto é um arquivo `.json` que fica no seu computador.
 - **Duplicar:** copia uma tarefa, ou um grupo com tudo o que está dentro, mantendo as ligações entre as cópias.
+- **Várias tarefas de uma vez:** na janela de nova tarefa, um botão abre uma caixa para digitar ou colar um nome por linha; cada linha vira uma tarefa.
 - **Filtros na lista:** um campo sob cada coluna (tarefa, pessoa, início, fim, dias e %) para achar o que interessa em projetos grandes. O filtro de nome pode procurar em tudo, só nos grupos ou só nas tarefas.
 - **Datas digitadas dia primeiro:** `7`, `07/03` ou `07/03/26`, com ou sem barras (`0703`, `070326`, `07032026`); o que faltar vem da data de hoje.
 - **Exportar para Excel:** um `.xlsx` no formato do Gantt em planilha, com as barras desenhadas por formatação condicional e as datas como fórmulas (`WORKDAY` sobre a aba de feriados, seguindo as predecessoras). Mudar um início, uma duração ou um feriado no Excel recalcula o resto.

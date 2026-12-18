@@ -258,4 +258,10 @@ export const en: Record<string, string> = {
   "Exportado para Excel às {time}.": "Exported to Excel at {time}.",
   "Tudo": "All",
   "Onde procurar o nome": "Where to look for the name",
+  "Adicionar várias tarefas": "Add several tasks",
+  "Digite ou cole os nomes das tarefas, um por linha (Enter passa para a próxima linha). Cada linha vira uma tarefa, na mesma ordem. Linhas vazias são ignoradas.": "Type or paste the task names, one per line (Enter moves to the next line). Each line becomes a task, in the same order. Empty lines are ignored.",
+  "As tarefas entram começando hoje, com 1 dia útil, 0% e sem responsável, dentro do grupo escolhido na janela anterior. Depois é só ajustar cada uma direto na lista.": "The tasks start today, with 1 working day, 0% and nobody assigned, inside the group chosen in the previous window. Afterwards you can adjust each one right in the list.",
+  "Nomes das tarefas, um por linha": "Task names, one per line",
+  "Adicionar {n}": "Add {n}",
+  "{n} tarefas adicionadas.": "{n} tasks added.",
 }

@@ -258,4 +258,10 @@ export const ja: Record<string, string> = {
   "Exportado para Excel às {time}.": "{time} に Excel へエクスポートしました。",
   "Tudo": "すべて",
   "Onde procurar o nome": "名前の検索対象",
+  "Adicionar várias tarefas": "複数のタスクを追加",
+  "Digite ou cole os nomes das tarefas, um por linha (Enter passa para a próxima linha). Cada linha vira uma tarefa, na mesma ordem. Linhas vazias são ignoradas.": "タスク名を1行に1つずつ入力または貼り付けます(Enterで次の行へ)。各行が同じ順序でタスクになります。空行は無視されます。",
+  "As tarefas entram começando hoje, com 1 dia útil, 0% e sem responsável, dentro do grupo escolhido na janela anterior. Depois é só ajustar cada uma direto na lista.": "タスクは今日開始、1営業日、0%、担当者なしで、前のウィンドウで選んだグループ内に追加されます。その後、リスト上で個別に調整できます。",
+  "Nomes das tarefas, um por linha": "タスク名(1行に1つ)",
+  "Adicionar {n}": "{n}件を追加",
+  "{n} tarefas adicionadas.": "{n}件のタスクを追加しました。",
 }

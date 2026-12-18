@@ -1,3 +1,4 @@
+import { ListPlusIcon } from 'lucide-react'
 import { useState } from 'react'
 
 import { Button } from '@/components/ui/button'
@@ -15,14 +16,18 @@ interface Props {
   task: Task
   tasks: Task[]
   onSave: (task: Task) => void
+  /** One new task per name, in order; everything else as a blank new task (inside the group chosen here). */
+  onAddMany: (names: string[], parentId?: string) => void
   onDelete: (id: string) => void
   onDuplicate: (id: string) => void
   onClose: () => void
 }
 
-export function TaskDialog({ task, tasks, onSave, onDelete, onDuplicate, onClose }: Props) {
+export function TaskDialog({ task, tasks, onSave, onAddMany, onDelete, onDuplicate, onClose }: Props) {
   const [t, setT] = useState(task)
   const [filter, setFilter] = useState('')
+  const [many, setMany] = useState<string | null>(null)
+  const names = (many ?? '').split('\n').map((n) => n.trim()).filter(Boolean)
   const set = (patch: Partial<Task>) => setT((prev) => ({ ...prev, ...patch }))
   const exists = tasks.some((o) => o.id === task.id)
   const isGroup = !!t.group
@@ -67,7 +72,14 @@ export function TaskDialog({ task, tasks, onSave, onDelete, onDuplicate, onClose
 
           <div className="grid gap-2">
             <Label htmlFor="task-name">{tr('Nome')}</Label>
-            <Input id="task-name" value={t.name} onChange={(e) => set({ name: e.target.value })} autoFocus required />
+            <div className="flex gap-2">
+              <Input id="task-name" value={t.name} onChange={(e) => set({ name: e.target.value })} autoFocus required />
+              {!exists && !isGroup && (
+                <Button type="button" variant="outline" size="icon" title={tr('Adicionar várias tarefas')} aria-label={tr('Adicionar várias tarefas')} onClick={() => setMany(t.name)}>
+                  <ListPlusIcon />
+                </Button>
+              )}
+            </div>
           </div>
 
           <Label className="font-normal">
@@ -210,6 +222,33 @@ export function TaskDialog({ task, tasks, onSave, onDelete, onDuplicate, onClose
           </DialogFooter>
         </form>
       </DialogContent>
+      {many !== null && (
+        <Dialog open onOpenChange={(open) => !open && setMany(null)}>
+          <DialogContent className="sm:max-w-lg">
+            <DialogHeader>
+              <DialogTitle>{tr('Adicionar várias tarefas')}</DialogTitle>
+              <DialogDescription>{tr('Digite ou cole os nomes das tarefas, um por linha (Enter passa para a próxima linha). Cada linha vira uma tarefa, na mesma ordem. Linhas vazias são ignoradas.')}</DialogDescription>
+            </DialogHeader>
+            <textarea
+              autoFocus
+              rows={12}
+              value={many}
+              aria-label={tr('Nomes das tarefas, um por linha')}
+              onChange={(e) => setMany(e.target.value)}
+              className="bg-background focus-visible:ring-ring w-full min-w-0 resize-y rounded-md border p-3 text-sm outline-none focus-visible:ring-2"
+            />
+            <p className="text-muted-foreground text-xs">{tr('As tarefas entram começando hoje, com 1 dia útil, 0% e sem responsável, dentro do grupo escolhido na janela anterior. Depois é só ajustar cada uma direto na lista.')}</p>
+            <DialogFooter>
+              <Button type="button" variant="outline" onClick={() => setMany(null)}>
+                {tr('Cancelar')}
+              </Button>
+              <Button type="button" disabled={names.length === 0} onClick={() => onAddMany(names, t.parentId)}>
+                {tr('Adicionar {n}', { n: names.length })}
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+      )}
     </Dialog>
   )
 }
