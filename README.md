@@ -33,6 +33,7 @@ Nem toda empresa oferece o MS Project, e o cronograma acaba virando uma planilha
 **Arquivos**
 - **Salvar / Abrir:** o projeto é um arquivo `.json` que fica no seu computador.
 - **Importar Excel:** um `.xlsx` com uma tarefa por linha (colunas `id`, `Grupo`, `Tarefa`, `Atribuído para`, `Progresso`, `Início`, `Dias`, `idLink`; só `Tarefa` é obrigatória). Os títulos valem em qualquer um dos cinco idiomas, por exemplo `Task`, `Tarea`, `タスク` ou `任务`.
+- **Usar com IA:** um prompt pronto para colar no ChatGPT, Claude ou Gemini junto com o seu `.json`; o arquivo que a IA devolve é importado de volta ([detalhes](#usar-com-ia)).
 - **Exportar → HTML - Report:** um único arquivo com o dashboard e o Gantt, que abre em qualquer navegador, sem internet. Bom para mandar a quem não usa o KP.
 - **Exportar → MS Project:** XML no formato MSPDI, com tarefas, datas, predecessoras, grupos, marcos, responsáveis e calendário.
 
@@ -40,6 +41,62 @@ Nem toda empresa oferece o MS Project, e o cronograma acaba virando uma planilha
 - Salvamento automático a cada X segundos (configurável), para não perder o trabalho se a página ou a internet caírem.
 - Tema claro e escuro, largura dos dias, linhas compactas e colunas visíveis.
 - Cinco idiomas, escolhidos nas configurações: Português (Brasil), English, Español, 日本語 e 中文. Na primeira visita o KP segue o idioma do navegador.
+
+## Usar com IA
+
+O botão **Usar com IA** mostra um prompt fixo para você colar no ChatGPT, no Claude ou no Gemini, junto com o `.json` que você mesmo salvou com "Salvar". Depois é só trazer de volta o `.json` que a IA devolveu.
+
+- O KP não envia nada para nenhuma IA e não gera arquivo para ela: quem copia o prompt e anexa o arquivo é você.
+- O prompt é só instrução, igual para todo mundo, e nunca contém dados do projeto.
+- O arquivo devolvido passa pela mesma validação do "Abrir"; se for inválido, nada muda no projeto.
+- Não envie para a IA arquivos de origem desconhecida.
+
+Este é o texto exato que o site mostra em português (as versões em inglês, espanhol, japonês e chinês estão em [`src/lib/ai-prompt.ts`](src/lib/ai-prompt.ts)):
+
+```text
+Você vai editar um projeto do KP (Komuro Project), um planejador de cronogramas em Gantt. O projeto é o arquivo .json que anexei a esta conversa. Faça nele as alterações que eu pedir nesta conversa e devolva o projeto completo.
+
+Formato do arquivo (os valores abaixo são só um exemplo do formato, não são o meu projeto):
+
+{
+  "app": "komuro-project",
+  "version": 1,
+  "name": "Nome do projeto",
+  "tasks": [
+    { "id": "1", "name": "Um grupo", "start": "2026-01-05", "duration": 0, "progress": 0, "deps": [], "group": true },
+    { "id": "2", "name": "Uma tarefa", "start": "2026-01-05", "duration": 5, "progress": 40, "deps": [], "parentId": "1", "assignee": "Ana", "color": "#3b82f6" },
+    { "id": "3", "name": "Um marco", "start": "2026-01-05", "duration": 0, "progress": 0, "deps": ["2"], "parentId": "1" }
+  ],
+  "holidays": [
+    { "date": "2026-01-01", "name": "Um feriado" }
+  ]
+}
+
+Campos de cada item de "tasks":
+- "id": texto único que identifica o item. Mantenha os ids que já existem; para itens novos, crie ids que ainda não estejam em uso.
+- "name": nome da tarefa, do marco ou do grupo.
+- "start": data mais cedo em que a tarefa pode começar, no formato AAAA-MM-DD. Obrigatório em todos os itens, inclusive nos grupos.
+- "duration": duração em dias úteis, número inteiro de 0 a 10000. Duração 0 é um marco.
+- "progress": percentual concluído, número inteiro de 0 a 100.
+- "deps": lista de ids das tarefas que precisam terminar antes desta começar (ligação término-a-início). Use [] quando não houver.
+- "parentId": opcional. Id do grupo em que o item fica. Só um grupo pode ser "parentId".
+- "assignee": opcional. Nome da pessoa responsável.
+- "color": opcional. Cor da barra no formato #rrggbb.
+- "group": opcional. Use true para um grupo. O grupo só reúne tarefas: o início e o fim dele são calculados pelo que está dentro, ele não tem "deps" e não pode aparecer nos "deps" de outra tarefa.
+
+Regras do calendário:
+- Sábados e domingos nunca contam como dias úteis.
+- "holidays" lista os feriados, que também não contam. Cada um tem "date" (AAAA-MM-DD) e "name".
+- O KP calcula sozinho as datas reais de início e de fim a partir de "start", "duration", "deps" e do calendário. Não inclua datas de fim.
+
+Como responder:
+- Devolva o projeto completo, com todas as tarefas e todos os feriados, e não só o que mudou.
+- Devolva como um arquivo .json válido, de preferência como arquivo para baixar; se não for possível, em um único bloco de código contendo apenas o JSON.
+- Mantenha "app" e "version" exatamente como estão.
+- Não invente campos que não estão descritos aqui e não mude o formato.
+- Não crie dependências em ciclo (A depende de B e B depende de A).
+- Se o meu pedido não estiver claro, pergunte antes de alterar.
+```
 
 ## Privacidade
 
@@ -82,6 +139,7 @@ React, TypeScript, Vite, Tailwind, componentes [shadcn/ui](https://ui.shadcn.com
 | `src/lib/schedule.ts` | Dias úteis, dependências e datas calculadas |
 | `src/lib/storage.ts` | Formato do arquivo `.json`, abrir, salvar e salvamento automático |
 | `src/lib/import-excel.ts` | Importação da planilha |
+| `src/lib/ai-prompt.ts` e `src/components/ai-dialog.tsx` | Usar com IA: o prompt fixo e a janela |
 | `src/lib/mspdi.ts` | Exportação para MS Project |
 | `src/lib/dashboard.ts` | Números do dashboard |
 | `src/lib/i18n.ts` e `src/lib/locales/` | Idiomas: o texto em português é a chave; cada arquivo traduz para um idioma |

@@ -2,13 +2,14 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { addDays as addDaysToDate, format } from 'date-fns'
 import { enUS, es, ja, ptBR, zhCN } from 'date-fns/locale'
-import { ChartNoAxesGanttIcon, ChevronDownIcon, LayoutDashboardIcon, ChevronsDownUpIcon, ChevronsUpDownIcon, FileDownIcon, FileSpreadsheetIcon, FolderOpenIcon, FolderPlusIcon, MoonIcon, PlusIcon, SaveIcon, SettingsIcon, SunIcon, FilePlusIcon } from 'lucide-react'
+import { ChartNoAxesGanttIcon, ChevronDownIcon, LayoutDashboardIcon, ChevronsDownUpIcon, ChevronsUpDownIcon, FileDownIcon, FileSpreadsheetIcon, FolderOpenIcon, FolderPlusIcon, MoonIcon, PlusIcon, SaveIcon, SettingsIcon, SparklesIcon, SunIcon, FilePlusIcon } from 'lucide-react'
 
 import { Gantt, type GanttColumn } from '@/components/reui/gantt/gantt'
 import { GanttNav } from '@/components/reui/gantt/gantt-nav'
 import type { GanttEvent, GanttProposedUpdate, GanttResource } from '@/components/reui/gantt/gantt-types'
 import { GanttView } from '@/components/reui/gantt/gantt-view'
 import { Dashboard } from '@/components/dashboard'
+import { AiDialog } from '@/components/ai-dialog'
 import { ImportDialog } from '@/components/import-dialog'
 import { SettingsDialog } from '@/components/settings-dialog'
 import { TaskDialog } from '@/components/task-dialog'
@@ -303,6 +304,7 @@ export default function App() {
   const [editing, setEditing] = useState<Task | null>(null)
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [importOpen, setImportOpen] = useState(false)
+  const [aiOpen, setAiOpen] = useState(false)
   const [view, setView] = useState<'gantt' | 'dashboard'>('gantt')
   const [selectedLink, setSelectedLink] = useState<{ fromId: string; toId: string } | null>(null)
   const [collapsed, setCollapsed] = useState<string[]>([])
@@ -643,6 +645,15 @@ export default function App() {
     setStatus(tr('{n} tarefas importadas de “{name}”.', { n: imported.filter((t) => !t.group).length, name }))
   }
 
+  // A whole project coming back from an AI chat; already validated by parseProject in the dialog.
+  const importProject = (imported: Project) => {
+    fileHandle.current = undefined
+    change(() => imported)
+    setAiOpen(false)
+    setError('')
+    setStatus(tr('“{name}” importado.', { name: imported.name }))
+  }
+
   // Export only: never becomes the file autosave writes to.
   const exportXml = () =>
     run(async () => {
@@ -709,6 +720,9 @@ export default function App() {
             </Button>
             <Button size="sm" variant="ghost" onClick={() => setImportOpen(true)}>
               <FileSpreadsheetIcon /> {tr('Importar Excel')}
+            </Button>
+            <Button size="sm" variant="ghost" onClick={() => setAiOpen(true)}>
+              <SparklesIcon /> {tr('Usar com IA')}
             </Button>
             <Button size="sm" variant="outline" onClick={save}>
               <SaveIcon /> {tr('Salvar')}
@@ -801,6 +815,7 @@ export default function App() {
       {editing && (
         <TaskDialog key={editing.id} task={editing} tasks={tasks} onSave={saveTask} onDelete={deleteTask} onClose={() => setEditing(null)} />
       )}
+      {aiOpen && <AiDialog replaces={tasks.length} onImport={importProject} onClose={() => setAiOpen(false)} />}
       {importOpen && <ImportDialog replaces={tasks.length} onImport={importTasks} onClose={() => setImportOpen(false)} />}
       {settingsOpen && (
         <SettingsDialog
