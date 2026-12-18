@@ -6,6 +6,34 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="description" content="Komuro Project (KP): planejamento de projetos em gráfico de Gantt, gratuito, sem cadastro. Seus dados ficam só no seu computador." />
     <title>Komuro Project — Gantt gratuito no navegador</title>
+    <link rel="canonical" href="https://project.komuro.com.br/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Komuro Project" />
+    <meta property="og:url" content="https://project.komuro.com.br/" />
+    <meta property="og:title" content="Komuro Project — Gantt gratuito no navegador" />
+    <meta property="og:description" content="Planejamento de projetos em gráfico de Gantt, gratuito e de código aberto. Sem cadastro: seu projeto fica só no seu computador." />
+    <meta property="og:image" content="https://project.komuro.com.br/og.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:locale" content="pt_BR" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebApplication",
+        "name": "Komuro Project",
+        "alternateName": "KP",
+        "url": "https://project.komuro.com.br/",
+        "description": "Planejamento de projetos em gráfico de Gantt, gratuito e de código aberto, direto no navegador. Sem cadastro: o projeto fica só no computador de quem usa.",
+        "applicationCategory": "BusinessApplication",
+        "operatingSystem": "Any",
+        "inLanguage": ["pt-BR", "en", "es", "ja", "zh"],
+        "isAccessibleForFree": true,
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "BRL" },
+        "license": "https://opensource.org/licenses/MIT",
+        "codeRepository": "https://github.com/komuro-dev/komuro-project"
+      }
+    </script>
     <script>
       // before first paint, so the dark theme does not flash white
       var t = localStorage.getItem('kp:theme')
@@ -13,7 +41,30 @@
     </script>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <!-- What search engines and people without JavaScript read; the app replaces it when it starts. -->
+      <main style="max-width: 42rem; margin: 0 auto; padding: 3rem 1.5rem; font-family: system-ui, sans-serif; line-height: 1.6">
+        <h1>Komuro Project (KP): gráfico de Gantt gratuito no navegador</h1>
+        <p>
+          O KP é uma ferramenta gratuita e de código aberto para planejar projetos em gráfico de Gantt, uma alternativa simples ao
+          MS Project e às planilhas de cronograma no Excel. Funciona direto no navegador, sem cadastro e sem instalar nada.
+        </p>
+        <ul>
+          <li>Tarefas, grupos, marcos e dependências, com as datas recalculadas ao arrastar as barras.</li>
+          <li>Calendário de dias úteis: sábados, domingos e os feriados que você cadastrar não contam.</li>
+          <li>Dashboard com progresso, prazos, tarefas atrasadas e carga por pessoa.</li>
+          <li>Importa planilhas do Excel (.xlsx) e exporta para MS Project (.xml) e relatório em HTML.</li>
+          <li>Seu projeto fica só no seu computador, em um arquivo .json que você salva e reabre quando quiser.</li>
+          <li>Tema claro e escuro, em português, inglês, espanhol, japonês e chinês.</li>
+        </ul>
+        <p lang="en">
+          KP is a free, open-source Gantt chart planner that runs in your browser: tasks, groups, milestones, dependencies,
+          working-day calendar with holidays, dashboard, Excel import and MS Project export. No sign-up; your project stays on your computer.
+        </p>
+        <p><a href="https://github.com/komuro-dev/komuro-project">Código aberto no GitHub</a> (licença MIT).</p>
+        <noscript><p><strong>O KP precisa de JavaScript para funcionar. Ative-o no navegador para usar a ferramenta.</strong></p></noscript>
+      </main>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
