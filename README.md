@@ -11,6 +11,8 @@ Sem cadastro, sem servidor e sem instalar nada: <https://project.komuro.com.br>
 
 Nem toda empresa oferece o MS Project, e o cronograma acaba virando uma planilha difícil de manter. O KP faz o essencial de um cronograma de verdade (dias úteis, dependências, grupos, marcos, responsáveis) e cabe em uma página que qualquer pessoa pode abrir.
 
+E se mesmo assim você não se sentir seguro e quiser continuar no Excel, tudo bem, a gente não julga: o KP exporta o cronograma como um Gantt em planilha, com fórmulas e tudo, para você seguir trabalhando por lá. 😄
+
 ## O que ele faz
 
 **Cronograma**
