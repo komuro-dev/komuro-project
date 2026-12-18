@@ -178,8 +178,20 @@ function InlineCell({ label, text, value, type = 'text', options, max, align = '
   )
 }
 /** The dot at the end of a bar: drag it onto another bar and that task starts after this one. */
-function LinkHandle({ onLink }: { onLink: (targetId: string) => void }) {
+function LinkHandle({ milestone, onLink }: { milestone: boolean; onLink: (targetId: string) => void }) {
   const [line, setLine] = useState<{ x1: number; y1: number; x2: number; y2: number } | null>(null)
+  // the bar under the pointer while dragging, lit up so it is clear where the link will land
+  const target = useRef<Element | null>(null)
+  const aim = (bar: Element | null) => {
+    if (bar === target.current) return
+    target.current?.removeAttribute('data-link-target')
+    bar?.setAttribute('data-link-target', '')
+    target.current = bar
+  }
+  const barAt = (e: React.PointerEvent) => {
+    const own = e.currentTarget.closest('[data-event-id]')
+    return document.elementsFromPoint(e.clientX, e.clientY).map((el) => el.closest('[data-event-id]')).find((bar) => bar && bar !== own) ?? null
+  }
   return (
     <span
       // mouse only: with the keyboard the same link is made in the task dialog ("Começa depois de")
@@ -187,7 +199,7 @@ function LinkHandle({ onLink }: { onLink: (targetId: string) => void }) {
       data-slot="kp-link-handle"
       title={tr('Arraste até outra tarefa para ligar: ela começará depois desta')}
       // a shade of the bar's own color: darker on the light theme, lighter on the dark one, so it stands out on the bar
-      className="ring-background absolute end-3 bg-[color-mix(in_oklab,var(--gantt-event-color)_60%,black)] dark:bg-[color-mix(in_oklab,var(--gantt-event-color)_55%,white)] top-1/2 size-2 -translate-y-1/2 cursor-crosshair touch-none rounded-full opacity-0 ring-1 group-hover/gantt-bar-group:opacity-100 hover:scale-150 pointer-coarse:opacity-100"
+      className={cn(milestone ? 'left-1/2 size-1.5 -translate-x-1/2' : 'end-3 size-2', "ring-background absolute bg-[color-mix(in_oklab,var(--gantt-event-color)_60%,black)] dark:bg-[color-mix(in_oklab,var(--gantt-event-color)_55%,white)] top-1/2 -translate-y-1/2 cursor-crosshair touch-none rounded-full opacity-0 ring-1 group-hover/gantt-bar-group:opacity-100 hover:scale-150 pointer-coarse:opacity-100")}
       onClick={stop}
       onDoubleClick={stop}
       onPointerDown={(e) => {
@@ -198,13 +210,20 @@ function LinkHandle({ onLink }: { onLink: (targetId: string) => void }) {
         const r = e.currentTarget.getBoundingClientRect()
         setLine({ x1: r.left + r.width / 2, y1: r.top + r.height / 2, x2: e.clientX, y2: e.clientY })
       }}
-      onPointerMove={(e) => line && setLine({ ...line, x2: e.clientX, y2: e.clientY })}
-      onPointerCancel={() => setLine(null)}
+      onPointerMove={(e) => {
+        if (!line) return
+        setLine({ ...line, x2: e.clientX, y2: e.clientY })
+        aim(barAt(e))
+      }}
+      onPointerCancel={() => {
+        setLine(null)
+        aim(null)
+      }}
       onPointerUp={(e) => {
         if (!line) return
         setLine(null)
-        const bar = document.elementsFromPoint(e.clientX, e.clientY).map((el) => el.closest('[data-event-id]')).find(Boolean)
-        const id = bar?.getAttribute('data-event-id')
+        aim(null)
+        const id = barAt(e)?.getAttribute('data-event-id')
         if (id) onLink(id)
       }}
     >
@@ -285,6 +304,7 @@ export default function App() {
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [importOpen, setImportOpen] = useState(false)
   const [view, setView] = useState<'gantt' | 'dashboard'>('gantt')
+  const [selectedLink, setSelectedLink] = useState<{ fromId: string; toId: string } | null>(null)
   const [collapsed, setCollapsed] = useState<string[]>([])
   const [widths, setWidths] = useState<typeof COLUMN_WIDTHS>(() => {
     try {
@@ -539,6 +559,35 @@ export default function App() {
     setStatus(tr('“{task}” agora começa depois de “{after}”.', { task: to.name, after: from.name }))
   }
 
+  // A clicked arrow stays selected until a click elsewhere; Delete or Backspace removes it.
+  const selectLink = (link: { fromId: string; toId: string }) => {
+    setSelectedLink(link)
+    setError('')
+    setStatus(tr('Ligação selecionada: “{from}” → “{to}”. Pressione Delete para remover.', { from: taskById.get(link.fromId)?.name ?? '', to: taskById.get(link.toId)?.name ?? '' }))
+  }
+  useEffect(() => {
+    if (!selectedLink) return
+    // capture: runs before the arrow's own click, so clicking another arrow moves the selection
+    const away = () => setSelectedLink(null)
+    const onKey = (e: KeyboardEvent) => {
+      // typing in a field or working in a dialog is never a delete of the arrow
+      if ((e.target as Element).closest?.('input, textarea, select, [contenteditable], [role=dialog]')) return
+      if (e.key === 'Escape') return setSelectedLink(null)
+      if (e.key !== 'Delete' && e.key !== 'Backspace') return
+      e.preventDefault()
+      const { fromId, toId } = selectedLink
+      change((p) => ({ ...p, tasks: p.tasks.map((t) => (t.id === toId ? { ...t, deps: t.deps.filter((d) => d !== fromId) } : t)) }))
+      setSelectedLink(null)
+      setStatus(tr('Ligação removida.'))
+    }
+    window.addEventListener('pointerdown', away, true)
+    window.addEventListener('keydown', onKey)
+    return () => {
+      window.removeEventListener('pointerdown', away, true)
+      window.removeEventListener('keydown', onKey)
+    }
+  }, [selectedLink])
+
   // Dragging rows in the tree: adopt the new order and nesting.
   const onResourceReorder = ({ resources: tree }: { resources: GanttResource[] }) => {
     const byId = new Map(tasks.map((t) => [t.id, t]))
@@ -707,7 +756,11 @@ export default function App() {
           metrics={metrics}
           collapsedGroups={collapsed}
           onCollapsedGroupsChange={setCollapsed}
-          renderBarExtra={({ occurrence }) => <LinkHandle onLink={(toId) => linkTasks(occurrence.event.id, toId)} />}
+          renderBarExtra={({ occurrence }) => <LinkHandle milestone={taskById.get(occurrence.event.id)?.duration === 0} onLink={(toId) => linkTasks(occurrence.event.id, toId)} />}
+          selectedDependency={selectedLink ? `${selectedLink.fromId}>${selectedLink.toId}` : undefined}
+          onDependencySelect={selectLink}
+          // above the row backgrounds, which otherwise swallow the click on an arrow
+          classNames={{ dependencies: 'z-[5]' }}
           treeHeaderExtra={
             <>
               <Button size="icon-xs" variant="ghost" title={tr('Abrir todos os grupos')} aria-label={tr('Abrir todos os grupos')} onClick={() => setCollapsed([])}>

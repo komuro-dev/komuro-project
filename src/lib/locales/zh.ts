@@ -219,4 +219,6 @@ export const zh: Record<string, string> = {
   "Arraste até outra tarefa para ligar: ela começará depois desta": "拖到另一个任务上即可建立关联：该任务将在本任务之后开始",
   "Essa ligação criaria um ciclo entre as tarefas.": "该关联会在任务之间形成循环。",
   "“{task}” agora começa depois de “{after}”.": "“{task}”现在在“{after}”之后开始。",
+  "Ligação selecionada: “{from}” → “{to}”. Pressione Delete para remover.": "已选中关联：“{from}”→“{to}”。按 Delete 键删除。",
+  "Ligação removida.": "已删除关联。",
 }

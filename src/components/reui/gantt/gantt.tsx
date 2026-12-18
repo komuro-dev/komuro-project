@@ -1471,6 +1471,10 @@ interface GanttViewConfig<TData = unknown> {
    * (useGantt) or your own state - fully headless. Omit for no menu.
    */
   renderEventMenu?: (props: GanttRenderEventProps<TData>) => ReactNode
+  /** KP: with this set, each arrow is drawn on its own and can be clicked. */
+  onDependencySelect?: (link: { fromId: string; toId: string }) => void
+  /** KP: the arrow drawn as selected, as `${fromId}>${toId}`. */
+  selectedDependency?: string
   /** KP: extra content inside every bar, after the resize handles (the link handle). */
   renderBarExtra?: (props: GanttRenderEventProps<TData>) => ReactNode
   /**
@@ -1609,6 +1613,8 @@ const VIEW_CONFIG_KEYS: Array<keyof GanttViewConfig> = [
   "renderEvent",
   "renderEventMenu",
   "renderBarExtra",
+  "onDependencySelect",
+  "selectedDependency",
   "renderResourceLabel",
   "renderResourceMenu",
   "renderNoResources",

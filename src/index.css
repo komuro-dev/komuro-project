@@ -131,3 +131,14 @@
     @apply font-sans;
     }
 }
+
+/* The bar a dragged link is about to be dropped on (set by LinkHandle in App.tsx). */
+[data-slot="gantt-bar"] {
+  transition: scale 0.12s, box-shadow 0.12s;
+}
+[data-slot="gantt-bar"][data-link-target] {
+  scale: 1.08;
+  z-index: 5;
+  box-shadow: 0 0 0 2px var(--gantt-event-color), 0 6px 16px rgb(0 0 0 / 0.35);
+  filter: brightness(1.08);
+}

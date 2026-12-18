@@ -219,4 +219,6 @@ export const en: Record<string, string> = {
   "Arraste até outra tarefa para ligar: ela começará depois desta": "Drag onto another task to link it: that task will start after this one",
   "Essa ligação criaria um ciclo entre as tarefas.": "That link would create a loop between the tasks.",
   "“{task}” agora começa depois de “{after}”.": "“{task}” now starts after “{after}”.",
+  "Ligação selecionada: “{from}” → “{to}”. Pressione Delete para remover.": "Link selected: “{from}” → “{to}”. Press Delete to remove it.",
+  "Ligação removida.": "Link removed.",
 }

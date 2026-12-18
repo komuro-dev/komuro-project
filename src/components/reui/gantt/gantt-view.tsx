@@ -3049,7 +3049,11 @@ const GanttDependencyLayer = memo(function GanttDependencyLayer({
     key: string
     dragged: boolean
     geometry: GanttDependencyGeometry
+    link: { fromId: string; toId: string }
   }> = []
+  // KP: selectable arrows are drawn one per link instead of bundled per target
+  const selectable = !!viewConfig.onDependencySelect
+  const links = new Map<string, { fromId: string; toId: string }>()
   for (const edge of edges) {
     // y never moves: a gesture stays on its own row and lane
     const fromDragged = dragLink !== null && edge.fromId === dragLink.eventId
@@ -3067,15 +3071,18 @@ const GanttDependencyLayer = memo(function GanttDependencyLayer({
         key: edge.key,
         dragged: fromDragged || toDragged,
         geometry: buildDependencyPath(from, to, route),
+        link: edge,
       })
       continue
     }
-    const bundle = bundles.get(edge.toId)
+    const bundleKey = selectable ? `${edge.fromId}>${edge.toId}` : edge.toId
+    links.set(bundleKey, edge)
+    const bundle = bundles.get(bundleKey)
     if (bundle) {
       bundle.from.push(from)
       bundle.dragged ||= fromDragged || toDragged
     } else {
-      bundles.set(edge.toId, {
+      bundles.set(bundleKey, {
         to,
         from: [from],
         dragged: fromDragged || toDragged,
@@ -3086,18 +3093,23 @@ const GanttDependencyLayer = memo(function GanttDependencyLayer({
     key: string,
     geometry: GanttDependencyGeometry,
     dragged: boolean,
-    violated: boolean
-  ) => (
+    violated: boolean,
+    link?: { fromId: string; toId: string }
+  ) => {
+    const selected =
+      !!link && viewConfig.selectedDependency === `${link.fromId}>${link.toId}`
+    return (
     <g
       key={key}
       data-slot="gantt-dependency"
+      data-selected={selected || undefined}
       data-dragging={dragged || undefined}
       data-violated={violated || undefined}
       // in-flight links stay solid - they still describe a real link - and
       // drop to a lower tone, arrowhead included, while an endpoint is
       // provisional. The broken tone is a plain class, so any
       // `[data-violated]` rule in classNames.dependencies outranks it.
-      className={cn(violated && "text-destructive", dragged && "opacity-50")}
+      className={cn(violated && "text-destructive", dragged && "opacity-50", selected && "text-primary")}
     >
       <path
         d={geometry.line}
@@ -3106,13 +3118,30 @@ const GanttDependencyLayer = memo(function GanttDependencyLayer({
         // screen-space px via non-scaling-stroke, matching the view's 1px
         // gridlines; a viewBox-unit width would fatten vertical runs
         // whenever the track stretches
-        strokeWidth={1.5}
+        strokeWidth={selected ? 3 : 1.5}
         strokeDasharray={violated ? "4 3" : undefined}
         vectorEffect="non-scaling-stroke"
       />
       <path d={geometry.arrow} fill="currentColor" />
+      {selectable && link && (
+        // KP: a wide invisible stroke, so a thin arrow is easy to click
+        <path
+          d={geometry.line}
+          fill="none"
+          stroke="transparent"
+          strokeWidth={12}
+          vectorEffect="non-scaling-stroke"
+          style={{ pointerEvents: "stroke", cursor: "pointer" }}
+          onPointerDown={(e) => e.stopPropagation()}
+          onClick={(e) => {
+            e.stopPropagation()
+            viewConfig.onDependencySelect?.({ fromId: link.fromId, toId: link.toId })
+          }}
+        />
+      )}
     </g>
-  )
+    )
+  }
   const layerProps = {
     "aria-hidden": true,
     "data-slot": "gantt-dependencies",
@@ -3138,7 +3167,8 @@ const GanttDependencyLayer = memo(function GanttDependencyLayer({
             toId,
             buildDependencyPath(bundle.from, bundle.to, route),
             bundle.dragged,
-            false
+            false,
+            selectable ? links.get(toId) : undefined
           )
         )}
       </svg>
@@ -3153,7 +3183,7 @@ const GanttDependencyLayer = memo(function GanttDependencyLayer({
           )}
         >
           {broken.map((link) =>
-            renderLink(link.key, link.geometry, link.dragged, true)
+            renderLink(link.key, link.geometry, link.dragged, true, link.link)
           )}
         </svg>
       )}

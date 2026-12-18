@@ -219,4 +219,6 @@ export const ja: Record<string, string> = {
   "Arraste até outra tarefa para ligar: ela começará depois desta": "別のタスクまでドラッグするとリンクします。そのタスクはこのタスクの後に開始します",
   "Essa ligação criaria um ciclo entre as tarefas.": "そのリンクはタスク同士が循環するため作成できません。",
   "“{task}” agora começa depois de “{after}”.": "「{task}」は「{after}」の後に開始するようになりました。",
+  "Ligação selecionada: “{from}” → “{to}”. Pressione Delete para remover.": "リンクを選択中：「{from}」→「{to}」。Delete キーで削除できます。",
+  "Ligação removida.": "リンクを削除しました。",
 }

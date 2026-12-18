@@ -219,4 +219,6 @@ export const es: Record<string, string> = {
   "Arraste até outra tarefa para ligar: ela começará depois desta": "Arrastra hasta otra tarea para vincularla: empezará después de esta",
   "Essa ligação criaria um ciclo entre as tarefas.": "Ese vínculo crearía un ciclo entre las tareas.",
   "“{task}” agora começa depois de “{after}”.": "“{task}” ahora empieza después de “{after}”.",
+  "Ligação selecionada: “{from}” → “{to}”. Pressione Delete para remover.": "Vínculo seleccionado: “{from}” → “{to}”. Pulsa Supr para eliminarlo.",
+  "Ligação removida.": "Vínculo eliminado.",
 }
