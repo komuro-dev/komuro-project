@@ -22,7 +22,7 @@ const solid = (argb: string) => ({ type: 'pattern' as const, pattern: 'solid' as
  * formulas (WORKDAY over the holiday sheet, following predecessors), so changing a start,
  * a duration or a holiday there moves everything after it, like it does on the site.
  */
-export async function buildWorkbook(project: Project): Promise<Workbook> {
+export async function buildWorkbook(project: Project, today: string): Promise<Workbook> {
   const { Workbook } = (await import('exceljs')).default
   const holidays = [...new Set(project.holidays.map((h) => h.date))].sort()
   const sched = schedule(project.tasks, new Set(holidays))
@@ -38,13 +38,18 @@ export async function buildWorkbook(project: Project): Promise<Workbook> {
   const MILESTONE = label(tr('MARCO'))
 
   const wb = new Workbook()
+  wb.views = [{ x: 0, y: 0, width: 28000, height: 16000, firstSheet: 0, activeTab: 0, visibility: 'visible' }]
   const ws = wb.addWorksheet(tr('Cronograma').replace(/[\\/?*[\]:']/g, ''), { views: [{ state: 'frozen', xSplit: FIRST_DAY - 1, ySplit: HEAD, showGridLines: false }] })
   ws.properties.outlineProperties = { summaryBelow: false, summaryRight: false }
+  // without this every indented row is written as "collapsed", and Excel may open the sheet with them folded away
+  ws.properties.outlineLevelRow = Math.min(7, Math.max(0, ...rows.map((r) => r.depth))) + 1
   // prints as one page wide, however many day columns there are
   ws.pageSetup = { orientation: 'landscape', fitToPage: true, fitToWidth: 1, fitToHeight: 0 }
   const hs = wb.addWorksheet(tr('Feriados').replace(/[\\/?*[\]:']/g, ''))
   // always at least one row, so the formulas below have a range to point at even with no holiday
-  const HOL = `'${hs.name}'!$A$2:$A$${Math.max(holidays.length, 1) + 1}`
+  // by name: conditional formatting may not point straight at another sheet in every Excel version
+  const HOL = 'KP_Feriados'
+  wb.definedNames.add(`'${hs.name}'!$A$2:$A$${Math.max(holidays.length, 1) + 1}`, HOL)
 
   hs.columns = [{ width: 14 }, { width: 40 }]
   hs.addRow([tr('Data'), tr('Feriado')]).font = { name: 'Calibri', bold: true }
@@ -58,6 +63,10 @@ export async function buildWorkbook(project: Project): Promise<Workbook> {
   const span = ends.length ? (toDate(ends.sort().at(-1)!).getTime() - toDate(projectStart).getTime()) / 86_400_000 : 0
   const weeks = Math.min(53, Math.max(17, Math.ceil(span / 7) + 2))
   const lastDay = FIRST_DAY + weeks * 7 - 1
+  const monday = new Date(toDate(projectStart).getTime() - ((toDate(projectStart).getUTCDay() + 6) % 7) * 86_400_000)
+  // opens on the current week while the project is running, so the bars are on screen and not weeks to the right
+  const running = ends.length > 0 && today >= projectStart && today <= ends.at(-1)!
+  const week = running ? Math.floor((toDate(today).getTime() - monday.getTime()) / (7 * 86_400_000)) + 1 : 1
 
   ws.getCell('B1').value = project.name
   ws.getCell('B1').font = { name: 'Calibri', bold: true, size: 16 }
@@ -65,7 +74,7 @@ export async function buildWorkbook(project: Project): Promise<Workbook> {
   ws.getCell('E3').value = toDate(projectStart)
   ws.getCell('E3').numFmt = 'dd/mm/yyyy'
   ws.getCell('C4').value = tr('Semana de exibição:')
-  ws.getCell('E4').value = 1
+  ws.getCell('E4').value = week
   ws.getCell('C3').alignment = ws.getCell('C4').alignment = { horizontal: 'right' }
   ws.getCell('E3').font = ws.getCell('E4').font = { name: 'Calibri', bold: true }
   ws.getCell('B3').value = tr('Gerado pelo Komuro Project (project.komuro.com.br)')
@@ -84,7 +93,7 @@ export async function buildWorkbook(project: Project): Promise<Workbook> {
 
   // first day shown: the Monday of the project's first week, moved by the "week shown" cell
   const letters = tr('DSTQQSS').split('').map((l) => `"${label(l)}"`).join(',')
-  const weekStart = new Date(toDate(projectStart).getTime() - ((toDate(projectStart).getUTCDay() + 6) % 7) * 86_400_000)
+  const weekStart = new Date(monday.getTime() + (week - 1) * 7 * 86_400_000)
   for (let c = FIRST_DAY; c <= lastDay; c++) {
     const day = new Date(weekStart.getTime() + (c - FIRST_DAY) * 86_400_000)
     ws.getColumn(c).width = 3.2
@@ -191,4 +200,4 @@ export async function buildWorkbook(project: Project): Promise<Workbook> {
   return wb
 }
 
-export const toXlsx = async (project: Project): Promise<ArrayBuffer> => (await buildWorkbook(project)).xlsx.writeBuffer() as Promise<ArrayBuffer>
+export const toXlsx = async (project: Project, today: string): Promise<ArrayBuffer> => (await buildWorkbook(project, today)).xlsx.writeBuffer() as Promise<ArrayBuffer>

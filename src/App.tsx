@@ -726,7 +726,7 @@ export default function App() {
     run(async () => {
       // loaded only here: the spreadsheet writer is bigger than the rest of the app
       const { toXlsx } = await import('@/lib/excel-export')
-      const result = await saveFile(await toXlsx(project), project.name, undefined, 'xlsx')
+      const result = await saveFile(await toXlsx(project, toIso(new Date())), project.name, undefined, 'xlsx')
       if (result !== null) setStatus(tr('Exportado para Excel às {time}.', { time: clock() }))
     })
 

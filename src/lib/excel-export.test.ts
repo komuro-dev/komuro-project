@@ -22,7 +22,7 @@ const iso = (v: unknown) => ((v as { result: Date }).result as Date).toISOString
 const formula = (v: unknown) => (v as { formula: string }).formula
 
 test('the workbook carries the schedule as formulas, with the values already filled in', async () => {
-  const wb = await buildWorkbook(project)
+  const wb = await buildWorkbook(project, '2026-06-01')
   const ws = wb.worksheets[0]
   expect(ws.getCell('B1').value).toBe('Site novo')
   expect(wb.worksheets[1].getCell('A2').value).toEqual(new Date('2026-12-25T00:00:00Z'))
@@ -33,11 +33,11 @@ test('the workbook carries the schedule as formulas, with the values already fil
   expect(['A7', 'A8', 'A10'].map((c) => ws.getCell(c).value)).toEqual(['GRUPO', 'TAREFA', 'MARCO'])
   // a name is text even when it looks like a formula
   expect(ws.getCell('B8').value).toBe('=HYPERLINK("http://x","clique")')
-  expect(formula(ws.getCell('E8').value)).toBe("WORKDAY(MAX(DATE(2026,12,21))-1,1,'Feriados'!$A$2:$A$2)")
-  expect(formula(ws.getCell('F8').value)).toBe("IF(H8<=0,E8,WORKDAY(E8,H8-1,'Feriados'!$A$2:$A$2))")
+  expect(formula(ws.getCell('E8').value)).toBe("WORKDAY(MAX(DATE(2026,12,21))-1,1,KP_Feriados)")
+  expect(formula(ws.getCell('F8').value)).toBe('IF(H8<=0,E8,WORKDAY(E8,H8-1,KP_Feriados))')
   expect([iso(ws.getCell('E8').value), iso(ws.getCell('F8').value), ws.getCell('H8').value]).toEqual(['2026-12-21', '2026-12-24', 4])
   // b follows a (once), not the group and not the task that does not exist; Christmas and the weekend are skipped
-  expect(formula(ws.getCell('E9').value)).toBe("WORKDAY(MAX(DATE(2026,12,1),F8+1)-1,1,'Feriados'!$A$2:$A$2)")
+  expect(formula(ws.getCell('E9').value)).toBe('WORKDAY(MAX(DATE(2026,12,1),F8+1)-1,1,KP_Feriados)')
   expect([iso(ws.getCell('E9').value), iso(ws.getCell('F9').value)]).toEqual(['2026-12-28', '2026-12-30'])
   // the milestone sits on its predecessor's last day
   expect(formula(ws.getCell('E10').value)).toContain('F9)-1')
@@ -49,12 +49,22 @@ test('the workbook carries the schedule as formulas, with the values already fil
   expect((ws.getCell('H7').value as { result: number }).result).toBe(7)
   expect(ws.getCell('E11').value).toBeNull()
 
-  const bytes = await toXlsx(project)
+  // nothing is written as folded away, and the holidays are reached by name
+  expect(ws.getRow(8).collapsed).toBe(false)
+  expect(wb.definedNames.getRanges('KP_Feriados').ranges).toEqual(['Feriados!$A$2'])
+  expect(ws.getCell('E4').value).toBe(1) // not running on that day: first week
+
+  // while the project is running the sheet opens on the current week
+  const now = (await buildWorkbook(project, '2026-12-29')).worksheets[0]
+  expect(now.getCell('E4').value).toBe(2)
+  expect(iso(now.getCell('I5').value)).toBe('2026-12-28')
+
+  const bytes = await toXlsx(project, '2026-12-29')
   expect(new TextDecoder().decode(new Uint8Array(bytes).slice(0, 2))).toBe('PK')
   if (process.env.KP_XLSX_OUT) writeFileSync(process.env.KP_XLSX_OUT, new Uint8Array(bytes))
 })
 
 test('a loop between tasks does not become a circular formula', async () => {
-  const ws = (await buildWorkbook({ name: 'x', holidays: [], tasks: [task({ id: 'a', deps: ['b'] }), task({ id: 'b', deps: ['a'] })] })).worksheets[0]
+  const ws = (await buildWorkbook({ name: 'x', holidays: [], tasks: [task({ id: 'a', deps: ['b'] }), task({ id: 'b', deps: ['a'] })] }, '2026-12-01')).worksheets[0]
   expect(formula(ws.getCell('E7').value) + formula(ws.getCell('E8').value)).not.toMatch(/F[78]/)
 })
