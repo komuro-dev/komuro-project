@@ -51,6 +51,8 @@ test('the workbook carries the schedule as formulas, with the values already fil
 
   // nothing is written as folded away, and the holidays are reached by name
   expect(ws.getRow(8).collapsed).toBe(false)
+  // Excel discards the sheet when pageSetUpPr comes before outlinePr, which is how ExcelJS writes fitToPage
+  expect(ws.pageSetup.fitToPage).toBeFalsy()
   expect(wb.definedNames.getRanges('KP_Feriados').ranges).toEqual(['Feriados!$A$2'])
   expect(ws.getCell('E4').value).toBe(1) // not running on that day: first week
 

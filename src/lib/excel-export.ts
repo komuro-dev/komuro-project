@@ -44,7 +44,8 @@ export async function buildWorkbook(project: Project, today: string): Promise<Wo
   // without this every indented row is written as "collapsed", and Excel may open the sheet with them folded away
   ws.properties.outlineLevelRow = Math.min(7, Math.max(0, ...rows.map((r) => r.depth))) + 1
   // prints as one page wide, however many day columns there are
-  ws.pageSetup = { orientation: 'landscape', fitToPage: true, fitToWidth: 1, fitToHeight: 0 }
+  // no fitToPage: ExcelJS writes it before outlinePr, an order Excel rejects (it discards the whole sheet)
+  ws.pageSetup = { orientation: 'landscape' }
   const hs = wb.addWorksheet(tr('Feriados').replace(/[\\/?*[\]:']/g, ''))
   // always at least one row, so the formulas below have a range to point at even with no holiday
   // by name: conditional formatting may not point straight at another sheet in every Excel version
