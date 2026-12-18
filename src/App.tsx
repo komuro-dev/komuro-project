@@ -21,7 +21,7 @@ import { DEFAULT_APPEARANCE, loadAppearance, saveAppearance, type Theme } from '
 import { cn } from '@/lib/utils'
 import { summarize } from '@/lib/dashboard'
 import { getLanguage, setLanguage, tr, type Language } from '@/lib/i18n'
-import { parseTypedDate, visibleIds, type FilterField, type Filters } from '@/lib/filter'
+import { parseTypedDate, visibleIds, type FilterField, type Filters, type NameScope } from '@/lib/filter'
 import { toMspdi } from '@/lib/mspdi'
 import { duplicate, addDays, DEFAULT_COLOR, nextWorkingDay, schedule, workingDaysBetween, wouldCycle, type Task } from '@/lib/schedule'
 import {
@@ -324,6 +324,7 @@ export default function App() {
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [importOpen, setImportOpen] = useState(false)
   const [filters, setFilters] = useState<Filters>({})
+  const [nameScope, setNameScope] = useState<NameScope>('all')
   const [aiOpen, setAiOpen] = useState(false)
   const [view, setView] = useState<'gantt' | 'dashboard'>('gantt')
   const [selectedLink, setSelectedLink] = useState<{ fromId: string; toId: string } | null>(null)
@@ -390,8 +391,8 @@ export default function App() {
   const sched = useMemo(() => schedule(tasks, holidays), [tasks, holidays])
   // a filter on a column that is not on screen would hide rows for no visible reason
   const shown = useMemo(
-    () => visibleIds(tasks, sched, Object.fromEntries(Object.entries(filters).filter(([k]) => !appearance.hiddenColumns.includes(k)))),
-    [tasks, sched, filters, appearance.hiddenColumns],
+    () => visibleIds(tasks, sched, Object.fromEntries(Object.entries(filters).filter(([k]) => !appearance.hiddenColumns.includes(k))), nameScope),
+    [tasks, sched, filters, appearance.hiddenColumns, nameScope],
   )
 
   const resources = useMemo(() => {
@@ -849,6 +850,18 @@ export default function App() {
                   <ChevronsDownUpIcon />
                 </Button>
                 {filterField('name', tr('Tarefas'))}
+                <select
+                  value={nameScope}
+                  title={tr('Onde procurar o nome')}
+                  aria-label={tr('Onde procurar o nome')}
+                  onChange={(e) => setNameScope(e.target.value as NameScope)}
+                  onKeyDown={stop}
+                  className={cn('bg-background focus-visible:ring-ring h-6 shrink-0 rounded border px-0.5 text-xs font-normal outline-none focus-visible:ring-2', nameScope !== 'all' && 'border-primary')}
+                >
+                  <option value="all">{tr('Tudo')}</option>
+                  <option value="group">{tr('Grupos')}</option>
+                  <option value="task">{tr('Tarefas')}</option>
+                </select>
                 {shown && (
                   <Button size="icon-xs" variant="ghost" title={tr('Limpar filtros')} aria-label={tr('Limpar filtros')} onClick={() => setFilters({})}>
                     <FilterXIcon />

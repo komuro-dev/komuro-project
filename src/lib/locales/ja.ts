@@ -256,4 +256,6 @@ export const ja: Record<string, string> = {
   "DIAS": "日数",
   "DSTQQSS": "日月火水木金土",
   "Exportado para Excel às {time}.": "{time} に Excel へエクスポートしました。",
+  "Tudo": "すべて",
+  "Onde procurar o nome": "名前の検索対象",
 }

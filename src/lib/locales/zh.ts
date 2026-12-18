@@ -256,4 +256,6 @@ export const zh: Record<string, string> = {
   "DIAS": "天数",
   "DSTQQSS": "日一二三四五六",
   "Exportado para Excel às {time}.": "已于 {time} 导出到 Excel。",
+  "Tudo": "全部",
+  "Onde procurar o nome": "名称搜索范围",
 }

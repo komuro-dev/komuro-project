@@ -2,6 +2,8 @@ import type { Task } from './schedule'
 
 export type FilterField = 'name' | 'assignee' | 'start' | 'end' | 'days' | 'progress'
 export type Filters = Partial<Record<FilterField, string>>
+/** Where the name filter looks: everywhere, only in group names, or only in the task's own name. */
+export type NameScope = 'all' | 'group' | 'task'
 
 const plain = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim()
 
@@ -30,8 +32,9 @@ const dateMatches = (iso: string, text: string) => {
  * Ids of the rows to show, or null when no filter is filled in.
  * Filters apply to tasks; a group shows when something inside it shows.
  * A name also matches through the groups above a task, so typing a group's name shows what is inside it.
+ * `scope` narrows that: 'group' looks only at group names (and shows everything inside), 'task' only at the task's own name.
  */
-export function visibleIds(tasks: Task[], sched: ReadonlyMap<string, { start: string; end: string }>, filters: Filters): Set<string> | null {
+export function visibleIds(tasks: Task[], sched: ReadonlyMap<string, { start: string; end: string }>, filters: Filters, scope: NameScope = 'all'): Set<string> | null {
   const f = Object.fromEntries(Object.entries(filters).map(([k, v]) => [k, plain(v ?? '')]).filter(([, v]) => v)) as Filters
   const fields = Object.keys(f)
   if (!fields.length) return null
@@ -43,7 +46,9 @@ export function visibleIds(tasks: Task[], sched: ReadonlyMap<string, { start: st
     for (let p = t.parentId && byId.get(t.parentId); p && up.length <= tasks.length; p = p.parentId && byId.get(p.parentId)) up.push(p)
     return up
   }
-  const named = (t: Task) => !f.name || [t, ...ancestors(t)].some((x) => plain(x.name).includes(f.name!))
+  const named = (t: Task) =>
+    !f.name ||
+    (scope === 'task' ? (t.group ? [] : [t]) : [t, ...ancestors(t)].filter((x) => scope === 'all' || x.group)).some((x) => plain(x.name).includes(f.name!))
   const number = (text: string | undefined, value: number) => text === undefined || Number(text.replace('%', '')) === value
 
   const shown = new Set<string>()

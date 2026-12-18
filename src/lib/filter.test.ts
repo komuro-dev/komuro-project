@@ -51,3 +51,15 @@ test('each column filters the tasks and keeps their groups', () => {
   expect(show({ name: 'nada disso' })).toBe('')
   expect(show({ days: 'x' })).toBe('')
 })
+
+test('the name filter can look only at groups or only at tasks', () => {
+  const scoped = (name: string, scope: 'group' | 'task') => {
+    const ids = visibleIds(tasks, schedule(tasks, new Set()), { name }, scope)
+    return ids && [...ids].sort().join('')
+  }
+  expect(scoped('ind-cap', 'group')).toBe('abcg') // the group and everything inside it
+  expect(scoped('ficha', 'group')).toBe('') // a task's name does not count
+  expect(scoped('vazio', 'group')).toBe('e')
+  expect(scoped('ficha', 'task')).toBe('abg')
+  expect(scoped('ind-cap', 'task')).toBe('') // a group's name does not count
+})

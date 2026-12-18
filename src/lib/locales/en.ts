@@ -256,4 +256,6 @@ export const en: Record<string, string> = {
   "DIAS": "DAYS",
   "DSTQQSS": "SMTWTFS",
   "Exportado para Excel às {time}.": "Exported to Excel at {time}.",
+  "Tudo": "All",
+  "Onde procurar o nome": "Where to look for the name",
 }
