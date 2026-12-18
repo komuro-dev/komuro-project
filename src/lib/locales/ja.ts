@@ -265,4 +265,5 @@ export const ja: Record<string, string> = {
   "Adicionar {n}": "{n}件を追加",
   "{n} tarefas adicionadas.": "{n}件のタスクを追加しました。",
   "Para criar grupos: comece a linha com >> para abrir um grupo e com >>> para cada tarefa dentro dele. Linhas sem marca são tarefas soltas.": "グループを作るには、行頭に >> を付けてグループを開始し、その中の各タスクには >>> を付けます。記号のない行は単独のタスクになります。",
+  "É um marco (um ponto no tempo, sem duração)": "マイルストーンにする(期間のない時点)",
 }

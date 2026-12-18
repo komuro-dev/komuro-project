@@ -31,6 +31,7 @@ export function TaskDialog({ task, tasks, onSave, onAddMany, onDelete, onDuplica
   const set = (patch: Partial<Task>) => setT((prev) => ({ ...prev, ...patch }))
   const exists = tasks.some((o) => o.id === task.id)
   const isGroup = !!t.group
+  const isMilestone = !isGroup && t.duration === 0
   const hasInside = tasks.some((o) => o.parentId === task.id)
   const label = (o: Task) => o.name || tr('(sem nome)')
 
@@ -89,6 +90,14 @@ export function TaskDialog({ task, tasks, onSave, onAddMany, onDelete, onDuplica
           </Label>
 
           {!isGroup && (
+            <Label className="font-normal">
+              {/* a milestone is a task of 0 days; turning it off gives it one day again */}
+              <Switch checked={isMilestone} onCheckedChange={(on) => set({ duration: on ? 0 : 1 })} />
+              {tr('É um marco (um ponto no tempo, sem duração)')}
+            </Label>
+          )}
+
+          {!isGroup && (
             <div className="grid grid-cols-[1.5fr_1fr_1fr] gap-3">
               <div className="grid gap-2">
                 <Label htmlFor="task-start">{tr('Início')}</Label>
@@ -96,7 +105,7 @@ export function TaskDialog({ task, tasks, onSave, onAddMany, onDelete, onDuplica
               </div>
               <div className="grid gap-2">
                 <Label htmlFor="task-duration">{tr('Dias úteis')}</Label>
-                <Input id="task-duration" type="number" min={0} max={10000} required value={t.duration} onChange={(e) => set({ duration: Math.max(0, Math.round(e.target.valueAsNumber) || 0) })} />
+                <Input id="task-duration" type="number" min={0} max={10000} required disabled={isMilestone} value={t.duration} onChange={(e) => set({ duration: Math.max(0, Math.round(e.target.valueAsNumber) || 0) })} />
               </div>
               <div className="grid gap-2">
                 <Label htmlFor="task-progress">{tr('Concluído (%)')}</Label>
