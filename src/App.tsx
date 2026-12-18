@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { addDays as addDaysToDate, format } from 'date-fns'
 import { enUS, es, ja, ptBR, zhCN } from 'date-fns/locale'
-import { ChartNoAxesGanttIcon, ChevronDownIcon, LayoutDashboardIcon, ChevronsDownUpIcon, ChevronsUpDownIcon, FileDownIcon, FileSpreadsheetIcon, FolderOpenIcon, FolderPlusIcon, MoonIcon, PlusIcon, SaveIcon, SettingsIcon, SparklesIcon, SunIcon, FilePlusIcon } from 'lucide-react'
+import { ChartNoAxesGanttIcon, ChevronDownIcon, LayoutDashboardIcon, ChevronsDownUpIcon, ChevronsUpDownIcon, FileDownIcon, FilterXIcon, FileSpreadsheetIcon, FolderOpenIcon, FolderPlusIcon, MoonIcon, PlusIcon, SaveIcon, SettingsIcon, SparklesIcon, SunIcon, FilePlusIcon } from 'lucide-react'
 
 import { Gantt, type GanttColumn } from '@/components/reui/gantt/gantt'
 import { GanttNav } from '@/components/reui/gantt/gantt-nav'
@@ -21,6 +21,7 @@ import { DEFAULT_APPEARANCE, loadAppearance, saveAppearance, type Theme } from '
 import { cn } from '@/lib/utils'
 import { summarize } from '@/lib/dashboard'
 import { getLanguage, setLanguage, tr, type Language } from '@/lib/i18n'
+import { parseTypedDate, visibleIds, type FilterField, type Filters } from '@/lib/filter'
 import { toMspdi } from '@/lib/mspdi'
 import { addDays, DEFAULT_COLOR, nextWorkingDay, schedule, workingDaysBetween, wouldCycle, type Task } from '@/lib/schedule'
 import {
@@ -60,6 +61,14 @@ const systemIsDark = () => matchMedia('(prefers-color-scheme: dark)').matches
 // Widths of the list columns; "name" is the built-in task name column.
 const COLUMN_WIDTHS = { name: 230, assignee: 150, start: 84, end: 84, days: 56, progress: 62 }
 type ColumnId = keyof typeof COLUMN_WIDTHS
+// titles are translated where they are drawn
+const FILTER_COLUMNS: { id: Exclude<FilterField, 'name'>; title: string; end?: boolean }[] = [
+  { id: 'assignee', title: 'Atribuído para' },
+  { id: 'start', title: 'Início', end: true },
+  { id: 'end', title: 'Fim', end: true },
+  { id: 'days', title: 'Dias', end: true },
+  { id: 'progress', title: '%', end: true },
+]
 // The columns that can be hidden in the settings (the task name always stays).
 const LIST_COLUMNS = [
   { id: 'assignee', title: 'Atribuído para' },
@@ -101,7 +110,8 @@ function InlineCell({ label, text, value, type = 'text', options, max, align = '
           e.stopPropagation()
           cancelled.current = false
           setTyping(!options?.length)
-          setDraft(value)
+          // a date is typed the way it is shown (dd/mm/yy), not in the browser's own order
+          setDraft(type === 'date' ? text : value)
         }}
       >
         {text}
@@ -109,10 +119,15 @@ function InlineCell({ label, text, value, type = 'text', options, max, align = '
     )
   const commit = () => {
     setDraft(null)
-    if (cancelled.current || draft === value) return
+    if (cancelled.current) return
+    if (type === 'date') {
+      const iso = parseTypedDate(draft, toIso(new Date()))
+      if (iso && iso !== value) onCommit(iso)
+      return
+    }
+    if (draft === value) return
     const n = Number(draft)
     if (type === 'number' && (draft === '' || !Number.isInteger(n) || n < 0 || n > (max ?? Infinity))) return
-    if (type === 'date' && !/^\d{4}-\d{2}-\d{2}$/.test(draft)) return
     onCommit(draft)
   }
   if (!typing)
@@ -157,12 +172,14 @@ function InlineCell({ label, text, value, type = 'text', options, max, align = '
       {...quiet}
       autoFocus
       aria-label={label}
-      type={type}
+      type={type === 'date' ? 'text' : type}
+      inputMode={type === 'date' ? 'numeric' : undefined}
+      placeholder={type === 'date' ? tr('dd/mm/aa') : undefined}
       min={type === 'number' ? 0 : undefined}
       max={max}
       value={draft}
       onChange={(e) => setDraft(e.target.value)}
-      onFocus={(e) => type !== 'date' && e.target.select()}
+      onFocus={(e) => e.target.select()}
       onBlur={commit}
       onKeyDown={(e) => {
         e.stopPropagation()
@@ -171,8 +188,10 @@ function InlineCell({ label, text, value, type = 'text', options, max, align = '
       }}
       className={cn(
         'bg-background ring-ring h-6 w-full min-w-0 rounded px-1 tabular-nums outline-none ring-2',
-        // no room for the calendar button or the spinner in these narrow columns
-        '[appearance:textfield] [&::-webkit-calendar-picker-indicator]:hidden [&::-webkit-inner-spin-button]:appearance-none',
+        // no room for the spinner in these narrow columns
+        '[appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none',
+        // room for a full dd/mm/yyyy, wider than the column: it grows over the column before it
+        type === 'date' && 'absolute end-1 top-1/2 z-10 w-28 -translate-y-1/2',
         align === 'end' ? 'text-end' : 'text-start',
       )}
     />
@@ -304,6 +323,7 @@ export default function App() {
   const [editing, setEditing] = useState<Task | null>(null)
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [importOpen, setImportOpen] = useState(false)
+  const [filters, setFilters] = useState<Filters>({})
   const [aiOpen, setAiOpen] = useState(false)
   const [view, setView] = useState<'gantt' | 'dashboard'>('gantt')
   const [selectedLink, setSelectedLink] = useState<{ fromId: string; toId: string } | null>(null)
@@ -368,24 +388,29 @@ export default function App() {
   const { tasks } = project
   const holidays = useMemo(() => new Set(project.holidays.map((h) => h.date)), [project.holidays])
   const sched = useMemo(() => schedule(tasks, holidays), [tasks, holidays])
+  // a filter on a column that is not on screen would hide rows for no visible reason
+  const shown = useMemo(
+    () => visibleIds(tasks, sched, Object.fromEntries(Object.entries(filters).filter(([k]) => !appearance.hiddenColumns.includes(k)))),
+    [tasks, sched, filters, appearance.hiddenColumns],
+  )
 
   const resources = useMemo(() => {
     const level = (parentId?: string): GanttResource[] =>
       tasks
-        .filter((t) => t.parentId === parentId)
+        .filter((t) => t.parentId === parentId && (!shown || shown.has(t.id)))
         .map((t) => {
           const children = level(t.id)
           return { id: t.id, title: t.name || tr('(sem nome)'), children: children.length ? children : undefined }
         })
     return level()
-  }, [tasks])
+  }, [tasks, shown])
 
   const events = useMemo(
     () =>
       tasks.flatMap((t): GanttEvent[] => {
         const s = sched.get(t.id)
         // groups own no bar: the chart draws their summary from what is inside
-        if (!s || t.group) return []
+        if (!s || t.group || (shown && !shown.has(t.id))) return []
         return [{
           id: t.id,
           resourceId: t.id,
@@ -396,10 +421,10 @@ export default function App() {
           allDay: true,
           progress: t.progress,
           color: t.color ?? DEFAULT_COLOR,
-          dependencies: t.deps,
+          dependencies: shown ? t.deps.filter((d) => shown.has(d)) : t.deps,
         }]
       }),
-    [tasks, sched],
+    [tasks, sched, shown],
   )
 
   const taskById = useMemo(() => new Map(tasks.map((t) => [t.id, t])), [tasks])
@@ -463,6 +488,24 @@ export default function App() {
         return { ...c, title: <>{i === 0 && resizer('name', tr('Tarefas'), 'start')}{title}{resizer(c.id as ColumnId, title)}</> }
       })
   }, [taskById, people, sched, holidays, widths, appearance.hiddenColumns, lang])
+
+  const filterField = (id: FilterField, title: string, end = false) => (
+    <input
+      type="search"
+      value={filters[id] ?? ''}
+      placeholder={tr('Filtrar')}
+      title={tr('Filtrar {field}', { field: title })}
+      aria-label={tr('Filtrar {field}', { field: title })}
+      onChange={(e) => setFilters((f) => ({ ...f, [id]: e.target.value }))}
+      // the chart has its own keyboard shortcuts
+      onKeyDown={stop}
+      className={cn(
+        'bg-background focus-visible:ring-ring placeholder:text-muted-foreground/60 h-6 w-full min-w-0 rounded border px-1.5 text-xs font-normal outline-none focus-visible:ring-2 [&::-webkit-search-cancel-button]:hidden',
+        filters[id] && 'border-primary',
+        end && 'text-end',
+      )}
+    />
+  )
 
   const metrics = useMemo(
     () => ({
@@ -592,6 +635,8 @@ export default function App() {
 
   // Dragging rows in the tree: adopt the new order and nesting.
   const onResourceReorder = ({ resources: tree }: { resources: GanttResource[] }) => {
+    // the tree on screen is only part of the project while a filter is on: adopting it would delete the rest
+    if (shown) return
     const byId = new Map(tasks.map((t) => [t.id, t]))
     const flat = (nodes: GanttResource[], parentId?: string): Task[] =>
       nodes.flatMap((n) => {
@@ -603,7 +648,7 @@ export default function App() {
 
   // Only groups hold other rows; dropping a row into a plain task would hide that task's bar.
   const canReorderResource = ({ parentId }: { parentId: string | null }) =>
-    parentId === null || !!tasks.find((t) => t.id === parentId)?.group
+    !shown && (parentId === null || !!tasks.find((t) => t.id === parentId)?.group)
 
   const run = async (action: () => Promise<void>) => {
     try {
@@ -778,12 +823,26 @@ export default function App() {
           classNames={{ dependencies: 'z-[5]' }}
           treeHeaderExtra={
             <>
-              <Button size="icon-xs" variant="ghost" title={tr('Abrir todos os grupos')} aria-label={tr('Abrir todos os grupos')} onClick={() => setCollapsed([])}>
-                <ChevronsUpDownIcon />
-              </Button>
-              <Button size="icon-xs" variant="ghost" title={tr('Fechar todos os grupos')} aria-label={tr('Fechar todos os grupos')} onClick={() => setCollapsed(tasks.filter((t) => t.group).map((t) => t.id))}>
-                <ChevronsDownUpIcon />
-              </Button>
+              {/* same widths as the columns above, so each filter sits under its title (the slot itself is indented 8px) */}
+              <div className="flex shrink-0 items-center gap-1 pe-2" style={{ width: widths.name - 8 }}>
+                <Button size="icon-xs" variant="ghost" title={tr('Abrir todos os grupos')} aria-label={tr('Abrir todos os grupos')} onClick={() => setCollapsed([])}>
+                  <ChevronsUpDownIcon />
+                </Button>
+                <Button size="icon-xs" variant="ghost" title={tr('Fechar todos os grupos')} aria-label={tr('Fechar todos os grupos')} onClick={() => setCollapsed(tasks.filter((t) => t.group).map((t) => t.id))}>
+                  <ChevronsDownUpIcon />
+                </Button>
+                {filterField('name', tr('Tarefas'))}
+                {shown && (
+                  <Button size="icon-xs" variant="ghost" title={tr('Limpar filtros')} aria-label={tr('Limpar filtros')} onClick={() => setFilters({})}>
+                    <FilterXIcon />
+                  </Button>
+                )}
+              </div>
+              {FILTER_COLUMNS.filter((c) => !appearance.hiddenColumns.includes(c.id)).map((c) => (
+                <div key={c.id} className="shrink-0 px-1" style={{ width: widths[c.id] }}>
+                  {filterField(c.id, c.title === '%' ? '%' : tr(c.title), c.end)}
+                </div>
+              ))}
             </>
           }
           rowCheckboxes={false}

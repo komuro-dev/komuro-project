@@ -234,4 +234,8 @@ export const en: Record<string, string> = {
   "Importar": "Import",
   "Importar substitui o projeto atual ({n} tarefas e grupos) pelo arquivo escolhido. Continuar?": "Importing replaces the current project ({n} tasks and groups) with the chosen file. Continue?",
   "“{name}” importado.": "“{name}” imported.",
+  "dd/mm/aa": "dd/mm/yy",
+  "Filtrar": "Filter",
+  "Filtrar {field}": "Filter {field}",
+  "Limpar filtros": "Clear filters",
 }

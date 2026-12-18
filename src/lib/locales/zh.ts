@@ -234,4 +234,8 @@ export const zh: Record<string, string> = {
   "Importar": "导入",
   "Importar substitui o projeto atual ({n} tarefas e grupos) pelo arquivo escolhido. Continuar?": "导入会用所选文件替换当前项目（{n} 个任务和分组）。是否继续？",
   "“{name}” importado.": "已导入“{name}”。",
+  "dd/mm/aa": "日/月/年",
+  "Filtrar": "筛选",
+  "Filtrar {field}": "按{field}筛选",
+  "Limpar filtros": "清除筛选",
 }

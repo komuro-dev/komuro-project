@@ -234,4 +234,8 @@ export const ja: Record<string, string> = {
   "Importar": "インポート",
   "Importar substitui o projeto atual ({n} tarefas e grupos) pelo arquivo escolhido. Continuar?": "インポートすると、現在のプロジェクト（タスクとグループ {n} 件）が選択したファイルに置き換わります。続けますか？",
   "“{name}” importado.": "「{name}」をインポートしました。",
+  "dd/mm/aa": "日/月/年",
+  "Filtrar": "絞り込み",
+  "Filtrar {field}": "{field}で絞り込み",
+  "Limpar filtros": "絞り込みを解除",
 }
