@@ -1,5 +1,5 @@
 import { addDays, calendarOf, calendars, schedule, workingDaysBetween, type Task } from './schedule'
-import type { Project } from './storage'
+import type { Book, Project } from './storage'
 
 export type Status = 'done' | 'late' | 'running' | 'todo'
 
@@ -13,6 +13,19 @@ export function outline(tasks: Task[]): { task: Task; depth: number }[] {
 const pct = (part: number, whole: number) => (whole ? Math.round((part / whole) * 100) : 0)
 
 /** The numbers a project manager looks at first, as of `today` (YYYY-MM-DD). */
+/** Every project of the file as one, each under a group with its name, so the summary breaks down by project. */
+export function portfolio(book: Book): Project {
+  return {
+    name: '',
+    holidays: book.holidays,
+    tasks: book.projects.flatMap((p, i) => [
+      { id: `p${i}`, name: p.name, start: p.tasks[0]?.start ?? '2000-01-01', duration: 0, progress: 0, deps: [], group: true },
+      // ids are only unique inside a project
+      ...p.tasks.map((t) => ({ ...t, id: `${i}/${t.id}`, deps: t.deps.map((d) => `${i}/${d}`), parentId: t.parentId ? `${i}/${t.parentId}` : `p${i}` })),
+    ]),
+  }
+}
+
 export function summarize(project: Project, today: string) {
   const { general: holidays, personal } = calendars(project.holidays)
   // delays as of today, whatever the file had stored

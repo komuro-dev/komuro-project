@@ -5,12 +5,12 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Label } from '@/components/ui/label'
 import { AI_PROMPTS } from '@/lib/ai-prompt'
 import { getLanguage, tr } from '@/lib/i18n'
-import { parseProject, type Project } from '@/lib/storage'
+import { parseBook, type Book } from '@/lib/storage'
 
 interface Props {
   /** How many tasks the import would replace. */
   replaces: number
-  onImport: (project: Project) => void
+  onImport: (book: Book) => void
   onClose: () => void
 }
 
@@ -34,16 +34,16 @@ export function AiDialog({ replaces, onImport, onClose }: Props) {
 
   const load = async () => {
     if (!file) return
-    let project: Project
+    let book: Book
     try {
-      project = parseProject(await file.text())
+      book = parseBook(await file.text())
     } catch (e) {
       setError(e instanceof Error ? e.message : tr('Algo deu errado.'))
       return
     }
     setError('')
-    if (replaces && !confirm(tr('Importar substitui o projeto atual ({n} tarefas e grupos) pelo arquivo escolhido. Continuar?', { n: replaces }))) return
-    onImport(project)
+    if (replaces && !confirm(tr('Importar substitui tudo o que está aberto ({n} tarefas e grupos, em todos os projetos) pelo arquivo escolhido. Continuar?', { n: replaces }))) return
+    onImport(book)
   }
 
   return (

@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import { inert, reportPage } from './report'
-import { parseProject } from './storage'
+import { parseBook } from './storage'
 
 test('script text cannot close its tag or open a comment, and still means the same', () => {
   const js = 'const a = "</script>", b = `<!-- <SCRIPT>`, c = /<\\/script/.test(a), d = 1 < 2'
@@ -11,8 +11,8 @@ test('script text cannot close its tag or open a comment, and still means the sa
 
 test('nothing typed in the project can break out of the report page', () => {
   const evil = '</script><script>alert(1)</script><!--'
-  const project = { name: evil, holidays: [{ date: '2026-12-25', name: evil, person: evil }], tasks: [{ id: 'a', name: evil, start: '2026-12-21', duration: 1, progress: 0, deps: [], assignee: evil }] }
-  const html = reportPage({ project, today: '2026-12-19"><script>', language: 'pt-BR', js: 'run("</script>")', css: 'a{}</style>b{}' })
+  const book = { holidays: [{ date: '2026-12-25', name: evil, person: evil }], projects: [{ name: evil, tasks: [{ id: 'a', name: evil, start: '2026-12-21', duration: 1, progress: 0, deps: [], assignee: evil }] }] }
+  const html = reportPage({ book, today: '2026-12-19"><script>', language: 'pt-BR', js: 'run("</script>")', css: 'a{}</style>b{}' })
   // only the page's own three scripts and one style
   expect(html.match(/<script/g)).toHaveLength(3)
   expect(html.match(/<\/script>/g)).toHaveLength(3)
@@ -20,5 +20,5 @@ test('nothing typed in the project can break out of the report page', () => {
   expect(html).not.toContain('<!--')
   // and the project comes back whole
   const json = html.match(/<script type="application\/json"[^>]*>(.*?)<\/script>/s)![1]
-  expect(parseProject(json)).toMatchObject({ name: evil, tasks: [{ name: evil, assignee: evil }], holidays: [{ name: evil, person: evil }] })
+  expect(parseBook(json)).toMatchObject({ projects: [{ name: evil, tasks: [{ name: evil, assignee: evil }] }], holidays: [{ name: evil, person: evil }] })
 })

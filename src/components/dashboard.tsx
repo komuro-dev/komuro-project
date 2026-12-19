@@ -75,7 +75,7 @@ const named = (name: string, detail?: string) => (
   </span>
 )
 
-export function Dashboard({ summary: s }: { summary: Summary }) {
+export function Dashboard({ summary: s, byProject }: { summary: Summary; /** The top groups are the file's projects. */ byProject?: boolean }) {
   if (!s.total) return <p className="text-muted-foreground p-6 text-sm">{tr('Adicione tarefas para ver o resumo do projeto.')}</p>
 
   const gap = s.progress - s.planned
@@ -152,9 +152,9 @@ export function Dashboard({ summary: s }: { summary: Summary }) {
         />
       </Card>
 
-      <Card title={tr('Grupos')} className="md:col-span-2">
+      <Card title={byProject ? tr('Projetos') : tr('Grupos')} className="md:col-span-2">
         <Table
-          head={[tr('Grupo'), tr('Início'), tr('Fim'), tr('Concluídas'), tr('Atrasadas'), tr('Progresso')]}
+          head={[byProject ? tr('Projeto') : tr('Grupo'), tr('Início'), tr('Fim'), tr('Concluídas'), tr('Atrasadas'), tr('Progresso')]}
           rows={s.groups}
           max={Infinity}
           empty={tr('Nenhum grupo com tarefas.')}

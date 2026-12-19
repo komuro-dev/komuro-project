@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { addDays as addDaysToDate, format } from 'date-fns'
 import { enUS, es, ja, ptBR, zhCN } from 'date-fns/locale'
-import { ChartNoAxesGanttIcon, ChevronDownIcon, LayoutDashboardIcon, ChevronsDownUpIcon, ChevronsUpDownIcon, FileDownIcon, FilterXIcon, FileSpreadsheetIcon, FolderOpenIcon, FolderPlusIcon, MoonIcon, PlusIcon, SaveIcon, SettingsIcon, SparklesIcon, SunIcon, FilePlusIcon } from 'lucide-react'
+import { ChartNoAxesGanttIcon, ChevronDownIcon, LayoutDashboardIcon, ChevronsDownUpIcon, ChevronsUpDownIcon, FileDownIcon, FilterXIcon, FileSpreadsheetIcon, FolderOpenIcon, FolderPlusIcon, MoonIcon, PlusIcon, SaveIcon, SettingsIcon, SparklesIcon, SunIcon, FilePlusIcon, XIcon } from 'lucide-react'
 
 import { Gantt, type GanttColumn } from '@/components/reui/gantt/gantt'
 import { GanttNav } from '@/components/reui/gantt/gantt-nav'
@@ -19,15 +19,15 @@ import { Input } from '@/components/ui/input'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { DEFAULT_APPEARANCE, loadAppearance, saveAppearance, type Theme } from '@/lib/appearance'
 import { cn } from '@/lib/utils'
-import { summarize } from '@/lib/dashboard'
+import { portfolio, summarize } from '@/lib/dashboard'
 import { getLanguage, setLanguage, tr, type Language } from '@/lib/i18n'
 import { parseTypedDate, visibleIds, type FilterField, type Filters, type NameScope } from '@/lib/filter'
 import { toMspdi } from '@/lib/mspdi'
 import { embedded, reportHtml } from '@/lib/report'
 import { duplicate, parseTaskLines, addDays, calendarOf, calendars, DEFAULT_COLOR, nextWorkingDay, schedule, withDelays, workingDaysBetween, wouldCycle, type Scheduled, type Task } from '@/lib/schedule'
 import {
-  canWrite, emptyProject, loadAutosave, openFile, parseProject, saveAutosave, saveFile, serialize, writeHandle,
-  type Project,
+  canWrite, emptyBook, loadAutosave, openFile, parseBook, projectOf, saveAutosave, saveFile, serialize, writeHandle,
+  type Book, type Project,
 } from '@/lib/storage'
 
 const REPO_URL = 'https://github.com/komuro-dev/komuro-project'
@@ -85,11 +85,14 @@ const MIN_COLUMN_WIDTH = 40
 const REPORT = embedded()
 const dayMs = (iso: string) => Date.parse(`${iso}T00:00:00Z`)
 
-/** The project with every unfinished task's delay brought up to today; the same object when nothing is late. */
-const fresh = (p: Project): Project => {
-  const { general, personal } = calendars(p.holidays)
-  const tasks = withDelays(p.tasks, general, toIso(new Date()), personal)
-  return tasks === p.tasks ? p : { ...p, tasks }
+/** The file with every unfinished task's delay brought up to today; the same object when nothing is late. */
+const fresh = (b: Book): Book => {
+  const { general, personal } = calendars(b.holidays)
+  const projects = b.projects.map((p) => {
+    const tasks = withDelays(p.tasks, general, toIso(new Date()), personal)
+    return tasks === p.tasks ? p : { ...p, tasks }
+  })
+  return projects.every((p, i) => p === b.projects[i]) ? b : { ...b, projects }
 }
 
 /** Drag handle on a column header's edge; also works with the arrow keys, and a double click restores the default. */
@@ -311,7 +314,13 @@ function ColumnResizer({ label, side, width, onWidth, onReset }: {
 
 export default function App() {
   const [restored] = useState(() => (REPORT ? undefined : loadAutosave()))
-  const [project, setProject] = useState<Project>(() => fresh(REPORT?.project ?? restored ?? emptyProject()))
+  const [book, setBook] = useState<Book>(() => fresh(REPORT?.book ?? restored ?? emptyBook()))
+  // the tab on screen; every edit, import and export of one project is about this one
+  const [tab, setTab] = useState(0)
+  const active = Math.min(tab, book.projects.length - 1)
+  const project = useMemo(() => projectOf(book, active), [book, active])
+  // the dashboard shows the whole file until a tab is picked there
+  const [wholeFile, setWholeFile] = useState(true)
   const [autosaveSeconds, setAutosaveSeconds] = useState(() => Number(localStorage.getItem('kp:autosaveSeconds')) || DEFAULT_AUTOSAVE_SECONDS)
   // 'kp:theme' is also read by index.html before the first paint; no entry means "same as the system"
   const [theme, setTheme] = useState<Theme>(() => {
@@ -355,18 +364,24 @@ export default function App() {
 
   const fileHandle = useRef<FileSystemFileHandle | undefined>(undefined)
   const dirty = useRef(false)
-  const latest = useRef(project)
+  const latest = useRef(book)
   useEffect(() => {
-    latest.current = project
-  }, [project])
+    latest.current = book
+  }, [book])
 
-  const change = (fn: (p: Project) => Project) => {
+  const changeBook = (fn: (b: Book) => Book) => {
     // the one door every edit goes through
     if (REPORT) return
     dirty.current = true
     // every change re-reads who is late, so the delay on screen and in the file is never stale
-    setProject((p) => fresh(fn(p)))
+    setBook((b) => fresh(fn(b)))
   }
+  // an edit of the project on screen; its holidays are the file's
+  const change = (fn: (p: Project) => Project) =>
+    changeBook((b) => {
+      const { holidays, ...own } = fn(projectOf(b, active))
+      return { holidays, projects: b.projects.map((p, i) => (i === active ? own : p)) }
+    })
 
   // Autosave: always to the browser's storage (survives a crash, a closed tab or
   // no internet), and also to the project file when the browser lets us.
@@ -449,7 +464,8 @@ export default function App() {
   )
 
   const taskById = useMemo(() => new Map(tasks.map((t) => [t.id, t])), [tasks])
-  const people = useMemo(() => [...new Set(tasks.flatMap((t) => t.assignee ?? []))].sort((a, b) => a.localeCompare(b)), [tasks])
+  // across every project: the same people work on several, and the days off are per person
+  const people = useMemo(() => [...new Set(book.projects.flatMap((p) => p.tasks.flatMap((t) => t.assignee ?? [])))].sort((a, b) => a.localeCompare(b)), [book.projects])
   const columns = useMemo((): GanttColumn[] => {
     const resizer = (id: ColumnId, label: string, side: 'start' | 'end' = 'end') => (
       <ColumnResizer
@@ -714,21 +730,22 @@ export default function App() {
     run(async () => {
       const file = await openFile()
       if (!file) return
-      const opened = fresh(parseProject(file.text))
+      const opened = fresh(parseBook(file.text))
       fileHandle.current = file.handle
       dirty.current = false
-      setProject(opened)
+      setBook(opened)
+      selectTab(0)
       saveAutosave(opened)
-      setStatus(tr('“{name}” aberto.', { name: opened.name }))
+      setStatus(tr('“{name}” aberto.', { name: opened.projects.map((p) => p.name).join(', ') }))
     })
 
   const save = () =>
     run(async () => {
-      const handle = await saveFile(serialize(project), project.name, fileHandle.current)
+      const handle = await saveFile(serialize(book), book.projects[0].name, fileHandle.current)
       if (handle === null) return
       fileHandle.current = handle
       dirty.current = false
-      saveAutosave(project)
+      saveAutosave(book)
       setStatus(handle ? tr('Salvo no arquivo às {time}.', { time: clock() }) : tr('Arquivo baixado às {time}.', { time: clock() }))
     })
 
@@ -741,13 +758,14 @@ export default function App() {
     setStatus(tr('{n} tarefas importadas de “{name}”.', { n: imported.filter((t) => !t.group).length, name }))
   }
 
-  // A whole project coming back from an AI chat; already validated by parseProject in the dialog.
-  const importProject = (imported: Project) => {
+  // A whole file coming back from an AI chat; already validated by parseBook in the dialog.
+  const importBook = (imported: Book) => {
     fileHandle.current = undefined
-    change(() => imported)
+    changeBook(() => imported)
+    selectTab(0)
     setAiOpen(false)
     setError('')
-    setStatus(tr('“{name}” importado.', { name: imported.name }))
+    setStatus(tr('“{name}” importado.', { name: imported.projects.map((p) => p.name).join(', ') }))
   }
 
   // Export only: never becomes the file autosave writes to.
@@ -759,7 +777,7 @@ export default function App() {
 
   const exportHtml = () =>
     run(async () => {
-      const result = await saveFile(await reportHtml(project, toIso(new Date())), project.name, undefined, 'html')
+      const result = await saveFile(await reportHtml(book, toIso(new Date())), book.projects[0].name, undefined, 'html')
       if (result !== null) setStatus(tr('Relatório HTML exportado às {time}.', { time: clock() }))
     })
 
@@ -772,11 +790,35 @@ export default function App() {
     })
 
   const reset = () => {
-    if (tasks.length && !confirm(tr('Começar um projeto novo? O que não foi salvo em arquivo será perdido.'))) return
+    if (book.projects.some((p) => p.tasks.length) && !confirm(tr('Começar um arquivo novo? Todos os projetos abertos são fechados, e o que não foi salvo em arquivo será perdido.'))) return
     fileHandle.current = undefined
-    change(emptyProject)
+    changeBook(emptyBook)
+    selectTab(0)
     setStatus('')
   }
+
+  // what belongs to one project's screen does not follow to another
+  const selectTab = (index: number) => {
+    setTab(index)
+    setFilters({})
+    setCollapsed([])
+    setSelectedLink(null)
+    setEditing(null)
+  }
+
+  const addTab = () => {
+    changeBook((b) => ({ ...b, projects: [...b.projects, { name: tr('Novo projeto'), tasks: [] }] }))
+    selectTab(book.projects.length)
+  }
+
+  const removeTab = (index: number) => {
+    const { name, tasks: inside } = book.projects[index]
+    if (inside.length && !confirm(tr('Excluir o projeto “{name}” e as {n} tarefas e grupos dele?', { name, n: inside.length }))) return
+    changeBook((b) => ({ ...b, projects: b.projects.filter((_, i) => i !== index) }))
+    selectTab(active > index || active === book.projects.length - 1 ? Math.max(0, active - 1) : active)
+  }
+
+  const all = wholeFile && book.projects.length > 1
 
   const resetSettings = () => {
     setTheme('system')
@@ -822,7 +864,7 @@ export default function App() {
             {!REPORT && (
             <>
             <Button size="sm" variant="ghost" onClick={reset}>
-              <FilePlusIcon /> {tr('Novo projeto')}
+              <FilePlusIcon /> {tr('Novo arquivo')}
             </Button>
             <Button size="sm" variant="ghost" onClick={open}>
               <FolderOpenIcon /> {tr('Abrir')}
@@ -859,13 +901,43 @@ export default function App() {
           </div>
         </header>
 
+        <nav aria-label={tr('Projetos')} className="flex items-center gap-1 overflow-x-auto border-b px-3 py-1 text-sm">
+          {view === 'dashboard' && book.projects.length > 1 && (
+            <button type="button" aria-current={all ? 'page' : undefined} onClick={() => setWholeFile(true)} className={cn('hover:bg-accent shrink-0 rounded-md border px-2 py-0.5', all ? 'bg-secondary font-medium' : 'border-transparent')}>
+              {tr('Todos os projetos')}
+            </button>
+          )}
+          {book.projects.map((p, i) => {
+            const current = i === active && !(view === 'dashboard' && all)
+            return (
+              <span key={i} className={cn('flex shrink-0 items-center rounded-md border', current ? 'bg-secondary font-medium' : 'border-transparent')}>
+                <button type="button" aria-current={current ? 'page' : undefined} onClick={() => (selectTab(i), view === 'dashboard' && setWholeFile(false))} className="hover:bg-accent max-w-56 truncate rounded-md px-2 py-0.5">
+                  {p.name || tr('(sem nome)')}
+                </button>
+                {!REPORT && book.projects.length > 1 && (
+                  <button type="button" onClick={() => removeTab(i)} title={tr('Excluir o projeto {name}', { name: p.name })} aria-label={tr('Excluir o projeto {name}', { name: p.name })} className="text-muted-foreground hover:bg-accent hover:text-foreground me-0.5 rounded p-0.5">
+                    <XIcon className="size-3" />
+                  </button>
+                )}
+              </span>
+            )
+          })}
+          {!REPORT && (
+            <Button size="xs" variant="ghost" className="shrink-0" onClick={addTab}>
+              <PlusIcon /> {tr('Novo projeto')}
+            </Button>
+          )}
+        </nav>
+
         <main className="flex min-h-0 flex-1 flex-col">
         {view === 'dashboard' && (
           <div className="min-h-0 flex-1 overflow-y-auto">
-            <Dashboard summary={summarize(project, toIso(new Date()))} />
+            <Dashboard summary={summarize(all ? portfolio(book) : project, toIso(new Date()))} byProject={all} />
           </div>
         )}
         <Gantt
+          // each project is its own chart: nothing of one (rows open, scroll) carries into another
+          key={active}
           // hidden, not unmounted, so the chart keeps its scroll position and zoom
           className={cn('min-h-0 w-full flex-1', view !== 'gantt' && 'hidden')}
           events={events}
@@ -976,7 +1048,7 @@ export default function App() {
       {editing && (
         <TaskDialog key={editing.id} task={editing} tasks={tasks} onSave={saveTask} onAddMany={addTasks} onDelete={deleteTask} onDuplicate={duplicateTask} onClose={() => setEditing(null)} />
       )}
-      {aiOpen && <AiDialog replaces={tasks.length} onImport={importProject} onClose={() => setAiOpen(false)} />}
+      {aiOpen && <AiDialog replaces={book.projects.reduce((n, p) => n + p.tasks.length, 0)} onImport={importBook} onClose={() => setAiOpen(false)} />}
       {importOpen && <ImportDialog replaces={tasks.length} onImport={importTasks} onClose={() => setImportOpen(false)} />}
       {settingsOpen && (
         <SettingsDialog

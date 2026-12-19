@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 
-import { outline, summarize } from './dashboard'
+import { outline, portfolio, summarize } from './dashboard'
 import type { Task } from './schedule'
 
 const task = (id: string, extra: Partial<Task>): Task => ({ id, name: id, start: '2026-12-07', duration: 5, progress: 0, deps: [], ...extra })
@@ -36,4 +36,15 @@ test('summarizes status, progress, deadline, groups and people', () => {
 test('an empty project gives zeros, and outline follows the tree', () => {
   expect(summarize({ name: '', tasks: [], holidays: [] }, '2026-12-16')).toMatchObject({ total: 0, progress: 0, planned: 0 })
   expect(outline(project.tasks).map((r) => `${r.depth}${r.task.id}`).slice(0, 4)).toEqual(['0g', '1done', '1late', '0running'])
+})
+
+test('the whole file is summarized as one, broken down by project', () => {
+  // the same project twice: the same ids on both sides must not mix
+  const s = summarize(portfolio({ holidays: [], projects: [{ name: 'Um', tasks: project.tasks }, { name: 'Dois', tasks: project.tasks }, { name: 'Vazio', tasks: [] }] }), '2026-12-16')
+  expect(s.total).toBe(10)
+  expect(s.counts).toEqual({ done: 2, late: 2, running: 2, todo: 4 })
+  expect([s.progress, s.planned]).toEqual([47, 71])
+  expect(s.groups.map((g) => [g.name, g.total, g.done, g.late])).toEqual([['Um', 5, 1, 1], ['Dois', 5, 1, 1]])
+  expect(s.late.map((l) => [l.name, l.group])).toEqual([['late', 'Um'], ['late', 'Dois']])
+  expect(s.people.map((p) => [p.name, p.total])).toEqual([['Ana', 4], ['Bia', 2], ['', 4]])
 })

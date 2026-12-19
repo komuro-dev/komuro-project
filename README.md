@@ -22,6 +22,7 @@ E se mesmo assim você não se sentir seguro e quiser continuar no Excel, tudo b
 - Marcos (tarefas de duração 0).
 - Sábados e domingos nunca contam; feriados são cadastrados por projeto.
 - **Folgas por pessoa:** um dia sem trabalho pode valer só para uma pessoa (férias, licença); ele é pulado apenas nas tarefas atribuídas a ela.
+- **Vários projetos em um arquivo:** cada projeto é uma aba, e todos ficam no mesmo `.json`, com os mesmos feriados e folgas. Arquivos antigos, de um projeto só, continuam abrindo. O dashboard mostra o arquivo inteiro, dividido por projeto, ou um projeto por vez.
 - Arrastar e redimensionar barras, reordenar linhas e editar direto na lista (Atribuído para, Início, Dias e %).
 
 **Dashboard**
@@ -69,17 +70,23 @@ Formato do arquivo (os valores abaixo são só um exemplo do formato, não são 
 
 {
   "app": "komuro-project",
-  "version": 1,
-  "name": "Nome do projeto",
-  "tasks": [
-    { "id": "1", "name": "Um grupo", "start": "2026-01-05", "duration": 0, "progress": 0, "deps": [], "group": true },
-    { "id": "2", "name": "Uma tarefa", "start": "2026-01-05", "duration": 5, "progress": 40, "deps": [], "parentId": "1", "assignee": "Ana", "color": "#3b82f6" },
-    { "id": "3", "name": "Um marco", "start": "2026-01-05", "duration": 0, "progress": 0, "deps": ["2"], "parentId": "1" }
+  "version": 2,
+  "projects": [
+    {
+      "name": "Nome do projeto",
+      "tasks": [
+        { "id": "1", "name": "Um grupo", "start": "2026-01-05", "duration": 0, "progress": 0, "deps": [], "group": true },
+        { "id": "2", "name": "Uma tarefa", "start": "2026-01-05", "duration": 5, "progress": 40, "deps": [], "parentId": "1", "assignee": "Ana", "color": "#3b82f6" },
+        { "id": "3", "name": "Um marco", "start": "2026-01-05", "duration": 0, "progress": 0, "deps": ["2"], "parentId": "1" }
+      ]
+    }
   ],
   "holidays": [
     { "date": "2026-01-01", "name": "Um feriado" }
   ]
 }
+
+O arquivo pode ter vários projetos em "projects" (cada um é uma aba do KP), cada um com "name" e "tasks". Os ids e os "deps" valem só dentro do mesmo projeto, e os feriados valem para todos. Devolva todos os projetos, mesmo os que não mudaram.
 
 Campos de cada item de "tasks":
 - "id": texto único que identifica o item. Mantenha os ids que já existem; para itens novos, crie ids que ainda não estejam em uso.

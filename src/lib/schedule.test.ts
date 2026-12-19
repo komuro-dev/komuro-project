@@ -43,18 +43,27 @@ test('cycles do not hang; a group spans what is inside it', () => {
   expect(wouldCycle([task('a', '2026-12-17', 1), task('b', '2026-12-17', 1, ['a'])], 'a', 'b')).toBe(true)
 })
 
-import { parseProject, serialize } from './storage'
+import { parseBook, serialize } from './storage'
 
-test('project file round-trips and bad files are rejected', () => {
-  const p = { name: 'X', holidays: [{ date: '2026-12-25', name: 'Natal' }], tasks: [{ ...task('a', '2026-12-17', 2), group: true }, { ...task('b', '2026-12-17', 1, [], 'a'), assignee: 'Ana' }] }
-  expect(parseProject(serialize(p))).toEqual({ ...p, tasks: p.tasks.map((t) => ({ ...t, color: undefined })) })
+test('file round-trips, files from before tabs still open, and bad files are rejected', () => {
+  const tasks = [{ ...task('a', '2026-12-17', 2), group: true }, { ...task('b', '2026-12-17', 1, [], 'a'), assignee: 'Ana' }]
+  const holidays = [{ date: '2026-12-25', name: 'Natal' }]
+  const clean = tasks.map((t) => ({ ...t, color: undefined, delay: undefined }))
+  // the same ids in two projects are fine: they only have to be unique inside one
+  const book = { holidays, projects: [{ name: 'X', tasks }, { name: 'Y', tasks }] }
+  expect(parseBook(serialize(book))).toEqual({ holidays: [{ ...holidays[0], person: undefined }], projects: [{ name: 'X', tasks: clean }, { name: 'Y', tasks: clean }] })
+  // version 1: one project, with its name and tasks at the top
+  const v1 = (t: unknown[]) => JSON.stringify({ app: 'komuro-project', version: 1, name: 'Antigo', tasks: t, holidays })
+  expect(parseBook(v1(tasks))).toMatchObject({ projects: [{ name: 'Antigo', tasks: [{ id: 'a' }, { id: 'b' }] }], holidays: [{ date: '2026-12-25' }] })
   // files from before groups existed: whatever has tasks inside it is a group
-  const old = { ...p, tasks: [{ ...task('a', '2026-12-17', 2, ['b']) }, task('b', '2026-12-17', 1, [], 'a')] }
-  expect(parseProject(serialize(old)).tasks[0]).toMatchObject({ group: true, deps: [] })
-  expect(() => parseProject('{"tasks":[]}')).toThrow()
-  expect(() => parseProject('not json')).toThrow()
+  expect(parseBook(v1([{ ...task('a', '2026-12-17', 2, ['b']) }, task('b', '2026-12-17', 1, [], 'a')])).projects[0].tasks[0]).toMatchObject({ group: true, deps: [] })
+  expect(() => parseBook('{"tasks":[]}')).toThrow()
+  expect(() => parseBook('not json')).toThrow()
+  expect(() => parseBook(JSON.stringify({ app: 'komuro-project', holidays: [], projects: [] }))).toThrow()
+  expect(() => parseBook(JSON.stringify({ app: 'komuro-project', holidays: [], projects: [{ name: 'x' }] }))).toThrow()
+  expect(() => parseBook(v1([task('a', '2026-12-17', 1), task('a', '2026-12-17', 1)]))).toThrow()
   const loop = { app: 'komuro-project', holidays: [], tasks: [{ id: 'a', start: '2026-01-01', parentId: 'b' }, { id: 'b', start: '2026-01-01', parentId: 'a' }, { id: 'c', start: '2026-01-01', parentId: 'zz', color: 'red;x' }] }
-  const parsed = parseProject(JSON.stringify(loop)).tasks
+  const parsed = parseBook(JSON.stringify(loop)).projects[0].tasks
   expect(parsed.filter((t) => t.parentId).length).toBeLessThan(2)
   expect(parsed[2]).toMatchObject({ parentId: undefined, color: undefined })
 })

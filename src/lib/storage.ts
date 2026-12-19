@@ -1,25 +1,37 @@
 import { tr } from './i18n'
 import type { Holiday, Task } from './schedule'
 
+/** One schedule with the calendar it runs on: what the chart, the dashboard and the exports work with. */
 export interface Project {
   name: string
   tasks: Task[]
   holidays: Holiday[]
 }
 
+/** What a file holds: one or more projects (the tabs), all on the same calendar. */
+export interface Book {
+  holidays: Holiday[]
+  projects: { name: string; tasks: Task[] }[]
+}
+
+export const projectOf = (book: Book, index: number): Project => ({ ...book.projects[index], holidays: book.holidays })
+
 const APP = 'komuro-project'
 const AUTOSAVE_KEY = 'kp:autosave'
 
-export const emptyProject = (): Project => ({ name: tr('Novo projeto'), tasks: [], holidays: [] })
+export const emptyBook = (): Book => ({ holidays: [], projects: [{ name: tr('Novo projeto'), tasks: [] }] })
 
-export const serialize = (p: Project) => JSON.stringify({ app: APP, version: 1, ...p }, null, 2)
+export const serialize = (b: Book) => JSON.stringify({ app: APP, version: 2, projects: b.projects, holidays: b.holidays }, null, 2)
 
 const isDate = (v: unknown): v is string =>
   typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(v))
 const int = (v: unknown, min: number, max: number) => Math.min(max, Math.max(min, Math.round(Number(v)) || 0))
 
-/** Parses and validates a project file; the file comes from outside, so nothing in it is trusted. */
-export function parseProject(text: string): Project {
+/**
+ * Parses and validates a file; it comes from outside, so nothing in it is trusted.
+ * Files from before tabs existed have one project, with "name" and "tasks" at the top.
+ */
+export function parseBook(text: string): Book {
   const bad = () => new Error(tr('Este arquivo não é um projeto válido do Komuro Project.'))
   let d: any
   try {
@@ -27,10 +39,19 @@ export function parseProject(text: string): Project {
   } catch {
     throw bad()
   }
-  if (d?.app !== APP || !Array.isArray(d.tasks) || !Array.isArray(d.holidays)) throw bad()
+  const raw: any[] = Array.isArray(d?.projects) ? d.projects : [d]
+  if (d?.app !== APP || !Array.isArray(d.holidays) || !raw.length || raw.some((p) => !Array.isArray(p?.tasks))) throw bad()
 
+  const projects = raw.map((p) => ({ name: String(p.name ?? 'Projeto'), tasks: parseTasks(p.tasks, bad) }))
+  const holidays: Holiday[] = d.holidays
+    .filter((h: any) => isDate(h?.date))
+    .map((h: any) => ({ date: h.date, name: String(h.name ?? ''), person: (typeof h.person === 'string' && h.person.trim()) || undefined }))
+  return { holidays, projects }
+}
+
+function parseTasks(list: any[], bad: () => Error): Task[] {
   const ids = new Set<string>()
-  const tasks: Task[] = d.tasks.map((t: any) => {
+  const tasks: Task[] = list.map((t: any) => {
     if (typeof t?.id !== 'string' || ids.has(t.id) || !isDate(t.start)) throw bad()
     ids.add(t.id)
     return {
@@ -60,31 +81,27 @@ export function parseProject(text: string): Project {
   }
 
   // only groups hold other tasks, and a group has no predecessors of its own
-  const marked = new Set(d.tasks.filter((t: any) => t.group === true).map((t: any) => t.id))
+  const marked = new Set(list.filter((t: any) => t.group === true).map((t: any) => t.id))
   const parents = new Set(tasks.map((t) => t.parentId))
   for (const t of tasks) {
     if (!marked.has(t.id) && !parents.has(t.id)) continue
     t.group = true
     t.deps = []
   }
-
-  const holidays: Holiday[] = d.holidays
-    .filter((h: any) => isDate(h?.date))
-    .map((h: any) => ({ date: h.date, name: String(h.name ?? ''), person: (typeof h.person === 'string' && h.person.trim()) || undefined }))
-  return { name: String(d.name ?? 'Projeto'), tasks, holidays }
+  return tasks
 }
 
-export function loadAutosave(): Project | undefined {
+export function loadAutosave(): Book | undefined {
   try {
     const text = localStorage.getItem(AUTOSAVE_KEY)
-    return text ? parseProject(text) : undefined
+    return text ? parseBook(text) : undefined
   } catch {
     return undefined
   }
 }
 
 /** Throws when the browser storage is full or blocked. */
-export const saveAutosave = (p: Project) => localStorage.setItem(AUTOSAVE_KEY, serialize(p))
+export const saveAutosave = (b: Book) => localStorage.setItem(AUTOSAVE_KEY, serialize(b))
 
 // File System Access API (Chromium): lets us keep writing to the file the user picked.
 type Handle = FileSystemFileHandle & {

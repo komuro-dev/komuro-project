@@ -10,17 +10,23 @@ Formato do arquivo (os valores abaixo são só um exemplo do formato, não são 
 
 {
   "app": "komuro-project",
-  "version": 1,
-  "name": "Nome do projeto",
-  "tasks": [
-    { "id": "1", "name": "Um grupo", "start": "2026-01-05", "duration": 0, "progress": 0, "deps": [], "group": true },
-    { "id": "2", "name": "Uma tarefa", "start": "2026-01-05", "duration": 5, "progress": 40, "deps": [], "parentId": "1", "assignee": "Ana", "color": "#3b82f6" },
-    { "id": "3", "name": "Um marco", "start": "2026-01-05", "duration": 0, "progress": 0, "deps": ["2"], "parentId": "1" }
+  "version": 2,
+  "projects": [
+    {
+      "name": "Nome do projeto",
+      "tasks": [
+        { "id": "1", "name": "Um grupo", "start": "2026-01-05", "duration": 0, "progress": 0, "deps": [], "group": true },
+        { "id": "2", "name": "Uma tarefa", "start": "2026-01-05", "duration": 5, "progress": 40, "deps": [], "parentId": "1", "assignee": "Ana", "color": "#3b82f6" },
+        { "id": "3", "name": "Um marco", "start": "2026-01-05", "duration": 0, "progress": 0, "deps": ["2"], "parentId": "1" }
+      ]
+    }
   ],
   "holidays": [
     { "date": "2026-01-01", "name": "Um feriado" }
   ]
 }
+
+O arquivo pode ter vários projetos em "projects" (cada um é uma aba do KP), cada um com "name" e "tasks". Os ids e os "deps" valem só dentro do mesmo projeto, e os feriados valem para todos. Devolva todos os projetos, mesmo os que não mudaram.
 
 Campos de cada item de "tasks":
 - "id": texto único que identifica o item. Mantenha os ids que já existem; para itens novos, crie ids que ainda não estejam em uso.
@@ -53,17 +59,23 @@ File format (the values below are only an example of the format, they are not my
 
 {
   "app": "komuro-project",
-  "version": 1,
-  "name": "Project name",
-  "tasks": [
-    { "id": "1", "name": "A group", "start": "2026-01-05", "duration": 0, "progress": 0, "deps": [], "group": true },
-    { "id": "2", "name": "A task", "start": "2026-01-05", "duration": 5, "progress": 40, "deps": [], "parentId": "1", "assignee": "Ana", "color": "#3b82f6" },
-    { "id": "3", "name": "A milestone", "start": "2026-01-05", "duration": 0, "progress": 0, "deps": ["2"], "parentId": "1" }
+  "version": 2,
+  "projects": [
+    {
+      "name": "Project name",
+      "tasks": [
+        { "id": "1", "name": "A group", "start": "2026-01-05", "duration": 0, "progress": 0, "deps": [], "group": true },
+        { "id": "2", "name": "A task", "start": "2026-01-05", "duration": 5, "progress": 40, "deps": [], "parentId": "1", "assignee": "Ana", "color": "#3b82f6" },
+        { "id": "3", "name": "A milestone", "start": "2026-01-05", "duration": 0, "progress": 0, "deps": ["2"], "parentId": "1" }
+      ]
+    }
   ],
   "holidays": [
     { "date": "2026-01-01", "name": "A holiday" }
   ]
 }
+
+The file may hold several projects in "projects" (each one is a tab in KP), each with "name" and "tasks". Ids and "deps" only count inside the same project, and the holidays apply to all of them. Return every project, even the ones that did not change.
 
 Fields of each item in "tasks":
 - "id": unique text that identifies the item. Keep the ids that already exist; for new items, create ids that are not in use yet.
@@ -96,17 +108,23 @@ Formato del archivo (los valores de abajo son solo un ejemplo del formato, no so
 
 {
   "app": "komuro-project",
-  "version": 1,
-  "name": "Nombre del proyecto",
-  "tasks": [
-    { "id": "1", "name": "Un grupo", "start": "2026-01-05", "duration": 0, "progress": 0, "deps": [], "group": true },
-    { "id": "2", "name": "Una tarea", "start": "2026-01-05", "duration": 5, "progress": 40, "deps": [], "parentId": "1", "assignee": "Ana", "color": "#3b82f6" },
-    { "id": "3", "name": "Un hito", "start": "2026-01-05", "duration": 0, "progress": 0, "deps": ["2"], "parentId": "1" }
+  "version": 2,
+  "projects": [
+    {
+      "name": "Nombre del proyecto",
+      "tasks": [
+        { "id": "1", "name": "Un grupo", "start": "2026-01-05", "duration": 0, "progress": 0, "deps": [], "group": true },
+        { "id": "2", "name": "Una tarea", "start": "2026-01-05", "duration": 5, "progress": 40, "deps": [], "parentId": "1", "assignee": "Ana", "color": "#3b82f6" },
+        { "id": "3", "name": "Un hito", "start": "2026-01-05", "duration": 0, "progress": 0, "deps": ["2"], "parentId": "1" }
+      ]
+    }
   ],
   "holidays": [
     { "date": "2026-01-01", "name": "Un festivo" }
   ]
 }
+
+El archivo puede tener varios proyectos en "projects" (cada uno es una pestaña de KP), cada uno con "name" y "tasks". Los ids y los "deps" solo valen dentro del mismo proyecto, y los festivos valen para todos. Devuelve todos los proyectos, incluso los que no cambiaron.
 
 Campos de cada elemento de "tasks":
 - "id": texto único que identifica el elemento. Conserva los ids que ya existen; para elementos nuevos, crea ids que todavía no estén en uso.
@@ -139,17 +157,23 @@ Cómo responder:
 
 {
   "app": "komuro-project",
-  "version": 1,
-  "name": "プロジェクト名",
-  "tasks": [
-    { "id": "1", "name": "グループ", "start": "2026-01-05", "duration": 0, "progress": 0, "deps": [], "group": true },
-    { "id": "2", "name": "タスク", "start": "2026-01-05", "duration": 5, "progress": 40, "deps": [], "parentId": "1", "assignee": "Ana", "color": "#3b82f6" },
-    { "id": "3", "name": "マイルストーン", "start": "2026-01-05", "duration": 0, "progress": 0, "deps": ["2"], "parentId": "1" }
+  "version": 2,
+  "projects": [
+    {
+      "name": "プロジェクト名",
+      "tasks": [
+        { "id": "1", "name": "グループ", "start": "2026-01-05", "duration": 0, "progress": 0, "deps": [], "group": true },
+        { "id": "2", "name": "タスク", "start": "2026-01-05", "duration": 5, "progress": 40, "deps": [], "parentId": "1", "assignee": "Ana", "color": "#3b82f6" },
+        { "id": "3", "name": "マイルストーン", "start": "2026-01-05", "duration": 0, "progress": 0, "deps": ["2"], "parentId": "1" }
+      ]
+    }
   ],
   "holidays": [
     { "date": "2026-01-01", "name": "祝日" }
   ]
 }
+
+ファイルは "projects" に複数のプロジェクト（それぞれが KP のタブ）を持つことができ、各プロジェクトに "name" と "tasks" があります。id と "deps" は同じプロジェクトの中でのみ有効で、祝日はすべてのプロジェクトに適用されます。変更していないプロジェクトも含め、すべてのプロジェクトを返してください。
 
 "tasks" の各項目のフィールド：
 - "id"：項目を識別する一意の文字列。既存の id はそのまま残し、新しい項目にはまだ使われていない id を付けてください。
@@ -182,17 +206,23 @@ Cómo responder:
 
 {
   "app": "komuro-project",
-  "version": 1,
-  "name": "项目名称",
-  "tasks": [
-    { "id": "1", "name": "一个分组", "start": "2026-01-05", "duration": 0, "progress": 0, "deps": [], "group": true },
-    { "id": "2", "name": "一个任务", "start": "2026-01-05", "duration": 5, "progress": 40, "deps": [], "parentId": "1", "assignee": "Ana", "color": "#3b82f6" },
-    { "id": "3", "name": "一个里程碑", "start": "2026-01-05", "duration": 0, "progress": 0, "deps": ["2"], "parentId": "1" }
+  "version": 2,
+  "projects": [
+    {
+      "name": "项目名称",
+      "tasks": [
+        { "id": "1", "name": "一个分组", "start": "2026-01-05", "duration": 0, "progress": 0, "deps": [], "group": true },
+        { "id": "2", "name": "一个任务", "start": "2026-01-05", "duration": 5, "progress": 40, "deps": [], "parentId": "1", "assignee": "Ana", "color": "#3b82f6" },
+        { "id": "3", "name": "一个里程碑", "start": "2026-01-05", "duration": 0, "progress": 0, "deps": ["2"], "parentId": "1" }
+      ]
+    }
   ],
   "holidays": [
     { "date": "2026-01-01", "name": "一个节假日" }
   ]
 }
+
+文件可以在 "projects" 中包含多个项目（每个项目是 KP 中的一个标签页），每个项目都有 "name" 和 "tasks"。id 和 "deps" 只在同一个项目内有效，节假日对所有项目生效。请返回所有项目，包括没有改动的项目。
 
 "tasks" 中每一项的字段：
 - "id"：标识该项的唯一文本。保留已有的 id；新增的项请使用尚未被占用的 id。
