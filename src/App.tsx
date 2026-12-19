@@ -380,7 +380,17 @@ export default function App() {
     if (REPORT) return
     dirty.current = true
     // every change re-reads who is late, so the delay on screen and in the file is never stale
-    setBook((b) => fresh(fn(b)))
+    setBook((b) => {
+      const next = fn(b)
+      // what is on screen must always be a file the app itself would open, or the autosave could not come back
+      try {
+        parseBook(serialize(next))
+      } catch {
+        queueMicrotask(() => setStatus(tr('Alteração recusada: a data precisa estar entre 1900 e 2200, e o arquivo não pode passar de 5 mil tarefas.')))
+        return b
+      }
+      return fresh(next)
+    })
   }
   // an edit of the project on screen; its holidays are the file's
   const change = (fn: (p: Project) => Project) =>

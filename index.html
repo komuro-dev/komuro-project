@@ -35,11 +35,8 @@
         "codeRepository": "https://github.com/komuro-dev/komuro-project"
       }
     </script>
-    <script>
-      // before first paint, so the dark theme does not flash white
-      var t = localStorage.getItem('kp:theme')
-      if (t ? t === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches) document.documentElement.classList.add('dark')
-    </script>
+    <!-- in a file of its own: the site's Content-Security-Policy (vercel.json) runs no inline script -->
+    <script src="/theme.js"></script>
   </head>
   <body>
     <div id="root">

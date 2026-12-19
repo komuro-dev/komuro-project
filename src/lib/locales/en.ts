@@ -303,4 +303,5 @@ export const en: Record<string, string> = {
   "Relatório congelado em {date}. Datas, atrasos e progresso são os desse dia; o que mudou depois não aparece aqui.": "Report frozen on {date}. Dates, delays and progress are those of that day; anything that changed later is not shown here.",
   "Relatório somente leitura.": "Read-only report.",
   "Este HTML não traz um projeto do Komuro Project dentro dele. Só os relatórios exportados pelo KP podem ser abertos.": "This HTML has no Komuro Project inside it. Only reports exported by KP can be opened.",
+  "Alteração recusada: a data precisa estar entre 1900 e 2200, e o arquivo não pode passar de 5 mil tarefas.": "Change refused: the date must be between 1900 and 2200, and the file cannot hold more than 5,000 tasks.",
 }

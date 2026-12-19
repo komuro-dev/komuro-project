@@ -1,6 +1,6 @@
 // Turns the rows of a spreadsheet (first row = column titles) into tasks.
 import { DICTIONARIES, tr } from './i18n'
-import type { Task } from './schedule'
+import { validDate, type Task } from './schedule'
 
 /** The columns the import understands; also the table shown to the user. */
 export const IMPORT_COLUMNS = [
@@ -29,7 +29,7 @@ const norm = (v: unknown) => text(v).normalize('NFD').replace(/[\u0300-\u036f]/g
 const number = (v: unknown) => (typeof v === 'number' ? v : Number(text(v).replace('%', '').replace(',', '.')))
 
 function toIsoDate(v: unknown): string | undefined {
-  if (v instanceof Date) return Number.isNaN(v.getTime()) ? undefined : v.toISOString().slice(0, 10)
+  if (v instanceof Date) return Number.isNaN(v.getTime()) || !validDate(v.toISOString().slice(0, 10)) ? undefined : v.toISOString().slice(0, 10)
   // a date cell without date formatting arrives as Excel's day count
   if (typeof v === 'number') return v > 20000 && v < 80000 ? new Date(Date.UTC(1899, 11, 30 + Math.floor(v))).toISOString().slice(0, 10) : undefined
   const br = text(v).match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/)
@@ -37,7 +37,7 @@ function toIsoDate(v: unknown): string | undefined {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(iso)) return undefined
   const d = new Date(`${iso}T00:00:00Z`)
   // "31/02/2026" must not quietly become March
-  return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === iso ? iso : undefined
+  return validDate(iso) && d.toISOString().slice(0, 10) === iso ? iso : undefined
 }
 
 /**

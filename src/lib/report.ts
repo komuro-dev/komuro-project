@@ -86,5 +86,15 @@ export async function reportHtml(book: Book, today: string): Promise<string> {
     const font = await get(new URL(url.replace(/["']/g, ''), sheet.href).href)
     css = css.replaceAll(`url(${url})`, `url(${await dataUrl(await font.blob())})`)
   }
-  return reportPage({ book, today, language: getLanguage(), js, css })
+  const page = reportPage({ book, today, language: getLanguage(), js, css })
+  // The report may run the two scripts it was exported with and nothing else, and may not reach the network:
+  // even a flaw in how the project's text is embedded could not run code or send the project anywhere.
+  const hashes = await Promise.all(
+    [...page.matchAll(/<script(?: type="module")?>([\s\S]*?)<\/script>/g)].map(async (m) => {
+      const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(m[1]))
+      return `'sha256-${btoa(String.fromCharCode(...new Uint8Array(digest)))}'`
+    }),
+  )
+  const policy = `default-src 'none'; script-src ${hashes.join(' ')}; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; base-uri 'none'; form-action 'none'`
+  return page.replace('<meta charset="utf-8">', `<meta charset="utf-8">\n<meta http-equiv="Content-Security-Policy" content="${policy}">`)
 }

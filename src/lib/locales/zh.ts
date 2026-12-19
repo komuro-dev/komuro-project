@@ -303,4 +303,5 @@ export const zh: Record<string, string> = {
   "Relatório congelado em {date}. Datas, atrasos e progresso são os desse dia; o que mudou depois não aparece aqui.": "报告冻结于 {date}。日期、延误和进度均为当天的状态，之后的变化不会显示在这里。",
   "Relatório somente leitura.": "只读报告。",
   "Este HTML não traz um projeto do Komuro Project dentro dele. Só os relatórios exportados pelo KP podem ser abertos.": "这个 HTML 中没有 Komuro Project 项目。只能打开由 KP 导出的报告。",
+  "Alteração recusada: a data precisa estar entre 1900 e 2200, e o arquivo não pode passar de 5 mil tarefas.": "更改被拒绝：日期必须在1900年至2200年之间，文件最多包含5千个任务。",
 }

@@ -124,6 +124,15 @@ O KP não tem servidor, banco de dados, login nem rastreamento. Nada do que voc�
 - o salvamento automático usa o armazenamento do próprio navegador (`localStorage`) e, no Chrome e no Edge, também o arquivo aberto;
 - as preferências de aparência ficam no navegador, não no arquivo.
 
+## Segurança
+
+- **Arquivos são tratados como não confiáveis.** Todo `.json`, relatório `.html` ou planilha que você abre passa por validação: datas fora de 1900 a 2200, mais de 5 mil tarefas ou estruturas feitas para travar a página são recusadas.
+- **Nada do arquivo vira código.** Nomes de tarefas, pessoas e feriados são sempre exibidos como texto, no site e nas exportações.
+- **O site só executa os próprios arquivos** (Content-Security-Policy em `vercel.json`) e não pode ser embutido em outra página.
+- **O relatório HTML é fechado:** só roda os scripts com que foi exportado e não consegue acessar a rede.
+
+Achou uma falha? Abra uma issue no repositório.
+
 ## Faça o seu
 
 O KP é um site estático. Você pode copiar o repositório, mudar o que quiser e publicar onde preferir, sem custo.

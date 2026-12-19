@@ -303,4 +303,5 @@ export const ja: Record<string, string> = {
   "Relatório congelado em {date}. Datas, atrasos e progresso são os desse dia; o que mudou depois não aparece aqui.": "{date} 時点で固定されたレポートです。日付、遅延、進捗はその日のもので、それ以降の変更は反映されません。",
   "Relatório somente leitura.": "読み取り専用レポート。",
   "Este HTML não traz um projeto do Komuro Project dentro dele. Só os relatórios exportados pelo KP podem ser abertos.": "この HTML には Komuro Project のプロジェクトが含まれていません。開けるのは KP で書き出したレポートだけです。",
+  "Alteração recusada: a data precisa estar entre 1900 e 2200, e o arquivo não pode passar de 5 mil tarefas.": "変更できません：日付は1900年から2200年の間で、ファイルのタスクは5千件までです。",
 }

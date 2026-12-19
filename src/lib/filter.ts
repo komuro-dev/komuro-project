@@ -1,4 +1,4 @@
-import type { Task } from './schedule'
+import { validDate, type Task } from './schedule'
 
 export type FilterField = 'name' | 'assignee' | 'start' | 'end' | 'days' | 'delay' | 'progress'
 export type Filters = Partial<Record<FilterField, string>>
@@ -21,7 +21,7 @@ export function parseTypedDate(text: string, today: string): string | null {
   const iso = `${y.length === 2 ? `20${y}` : y}-${m.padStart(2, '0')}-${d.padStart(2, '0')}`
   const date = new Date(`${iso}T00:00:00Z`)
   // an impossible day (31/02) either fails to parse or rolls over into another month
-  return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === iso ? iso : null
+  return validDate(iso) && date.toISOString().slice(0, 10) === iso ? iso : null
 }
 
 /** Text typed in a date filter matches the date as shown: any piece of dd/mm/yy or dd/mm/yyyy. */

@@ -159,11 +159,11 @@ export function SettingsDialog({
           >
             <div className="grid gap-2">
               <Label htmlFor="holiday-date">{tr('Data')}</Label>
-              <Input id="holiday-date" type="date" required value={date} onChange={(e) => setDate(e.target.value)} />
+              <Input id="holiday-date" type="date" max="2200-12-31" min="1900-01-01" required value={date} onChange={(e) => setDate(e.target.value)} />
             </div>
             <div className="grid gap-2">
               <Label htmlFor="holiday-until">{tr('Até (opcional)')}</Label>
-              <Input id="holiday-until" type="date" min={date || undefined} value={until} onChange={(e) => setUntil(e.target.value)} />
+              <Input id="holiday-until" type="date" max="2200-12-31" min={date || undefined} value={until} onChange={(e) => setUntil(e.target.value)} />
             </div>
             <div className="grid min-w-0 flex-1 gap-2">
               <Label htmlFor="holiday-name">{tr('Nome')}</Label>

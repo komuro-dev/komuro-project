@@ -101,7 +101,7 @@ export function TaskDialog({ task, tasks, onSave, onAddMany, onDelete, onDuplica
             <div className="grid grid-cols-[1.5fr_1fr_1fr_1fr] gap-3">
               <div className="grid gap-2">
                 <Label htmlFor="task-start">{tr('Início')}</Label>
-                <Input id="task-start" type="date" required value={t.start} onChange={(e) => e.target.value && set({ start: e.target.value })} />
+                <Input id="task-start" type="date" max="2200-12-31" min="1900-01-01" required value={t.start} onChange={(e) => e.target.value && set({ start: e.target.value })} />
               </div>
               <div className="grid gap-2">
                 <Label htmlFor="task-duration">{tr('Dias úteis')}</Label>

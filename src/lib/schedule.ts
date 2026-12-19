@@ -78,6 +78,13 @@ export interface Scheduled {
   delay: number
 }
 
+/**
+ * A day the scheduler accepts. Everything that comes from outside (a file, a sheet, a typed field) passes here:
+ * a year like 0001 or 9999 would otherwise make every calculation span millennia.
+ */
+export const validDate = (v: unknown): v is string =>
+  typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) && v >= '1900-01-01' && v <= '2200-12-31' && !Number.isNaN(Date.parse(v))
+
 const toDate = (iso: string) => new Date(`${iso}T00:00:00Z`)
 const toIso = (d: Date) => d.toISOString().slice(0, 10)
 
@@ -92,25 +99,65 @@ export function isWorkingDay(iso: string, holidays: ReadonlySet<string>): boolea
   return dow !== 0 && dow !== 6 && !holidays.has(iso)
 }
 
-/** `iso` itself if it is a working day, else the next one. */
-export function nextWorkingDay(iso: string, holidays: ReadonlySet<string>): string {
-  while (!isWorkingDay(iso, holidays)) iso = addDays(iso, 1)
-  return iso
+// Working days are counted with arithmetic on day numbers, never by walking the calendar: a task that is years
+// late, or a file made to be slow, costs the same as any other.
+const DAY = 864e5
+const num = (iso: string) => Math.round(Date.parse(iso) / DAY)
+/** Weekdays (Mon-Fri) among the day numbers below `n`, counted from a Monday long before any accepted date. */
+const weekdaysBefore = (n: number) => {
+  const m = n + 3 + 7 * 100000 // day -3 (1969-12-29) is a Monday
+  return Math.floor(m / 7) * 5 + Math.min(m % 7, 5)
 }
+/** Index of the first number >= x in a sorted list. */
+const firstAtLeast = (sorted: number[], x: number) => {
+  let lo = 0
+  for (let hi = sorted.length; lo < hi; ) {
+    const mid = (lo + hi) >> 1
+    if (sorted[mid] < x) lo = mid + 1
+    else hi = mid
+  }
+  return lo
+}
+// the weekday holidays of a calendar as sorted day numbers; calendars are built once and not changed afterwards
+const offDays = new WeakMap<ReadonlySet<string>, number[]>()
+const offOf = (holidays: ReadonlySet<string>) => {
+  let off = offDays.get(holidays)
+  if (!off) {
+    const weekday = (n: number) => Number.isFinite(n) && weekdaysBefore(n + 1) > weekdaysBefore(n)
+    off = [...new Set([...holidays].map(num))].filter(weekday).sort((a, b) => a - b)
+    offDays.set(holidays, off)
+  }
+  return off
+}
+/** Working days among the day numbers a..b, both inclusive. */
+const working = (a: number, b: number, off: number[]) => weekdaysBefore(b + 1) - weekdaysBefore(a) - (firstAtLeast(off, b + 1) - firstAtLeast(off, a))
+
+/** The day reached `n` working days after `start` (which itself does not count). */
+export function addWorkingDays(start: string, n: number, holidays: ReadonlySet<string>): string {
+  if (n <= 0) return start
+  const a = num(start)
+  const off = offOf(holidays)
+  let lo = a + n
+  let hi = a + 2 * n + 14
+  while (working(a + 1, hi, off) < n) hi += hi - a // a long run of holidays
+  while (lo < hi) {
+    const mid = Math.floor((lo + hi) / 2)
+    if (working(a + 1, mid, off) >= n) hi = mid
+    else lo = mid + 1
+  }
+  return toIso(new Date(lo * DAY))
+}
+
+/** `iso` itself if it is a working day, else the next one. */
+export const nextWorkingDay = (iso: string, holidays: ReadonlySet<string>): string =>
+  isWorkingDay(iso, holidays) ? iso : addWorkingDays(iso, 1, holidays)
 
 /** Last working day of a task starting on working day `start` lasting `duration` working days. */
-export function endDate(start: string, duration: number, holidays: ReadonlySet<string>): string {
-  let end = start
-  for (let left = duration - 1; left > 0; left--) end = nextWorkingDay(addDays(end, 1), holidays)
-  return end
-}
+export const endDate = (start: string, duration: number, holidays: ReadonlySet<string>): string => addWorkingDays(start, duration - 1, holidays)
 
 /** Working days in [start, end], both inclusive. */
-export function workingDaysBetween(start: string, end: string, holidays: ReadonlySet<string>): number {
-  let n = 0
-  for (let d = start; d <= end; d = addDays(d, 1)) if (isWorkingDay(d, holidays)) n++
-  return n
-}
+export const workingDaysBetween = (start: string, end: string, holidays: ReadonlySet<string>): number =>
+  start <= end ? working(num(start), num(end), offOf(holidays)) : 0
 
 /** Working days from a planned end to the actual one: positive when later, negative when earlier. */
 export const variance = (planned: string, actual: string, holidays: ReadonlySet<string>): number =>
@@ -129,39 +176,48 @@ export function schedule(tasks: Task[], general: ReadonlySet<string>, today?: st
   const out = new Map<string, Scheduled>()
   // where each task would end if nothing had ever been late: what a group's delay is measured against
   const plan = new Map<string, string>()
-  const visiting = new Set<string>()
 
-  const visit = (t: Task): Scheduled | undefined => {
-    const done = out.get(t.id)
-    if (done) return done
-    if (visiting.has(t.id) || t.group) return undefined // cycle or group: ignore as predecessor
-    visiting.add(t.id)
+  // called once every predecessor that can be placed has been
+  const place = (t: Task) => {
     let start = t.start
     let planStart = t.start
     for (const depId of t.deps) {
-      const dep = byId.get(depId)
-      const s = dep && visit(dep)
-      if (!s || !dep) continue
+      // not placed: a group, a missing task, or a task further up a cycle. Ignored as predecessor.
+      const s = out.get(depId)
+      if (!s) continue
       // a milestone marks the end of its day, so it sits on its predecessor's last day
       const after = t.duration === 0 ? s.end : addDays(s.end, 1)
       if (after > start) start = after
       const planAfter = t.duration === 0 ? plan.get(depId)! : addDays(plan.get(depId)!, 1)
       if (planAfter > planStart) planStart = planAfter
     }
-    visiting.delete(t.id)
     const holidays = calendarOf(t, general, personal)
     start = nextWorkingDay(start, holidays)
     const due = endDate(start, t.duration, holidays)
     const delay = today && t.progress < 100 ? (due < today ? workingDaysBetween(addDays(due, 1), today, holidays) : 0) : (t.delay ?? 0)
-    let end = due
-    for (let left = delay; left > 0; left--) end = nextWorkingDay(addDays(end, 1), holidays)
-    const s = { start, end, due, delay }
-    out.set(t.id, s)
+    out.set(t.id, { start, end: addWorkingDays(due, delay, holidays), due, delay })
     plan.set(t.id, endDate(nextWorkingDay(planStart, holidays), t.duration, holidays))
-    return s
   }
 
-  for (const t of tasks) visit(t)
+  // predecessors first, without recursion: a chain of thousands of tasks must not overflow the stack
+  const seen = new Set<string>()
+  for (const root of tasks) {
+    const stack: [Task, number][] = [[root, 0]]
+    while (stack.length) {
+      const top = stack[stack.length - 1]
+      const t = top[0]
+      if (top[1] === 0 && (seen.has(t.id) || t.group)) {
+        stack.pop()
+        continue
+      }
+      seen.add(t.id)
+      const dep = byId.get(t.deps[top[1]++])
+      if (top[1] > t.deps.length) {
+        stack.pop()
+        place(t)
+      } else if (dep && !seen.has(dep.id)) stack.push([dep, 0])
+    }
+  }
 
   for (const t of tasks) {
     const s = t.group ? undefined : out.get(t.id)
@@ -241,11 +297,13 @@ export function parseTaskLines(text: string): { name: string; kind: 'group' | 'i
 export function wouldCycle(tasks: Task[], taskId: string, depId: string): boolean {
   const byId = new Map(tasks.map((t) => [t.id, t]))
   const seen = new Set<string>()
-  const reaches = (id: string): boolean => {
+  const todo = [depId]
+  while (todo.length) {
+    const id = todo.pop()!
     if (id === taskId) return true
-    if (seen.has(id)) return false
+    if (seen.has(id)) continue
     seen.add(id)
-    return (byId.get(id)?.deps ?? []).some(reaches)
+    for (const d of byId.get(id)?.deps ?? []) todo.push(d)
   }
-  return reaches(depId)
+  return false
 }

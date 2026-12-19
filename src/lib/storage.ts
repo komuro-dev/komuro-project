@@ -1,5 +1,5 @@
 import { tr } from './i18n'
-import type { Holiday, Task } from './schedule'
+import { calendars, validDate as isDate, type Holiday, type Task } from './schedule'
 
 /** One schedule with the calendar it runs on: what the chart, the dashboard and the exports work with. */
 /** The plan as it stood on one day, kept to compare with what it became. */
@@ -31,8 +31,8 @@ export const emptyBook = (): Book => ({ holidays: [], projects: [{ name: tr('Nov
 
 export const serialize = (b: Book) => JSON.stringify({ app: APP, version: 2, projects: b.projects, holidays: b.holidays }, null, 2)
 
-const isDate = (v: unknown): v is string =>
-  typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(v))
+// Far above any real plan: a file past these is made to hang the page, not to be worked on.
+const MAX = { chars: 30e6, projects: 200, tasks: 5000, links: 50000, depth: 50, holidays: 2000, calendarDays: 2e6 }
 const int = (v: unknown, min: number, max: number) => Math.min(max, Math.max(min, Math.round(Number(v)) || 0))
 
 /**
@@ -43,17 +43,23 @@ export function parseBook(text: string): Book {
   const bad = () => new Error(tr('Este arquivo não é um projeto válido do Komuro Project.'))
   let d: any
   try {
+    if (text.length > MAX.chars) throw bad()
     d = JSON.parse(text)
   } catch {
     throw bad()
   }
   const raw: any[] = Array.isArray(d?.projects) ? d.projects : [d]
   if (d?.app !== APP || !Array.isArray(d.holidays) || !raw.length || raw.some((p) => !Array.isArray(p?.tasks))) throw bad()
+  if (raw.length > MAX.projects || d.holidays.length > MAX.holidays || raw.reduce((n, p) => n + p.tasks.length, 0) > MAX.tasks) throw bad()
 
   const projects = raw.map((p) => ({ name: String(p.name ?? 'Projeto'), tasks: parseTasks(p.tasks, bad), baseline: parseBaseline(p.baseline) }))
   const holidays: Holiday[] = d.holidays
     .filter((h: any) => isDate(h?.date))
     .map((h: any) => ({ date: h.date, name: String(h.name ?? ''), person: (typeof h.person === 'string' && h.person.trim()) || undefined, until: isDate(h.until) && h.until > h.date ? h.until : undefined }))
+  if (projects.reduce((n, p) => n + p.tasks.reduce((m, t) => m + t.deps.length, 0), 0) > MAX.links) throw bad()
+  // each person with days off carries a copy of the general calendar
+  const { general, personal } = calendars(holidays)
+  if (general.size * (personal.size + 1) > MAX.calendarDays) throw bad()
   return { holidays, projects }
 }
 
@@ -91,6 +97,7 @@ function parseTasks(list: any[], bad: () => Error): Task[] {
         break
       }
       seen.add(p)
+      if (seen.size > MAX.depth) throw bad()
     }
   }
 
