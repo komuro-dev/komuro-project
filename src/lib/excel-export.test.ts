@@ -83,3 +83,19 @@ test('a loop between tasks does not become a circular formula', async () => {
   const ws = (await buildWorkbook({ name: 'x', holidays: [], tasks: [task({ id: 'a', deps: ['b'] }), task({ id: 'b', deps: ['a'] })] }, '2026-12-01')).worksheets[0]
   expect(formula(ws.getCell('E7').value) + formula(ws.getCell('E8').value)).not.toMatch(/F[78]/)
 })
+
+test("a person's days off get their own range, used only in that person's rows", async () => {
+  // Ana is off on Tue 22: her task (a, 4 days from Mon 21) ends Mon 28 instead of Thu 24
+  const off = { ...project, holidays: [...project.holidays, { date: '2026-12-22', name: 'Folga', person: 'Ana' }] }
+  const wb = await buildWorkbook(off, '2026-06-01')
+  const ws = wb.worksheets[0]
+  expect(iso(ws.getCell('F8').value)).toBe('2026-12-28')
+  expect(formula(ws.getCell('F8').value)).toContain('KP_Folgas_1')
+  expect(formula(ws.getCell('F9').value)).not.toContain('KP_Folgas')
+  const hs = wb.worksheets[1]
+  expect(hs.getCell('D1').value).toBe('Ana')
+  expect([2, 3].map((r) => (hs.getCell(r, 4).value as Date).toISOString().slice(0, 10))).toEqual(['2026-12-22', '2026-12-25'])
+  // the general list does not carry her day
+  expect(hs.getCell('A3').value).toBeNull()
+  if (process.env.KP_XLSX_OFF) writeFileSync(process.env.KP_XLSX_OFF, Buffer.from(await toXlsx(off, '2026-06-01')))
+})

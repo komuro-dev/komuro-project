@@ -24,6 +24,8 @@ interface Props {
   autosaveSeconds: number
   onAutosaveSeconds: (seconds: number) => void
   holidays: Holiday[]
+  /** Everyone a task is assigned to: who a day off can be for. */
+  people: string[]
   onHolidays: (holidays: Holiday[]) => void
   onReset: () => void
   onClose: () => void
@@ -65,10 +67,12 @@ const Section = ({ title, children }: { title: string; children: ReactNode }) =>
 )
 
 export function SettingsDialog({
-  language, onLanguage, theme, onTheme, appearance, onAppearance, columns, autosaveSeconds, onAutosaveSeconds, holidays, onHolidays, onReset, onClose,
+  language, onLanguage, theme, onTheme, appearance, onAppearance, columns, autosaveSeconds, onAutosaveSeconds, holidays, people, onHolidays, onReset, onClose,
 }: Props) {
   const [date, setDate] = useState('')
   const [name, setName] = useState('')
+  // 'all', or 'p:' + the person's name
+  const [who, setWho] = useState('all')
   const INTERVALS = { 10: tr('10 segundos'), 30: tr('30 segundos'), 60: tr('1 minuto'), 300: tr('5 minutos') }
   const THEMES = { system: tr('Igual ao do sistema'), light: tr('Claro'), dark: tr('Escuro') }
   const DAY_WIDTHS = { compact: tr('Estreita'), normal: tr('Normal'), wide: tr('Larga') }
@@ -132,14 +136,16 @@ export function SettingsDialog({
 
         <Section title={tr('Feriados')}>
           <p className="text-muted-foreground text-sm">
-            {tr('Dias sem trabalho neste projeto. Sábados e domingos nunca contam como dia útil.')}
+            {tr('Dias sem trabalho neste projeto. Sábados e domingos nunca contam como dia útil.')}{' '}
+            {tr('A folga de uma pessoa só é pulada nas tarefas atribuídas a ela.')}
           </p>
           <form
-            className="flex items-end gap-2"
+            className="flex flex-wrap items-end gap-2"
             onSubmit={(e) => {
               e.preventDefault()
-              const rest = holidays.filter((h) => h.date !== date)
-              onHolidays([...rest, { date, name: name.trim() }].sort((a, b) => a.date.localeCompare(b.date)))
+              const person = who === 'all' ? undefined : who.slice(2)
+              const rest = holidays.filter((h) => h.date !== date || h.person !== person)
+              onHolidays([...rest, { date, name: name.trim(), person }].sort((a, b) => a.date.localeCompare(b.date)))
               setDate('')
               setName('')
             }}
@@ -152,19 +158,29 @@ export function SettingsDialog({
               <Label htmlFor="holiday-name">{tr('Nome')}</Label>
               <Input id="holiday-name" placeholder={tr('Ex.: Natal')} value={name} onChange={(e) => setName(e.target.value)} />
             </div>
+            {people.length > 0 && (
+              <Choice
+                id="holiday-person"
+                label={tr('Para quem')}
+                value={who}
+                options={{ all: tr('Todos'), ...Object.fromEntries(people.map((p) => [`p:${p}`, p])) }}
+                onChange={setWho}
+              />
+            )}
             <Button type="submit">{tr('Adicionar')}</Button>
           </form>
           {holidays.length > 0 && (
             <ul className="max-h-48 divide-y overflow-y-auto rounded-md border">
-              {holidays.map((h) => (
-                <li key={h.date} className="flex items-center gap-3 py-1 ps-3 pe-1 text-sm">
+              {holidays.map((h, i) => (
+                <li key={`${h.date} ${h.person ?? ''}`} className="flex items-center gap-3 py-1 ps-3 pe-1 text-sm">
                   <span className="tabular-nums">{formatDate(h.date)}</span>
                   <span className="text-muted-foreground min-w-0 flex-1 truncate">{h.name}</span>
+                  {h.person && <span className="bg-muted max-w-32 truncate rounded px-1.5 py-0.5 text-xs">{h.person}</span>}
                   <Button
                     variant="ghost"
                     size="icon-sm"
                     aria-label={tr('Remover feriado {date}', { date: formatDate(h.date) })}
-                    onClick={() => onHolidays(holidays.filter((o) => o.date !== h.date))}
+                    onClick={() => onHolidays(holidays.filter((_, n) => n !== i))}
                   >
                     <Trash2Icon />
                   </Button>

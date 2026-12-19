@@ -270,4 +270,7 @@ export const ja: Record<string, string> = {
   "Atraso (dias)": "遅延(日)",
   "Calculado sozinho enquanto a tarefa não está concluída.": "タスクが完了するまでは自動で計算されます。",
   "ATRASO": "遅延",
+  "A folga de uma pessoa só é pulada nas tarefas atribuídas a ela.": "個人の休みは、その人に割り当てられたタスクでのみスキップされます。",
+  "Para quem": "対象",
+  "Todos": "全員",
 }

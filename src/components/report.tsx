@@ -4,7 +4,7 @@ import { Dashboard, formatDate } from '@/components/dashboard'
 import { outline, summarize } from '@/lib/dashboard'
 import { getLanguage, tr } from '@/lib/i18n'
 import { escapeXml } from '@/lib/mspdi'
-import { addDays, DEFAULT_COLOR, schedule } from '@/lib/schedule'
+import { addDays, DEFAULT_COLOR, calendars, schedule } from '@/lib/schedule'
 import type { Project } from '@/lib/storage'
 
 const DAY = 16 // px per calendar day
@@ -15,7 +15,8 @@ const monthName = (iso: string) => new Date(`${iso}T00:00:00Z`).toLocaleDateStri
 
 /** A read-only chart made of plain HTML, so it opens anywhere without the app. */
 function StaticGantt({ project, today }: { project: Project; today: string }) {
-  const sched = schedule(project.tasks, new Set(project.holidays.map((h) => h.date)))
+  const { general, personal } = calendars(project.holidays)
+  const sched = schedule(project.tasks, general, undefined, personal)
   const rows = outline(project.tasks).flatMap((r) => {
     const s = sched.get(r.task.id)
     return s || r.task.group ? [{ ...r, s }] : []
@@ -67,7 +68,7 @@ function StaticGantt({ project, today }: { project: Project; today: string }) {
               background: `repeating-linear-gradient(to right, transparent 0 ${5 * DAY}px, var(--muted) ${5 * DAY}px ${7 * DAY}px)`,
             }}
           >
-            {project.holidays.filter((h) => inRange(h.date)).map((h) => (
+            {project.holidays.filter((h) => !h.person && inRange(h.date)).map((h) => (
               <div key={h.date} title={h.name} className="bg-muted absolute inset-y-0" style={{ left: x(h.date), width: DAY }} />
             ))}
             {inRange(today) && <div title={tr('Hoje')} className="absolute inset-y-0 w-0.5 bg-red-500" style={{ left: x(today) + DAY / 2 }} />}

@@ -1,4 +1,4 @@
-import { addDays, schedule, workingDaysBetween, type Task } from './schedule'
+import { addDays, calendarOf, calendars, schedule, workingDaysBetween, type Task } from './schedule'
 import type { Project } from './storage'
 
 export type Status = 'done' | 'late' | 'running' | 'todo'
@@ -14,9 +14,9 @@ const pct = (part: number, whole: number) => (whole ? Math.round((part / whole) 
 
 /** The numbers a project manager looks at first, as of `today` (YYYY-MM-DD). */
 export function summarize(project: Project, today: string) {
-  const holidays = new Set(project.holidays.map((h) => h.date))
+  const { general: holidays, personal } = calendars(project.holidays)
   // delays as of today, whatever the file had stored
-  const sched = schedule(project.tasks, holidays, today)
+  const sched = schedule(project.tasks, holidays, today, personal)
   const byId = new Map(project.tasks.map((t) => [t.id, t]))
   const rootOf = (t: Task): Task => {
     const seen = new Set<string>()
@@ -34,7 +34,7 @@ export function summarize(project: Project, today: string) {
       task.progress >= 100 ? 'done' : s.due < today ? 'late' : s.start <= today || task.progress > 0 ? 'running' : 'todo'
     // share of the task that should be done by the end of yesterday
     const planned =
-      today > s.due ? 1 : today <= s.start || !task.duration ? 0 : workingDaysBetween(s.start, addDays(today, -1), holidays) / task.duration
+      today > s.due ? 1 : today <= s.start || !task.duration ? 0 : workingDaysBetween(s.start, addDays(today, -1), calendarOf(task, holidays, personal)) / task.duration
     const root = rootOf(task)
     return [{ task, ...s, status, planned, group: root !== task && root.group ? root : undefined }]
   })

@@ -37,7 +37,7 @@ Campos de cada item de "tasks":
 
 Regras do calendário:
 - Sábados e domingos nunca contam como dias úteis.
-- "holidays" lista os feriados, que também não contam. Cada um tem "date" (AAAA-MM-DD) e "name".
+- "holidays" lista os feriados, que também não contam. Cada um tem "date" (AAAA-MM-DD) e "name", e pode ter "person" (o mesmo nome usado em "assignee"): aí é uma folga só dessa pessoa, pulada apenas nas tarefas dela.
 - O KP calcula sozinho as datas reais de início e de fim a partir de "start", "duration", "deps" e do calendário. Não inclua datas de fim.
 
 Como responder:
@@ -80,7 +80,7 @@ Fields of each item in "tasks":
 
 Calendar rules:
 - Saturdays and Sundays never count as working days.
-- "holidays" lists the holidays, which do not count either. Each one has "date" (YYYY-MM-DD) and "name".
+- "holidays" lists the holidays, which do not count either. Each one has "date" (YYYY-MM-DD) and "name", and may have "person" (the same name used in "assignee"): then it is that person's day off only, skipped just in their tasks.
 - KP calculates the real start and end dates by itself from "start", "duration", "deps" and the calendar. Do not include end dates.
 
 How to answer:
@@ -123,7 +123,7 @@ Campos de cada elemento de "tasks":
 
 Reglas del calendario:
 - Los sábados y domingos nunca cuentan como días hábiles.
-- "holidays" lista los festivos, que tampoco cuentan. Cada uno tiene "date" (AAAA-MM-DD) y "name".
+- "holidays" lista los festivos, que tampoco cuentan. Cada uno tiene "date" (AAAA-MM-DD) y "name", y puede tener "person" (el mismo nombre usado en "assignee"): entonces es un día libre solo de esa persona, que se salta únicamente en sus tareas.
 - KP calcula por sí mismo las fechas reales de inicio y de fin a partir de "start", "duration", "deps" y el calendario. No incluyas fechas de fin.
 
 Cómo responder:
@@ -166,7 +166,7 @@ Cómo responder:
 
 カレンダーのルール：
 - 土曜日と日曜日は稼働日に数えません。
-- "holidays" は祝日の一覧で、祝日も稼働日に数えません。それぞれ "date"（YYYY-MM-DD）と "name" を持ちます。
+- "holidays" は祝日の一覧で、祝日も稼働日に数えません。それぞれ "date"（YYYY-MM-DD）と "name" を持ちます。"person"（"assignee" と同じ名前）がある場合はその人だけの休みで、その人のタスクでのみスキップされます。
 - 実際の開始日と終了日は、KP が "start"、"duration"、"deps" とカレンダーから自動で計算します。終了日は含めないでください。
 
 回答の方法：
@@ -209,7 +209,7 @@ Cómo responder:
 
 日历规则：
 - 星期六和星期日永远不算工作日。
-- "holidays" 列出节假日，节假日同样不算工作日。每一项包含 "date"（YYYY-MM-DD）和 "name"。
+- "holidays" 列出节假日，节假日同样不算工作日。每一项包含 "date"（YYYY-MM-DD）和 "name"，还可以有 "person"（与 "assignee" 使用的名字相同）：这时它只是该人的休息日，只在该人的任务中跳过。
 - 实际的开始和结束日期由 KP 根据 "start"、"duration"、"deps" 和日历自动计算。不要写入结束日期。
 
 回答方式：

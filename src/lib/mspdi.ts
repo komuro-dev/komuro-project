@@ -1,6 +1,6 @@
 // Export to MSPDI, the Microsoft Project XML format (also read by ProjectLibre and GanttProject).
 // Export only: the JSON file stays the format the site reopens.
-import { nextWorkingDay, schedule, workingDaysBetween, type Task } from './schedule'
+import { calendarOf, calendars, nextWorkingDay, schedule, workingDaysBetween, type Task } from './schedule'
 import type { Project } from './storage'
 
 // Standard MS Project day: 08:00-12:00 and 13:00-17:00, 8 hours.
@@ -31,8 +31,9 @@ interface Row {
 }
 
 export function toMspdi(project: Project): string {
-  const holidays = new Set(project.holidays.map((h) => h.date))
-  const sched = schedule(project.tasks, holidays)
+  const { general: holidays, personal } = calendars(project.holidays)
+  const sched = schedule(project.tasks, holidays, undefined, personal)
+  const everyone = project.holidays.filter((h) => !h.person)
 
   // Rows in outline order: MS Project reads the hierarchy from each summary task
   // being followed by its children one OutlineLevel deeper.
@@ -70,16 +71,13 @@ export function toMspdi(project: Project): string {
   const period = (date: string) => `<TimePeriod>${tag('FromDate', `${date}T00:00:00`)}${tag('ToDate', `${date}T23:59:00`)}</TimePeriod>`
   // Holidays twice on purpose: DayType 0 is what Project 2003 and several
   // importers read, <Exceptions> is what Project 2007+ reads (and it keeps the name).
-  const legacyHolidays = project.holidays
+  const legacyHolidays = everyone
     .map((h) => `<WeekDay>${tag('DayType', 0)}${tag('DayWorking', 0)}${period(h.date)}</WeekDay>`)
     .join('')
-  const exceptions = project.holidays
-    .map(
-      (h) =>
-        `<Exception>${tag('EnteredByOccurrences', 0)}${period(h.date)}${tag('Occurrences', 1)}` +
-        `${tag('Name', h.name || 'Feriado')}${tag('Type', 1)}${tag('DayWorking', 0)}</Exception>`,
-    )
-    .join('')
+  const exception = (h: { date: string; name: string }) =>
+    `<Exception>${tag('EnteredByOccurrences', 0)}${period(h.date)}${tag('Occurrences', 1)}` +
+    `${tag('Name', h.name || 'Feriado')}${tag('Type', 1)}${tag('DayWorking', 0)}</Exception>`
+  const exceptions = everyone.map(exception).join('')
 
   const tasks = rows
     .map((r) => {
@@ -91,7 +89,7 @@ export function toMspdi(project: Project): string {
       const start = `${r.start}${milestone ? DAY_END : DAY_START}`
       // "Start no earlier than" only where the task's own date is what holds it there;
       // tasks pushed by a predecessor stay "as soon as possible" so Project can move them.
-      const pinned = !r.summary && r.start === nextWorkingDay(t.start, holidays)
+      const pinned = !r.summary && r.start === nextWorkingDay(t.start, calendarOf(t, holidays, personal))
       const links = r.summary
         ? ''
         : [...new Set(t.deps)]
@@ -115,7 +113,21 @@ export function toMspdi(project: Project): string {
 
   // People become work resources, each assigned full time to their tasks.
   const people = [...new Set(rows.flatMap((r) => (!r.summary && r.task.assignee) || []))]
-  const resources = people.map((name, i) => `<Resource>${tag('UID', i + 1)}${tag('ID', i + 1)}${tag('Name', name)}${tag('Type', 1)}</Resource>`).join('')
+  // someone with days off of their own gets a calendar on top of the standard one (UID 2 onwards)
+  const off = people.filter((name) => personal.has(name))
+  const ownCalendars = off
+    .map((name, i) => {
+      const days = project.holidays.filter((h) => h.person === name)
+      return (
+        `<Calendar>${tag('UID', i + 2)}${tag('Name', name)}${tag('IsBaseCalendar', 0)}${tag('BaseCalendarUID', 1)}<WeekDays>` +
+        days.map((h) => `<WeekDay>${tag('DayType', 0)}${tag('DayWorking', 0)}${period(h.date)}</WeekDay>`).join('') +
+        `</WeekDays><Exceptions>${days.map(exception).join('')}</Exceptions></Calendar>`
+      )
+    })
+    .join('')
+  const resources = people
+    .map((name, i) => `<Resource>${tag('UID', i + 1)}${tag('ID', i + 1)}${tag('Name', name)}${tag('Type', 1)}${off.includes(name) ? tag('CalendarUID', off.indexOf(name) + 2) : ''}</Resource>`)
+    .join('')
   const assignments = rows
     .filter((r) => !r.summary && r.task.assignee)
     .map((r, i) => `<Assignment>${tag('UID', i + 1)}${tag('TaskUID', r.uid)}${tag('ResourceUID', people.indexOf(r.task.assignee!) + 1)}${tag('Units', 1)}</Assignment>`)
@@ -129,7 +141,7 @@ export function toMspdi(project: Project): string {
       `${tag('CalendarUID', 1)}<DefaultStartTime>08:00:00</DefaultStartTime><DefaultFinishTime>17:00:00</DefaultFinishTime>` +
       `${tag('MinutesPerDay', HOURS_PER_DAY * 60)}${tag('MinutesPerWeek', HOURS_PER_DAY * 60 * 5)}${tag('DaysPerMonth', 20)}`,
     `<Calendars><Calendar>${tag('UID', 1)}${tag('Name', 'Standard')}${tag('IsBaseCalendar', 1)}${tag('BaseCalendarUID', -1)}` +
-      `<WeekDays>${weekDays}${legacyHolidays}</WeekDays>${exceptions ? `<Exceptions>${exceptions}</Exceptions>` : ''}</Calendar></Calendars>`,
+      `<WeekDays>${weekDays}${legacyHolidays}</WeekDays>${exceptions ? `<Exceptions>${exceptions}</Exceptions>` : ''}</Calendar>${ownCalendars}</Calendars>`,
     `<Tasks>\n${tasks}\n</Tasks>`,
     ...(people.length ? [`<Resources>${resources}</Resources>`, `<Assignments>${assignments}</Assignments>`] : []),
     '</Project>',

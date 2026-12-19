@@ -270,4 +270,7 @@ export const en: Record<string, string> = {
   "Atraso (dias)": "Delay (days)",
   "Calculado sozinho enquanto a tarefa não está concluída.": "Worked out automatically while the task is not finished.",
   "ATRASO": "DELAY",
+  "A folga de uma pessoa só é pulada nas tarefas atribuídas a ela.": "One person's day off is only skipped in the tasks assigned to them.",
+  "Para quem": "For whom",
+  "Todos": "Everyone",
 }

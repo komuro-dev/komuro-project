@@ -7,7 +7,7 @@ import { parseProject } from './storage'
 
 test('every language has a prompt that names every field of the file', () => {
   for (const lang of Object.keys(LANGUAGES) as (keyof typeof LANGUAGES)[])
-    for (const field of ['app', 'version', 'name', 'tasks', 'holidays', 'id', 'start', 'duration', 'progress', 'delay', 'deps', 'parentId', 'assignee', 'color', 'group', 'date'])
+    for (const field of ['app', 'version', 'name', 'tasks', 'holidays', 'id', 'start', 'duration', 'progress', 'delay', 'deps', 'parentId', 'assignee', 'color', 'group', 'date', 'person'])
       expect(AI_PROMPTS[lang], `${lang}: ${field}`).toContain(`"${field}"`)
 })
 

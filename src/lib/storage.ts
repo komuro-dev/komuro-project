@@ -70,7 +70,7 @@ export function parseProject(text: string): Project {
 
   const holidays: Holiday[] = d.holidays
     .filter((h: any) => isDate(h?.date))
-    .map((h: any) => ({ date: h.date, name: String(h.name ?? '') }))
+    .map((h: any) => ({ date: h.date, name: String(h.name ?? ''), person: (typeof h.person === 'string' && h.person.trim()) || undefined }))
   return { name: String(d.name ?? 'Projeto'), tasks, holidays }
 }
 

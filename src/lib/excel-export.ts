@@ -2,7 +2,7 @@ import type { Workbook } from 'exceljs'
 
 import { outline } from './dashboard'
 import { tr } from './i18n'
-import { schedule, workingDaysBetween, type Task } from './schedule'
+import { calendars, schedule, workingDaysBetween, type Task } from './schedule'
 import type { Project } from './storage'
 
 // Layout of the sheet, in the shape of the classic "simple Gantt chart" spreadsheet:
@@ -24,8 +24,9 @@ const solid = (argb: string) => ({ type: 'pattern' as const, pattern: 'solid' as
  */
 export async function buildWorkbook(project: Project, today: string): Promise<Workbook> {
   const { Workbook } = (await import('exceljs')).default
-  const holidays = [...new Set(project.holidays.map((h) => h.date))].sort()
-  const sched = schedule(project.tasks, new Set(holidays))
+  const { general, personal } = calendars(project.holidays)
+  const holidays = [...general].sort()
+  const sched = schedule(project.tasks, general, undefined, personal)
   const rows = outline(project.tasks)
   const rowOf = new Map(rows.map((r, i) => [r.task.id, FIRST_ROW + i]))
   const byId = new Map(project.tasks.map((t) => [t.id, t]))
@@ -49,13 +50,25 @@ export async function buildWorkbook(project: Project, today: string): Promise<Wo
   const hs = wb.addWorksheet(tr('Feriados').replace(/[\\/?*[\]:']/g, ''))
   // always at least one row, so the formulas below have a range to point at even with no holiday
   // by name: conditional formatting may not point straight at another sheet in every Excel version
-  const HOL = 'KP_Feriados'
-  wb.definedNames.add(`'${hs.name}'!$A$2:$A$${Math.max(holidays.length, 1) + 1}`, HOL)
+  const GENERAL = 'KP_Feriados'
+  wb.definedNames.add(`'${hs.name}'!$A$2:$A$${Math.max(holidays.length, 1) + 1}`, GENERAL)
 
   hs.columns = [{ width: 14 }, { width: 40 }]
   hs.addRow([tr('Data'), tr('Feriado')]).font = { name: 'Calibri', bold: true }
-  for (const h of project.holidays.filter((x, i, all) => all.findIndex((y) => y.date === x.date) === i).sort((a, b) => a.date.localeCompare(b.date)))
+  for (const h of project.holidays.filter((x) => !x.person).filter((x, i, all) => all.findIndex((y) => y.date === x.date) === i).sort((a, b) => a.date.localeCompare(b.date)))
     hs.addRow([toDate(h.date), h.name]).getCell(1).numFmt = 'dd/mm/yyyy'
+
+  // someone with days off of their own: a column with every day they do not work, and a name for their formulas
+  const own = new Map<string, string>()
+  ;[...personal].forEach(([person, dates], i) => {
+    const col = hs.getColumn(4 + i)
+    col.width = 14
+    hs.getCell(1, 4 + i).value = person
+    hs.getCell(1, 4 + i).font = { name: 'Calibri', bold: true }
+    ;[...dates].sort().forEach((d, n) => Object.assign(hs.getCell(n + 2, 4 + i), { value: toDate(d), numFmt: 'dd/mm/yyyy' }))
+    own.set(person, `KP_Folgas_${i + 1}`)
+    wb.definedNames.add(`'${hs.name}'!$${col.letter}$2:$${col.letter}$${dates.size + 1}`, own.get(person)!)
+  })
 
   // --- head
   const starts = rows.flatMap((r) => sched.get(r.task.id)?.start ?? [])
@@ -155,7 +168,7 @@ export async function buildWorkbook(project: Project, today: string): Promise<Wo
       }
       row.getCell(5).value = { formula: `MIN(${range('E')})`, result: toDate(s.start) }
       row.getCell(6).value = { formula: `MAX(${range('F')})`, result: toDate(s.end) }
-      row.getCell(8).value = { formula: `NETWORKDAYS(E${r},F${r},${HOL})`, result: workingDaysBetween(s.start, s.end, new Set(holidays)) }
+      row.getCell(8).value = { formula: `NETWORKDAYS(E${r},F${r},${GENERAL})`, result: workingDaysBetween(s.start, s.end, general) }
       return
     }
 
@@ -166,6 +179,7 @@ export async function buildWorkbook(project: Project, today: string): Promise<Wo
       .filter((d): d is Task => !!d && !d.group && rowOf.has(d.id) && !reaches(d, t.id))
       .map((d) => `F${rowOf.get(d.id)}${milestone ? '' : '+1'}`)
     row.getCell(4).value = t.progress / 100
+    const HOL = own.get(t.assignee ?? '') ?? GENERAL
     // first working day on or after the task's own date and after every predecessor
     row.getCell(5).value = { formula: `WORKDAY(MAX(${[dateFormula(t.start), ...after].join(',')})-1,1,${HOL})`, result: toDate(s.start) }
     // the delay (column G) stretches the end; a late milestone ends that many working days after its date
@@ -184,14 +198,14 @@ export async function buildWorkbook(project: Project, today: string): Promise<Wo
     ref: `${top}:${col(lastDay)}${last}`,
     rules: [
       // the late stretch: the working days after the planned end
-      bar(`AND($A${FIRST_ROW}="${TASK}",N($G${FIRST_ROW})>0,${day}<=$F${FIRST_ROW},${day}>WORKDAY($F${FIRST_ROW},-$G${FIRST_ROW},${HOL}))`, 'FFEF4444', 1),
+      bar(`AND($A${FIRST_ROW}="${TASK}",N($G${FIRST_ROW})>0,${day}<=$F${FIRST_ROW},${day}>WORKDAY($F${FIRST_ROW},-$G${FIRST_ROW},${GENERAL}))`, 'FFEF4444', 1),
       bar(`AND($A${FIRST_ROW}="${MILESTONE}",${day}=$F${FIRST_ROW})`, 'FFF59E0B', 2),
       bar(`AND($A${FIRST_ROW}="${GROUP}",${on},${donePart})`, 'FF404040', 3),
       bar(`AND($A${FIRST_ROW}="${GROUP}",${on},${day}<=$F${FIRST_ROW})`, 'FFA6A6A6', 4),
       bar(`AND($A${FIRST_ROW}="${TASK}",${on},${donePart})`, 'FF2563EB', 5),
       bar(`AND($A${FIRST_ROW}="${TASK}",${on},${day}<=$F${FIRST_ROW})`, 'FFBFDBFE', 6),
       bar(`${day}=TODAY()`, 'FFFECACA', 7),
-      bar(`OR(WEEKDAY(${day},2)>5,COUNTIF(${HOL},${day})>0)`, 'FFF2F2F2', 8),
+      bar(`OR(WEEKDAY(${day},2)>5,COUNTIF(${GENERAL},${day})>0)`, 'FFF2F2F2', 8),
     ],
   })
   ws.addConditionalFormatting({

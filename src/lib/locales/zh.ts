@@ -270,4 +270,7 @@ export const zh: Record<string, string> = {
   "Atraso (dias)": "延误（天）",
   "Calculado sozinho enquanto a tarefa não está concluída.": "任务未完成时自动计算。",
   "ATRASO": "延误",
+  "A folga de uma pessoa só é pulada nas tarefas atribuídas a ela.": "个人的休息日只在分配给该人的任务中跳过。",
+  "Para quem": "适用于",
+  "Todos": "所有人",
 }

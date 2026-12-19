@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { duplicate, parseTaskLines, endDate, nextWorkingDay, schedule, withDelays, workingDaysBetween, wouldCycle, type Task } from './schedule'
+import { calendars, duplicate, parseTaskLines, endDate, nextWorkingDay, schedule, withDelays, workingDaysBetween, wouldCycle, type Task } from './schedule'
 
 const none = new Set<string>()
 const task = (id: string, start: string, duration: number, deps: string[] = [], parentId?: string): Task => ({
@@ -114,4 +114,24 @@ test('a task not done by its end is late: it stretches to today and pushes what 
   expect(withDelays(fresh.map((t) => (t.id === 'a' ? { ...t, duration: 5 } : t)), none, '2026-12-18')[0].delay).toBeUndefined()
   // on a weekend nothing gets later than it was on Friday
   expect(withDelays(tasks, none, '2026-12-20')[0].delay).toBe(3)
+})
+
+test("a person's day off is skipped only in that person's tasks", () => {
+  // Mon 2026-12-21 is Ana's day off; Fri 25 is a holiday for everyone
+  const { general, personal } = calendars([{ date: '2026-12-25', name: 'Natal' }, { date: '2026-12-21', name: 'Férias', person: 'Ana' }])
+  expect([...general]).toEqual(['2026-12-25'])
+  const tasks = [
+    { ...task('ana', '2026-12-21', 4), assignee: 'Ana' },
+    { ...task('bia', '2026-12-21', 4), assignee: 'Bia' },
+    task('nobody', '2026-12-21', 4),
+    task('after', '2026-12-01', 1, ['ana']),
+  ]
+  const s = schedule(tasks, general, undefined, personal)
+  // Ana: Tue 22, Wed 23, Thu 24, then over Christmas and the weekend to Mon 28
+  expect(s.get('ana')).toMatchObject({ start: '2026-12-22', end: '2026-12-28' })
+  expect(s.get('bia')).toMatchObject({ start: '2026-12-21', end: '2026-12-24' })
+  expect(s.get('nobody')).toMatchObject({ start: '2026-12-21', end: '2026-12-24' })
+  expect(s.get('after')).toMatchObject({ start: '2026-12-29' })
+  // her day off is not a day of delay either
+  expect(schedule([{ ...task('x', '2026-12-18', 1), assignee: 'Ana' }], general, '2026-12-22', personal).get('x')).toMatchObject({ delay: 1 })
 })

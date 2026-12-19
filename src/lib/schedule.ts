@@ -34,7 +34,24 @@ export const DEFAULT_COLOR = '#3b82f6'
 export interface Holiday {
   date: string
   name: string
+  /** A day off of this person only (the name used as a task's assignee); absent = nobody works. */
+  person?: string
 }
+
+/** For each person with days off of their own: those days plus the general holidays. */
+export type Personal = ReadonlyMap<string, ReadonlySet<string>>
+
+/** The holidays split into the days nobody works and each person's own calendar. */
+export function calendars(holidays: Holiday[]): { general: Set<string>; personal: Map<string, Set<string>> } {
+  const general = new Set(holidays.filter((h) => !h.person).map((h) => h.date))
+  const personal = new Map<string, Set<string>>()
+  for (const h of holidays) if (h.person) personal.set(h.person, (personal.get(h.person) ?? new Set(general)).add(h.date))
+  return { general, personal }
+}
+
+/** The non-working days that apply to a task: its assignee's when that person has days off, else the general ones. */
+export const calendarOf = (t: Task, general: ReadonlySet<string>, personal?: Personal): ReadonlySet<string> =>
+  (t.assignee && personal?.get(t.assignee)) || general
 
 export interface Scheduled {
   start: string
@@ -86,8 +103,9 @@ export function workingDaysBetween(start: string, end: string, holidays: Readonl
  * descendant; an empty group gets no entry.
  * A delay stretches the task past its planned end and pushes what comes after it. With `today`, the delay of
  * every task that is not done is worked out fresh: the working days since its planned end.
+ * With `personal`, a task assigned to someone also skips that person's own days off; groups count general days.
  */
-export function schedule(tasks: Task[], holidays: ReadonlySet<string>, today?: string): Map<string, Scheduled> {
+export function schedule(tasks: Task[], general: ReadonlySet<string>, today?: string, personal?: Personal): Map<string, Scheduled> {
   const byId = new Map(tasks.map((t) => [t.id, t]))
   const out = new Map<string, Scheduled>()
   // where each task would end if nothing had ever been late: what a group's delay is measured against
@@ -112,6 +130,7 @@ export function schedule(tasks: Task[], holidays: ReadonlySet<string>, today?: s
       if (planAfter > planStart) planStart = planAfter
     }
     visiting.delete(t.id)
+    const holidays = calendarOf(t, general, personal)
     start = nextWorkingDay(start, holidays)
     const due = endDate(start, t.duration, holidays)
     const delay = today && t.progress < 100 ? (due < today ? workingDaysBetween(addDays(due, 1), today, holidays) : 0) : (t.delay ?? 0)
@@ -139,7 +158,7 @@ export function schedule(tasks: Task[], holidays: ReadonlySet<string>, today?: s
   // a group is late by however far it now runs past the end it would have had with nothing late inside it
   for (const t of tasks) {
     const s = t.group && out.get(t.id)
-    if (s) s.delay = workingDaysBetween(addDays(s.due, 1), s.end, holidays)
+    if (s) s.delay = workingDaysBetween(addDays(s.due, 1), s.end, general)
   }
   return out
 }
@@ -148,8 +167,8 @@ export function schedule(tasks: Task[], holidays: ReadonlySet<string>, today?: s
  * The same tasks with `delay` brought up to `today` for the ones that are not done (finished tasks keep theirs).
  * Returns the array it was given when nothing changed.
  */
-export function withDelays(tasks: Task[], holidays: ReadonlySet<string>, today: string): Task[] {
-  const sched = schedule(tasks, holidays, today)
+export function withDelays(tasks: Task[], holidays: ReadonlySet<string>, today: string, personal?: Personal): Task[] {
+  const sched = schedule(tasks, holidays, today, personal)
   let changed = false
   const next = tasks.map((t) => {
     const delay = t.group ? 0 : (sched.get(t.id)?.delay ?? 0)

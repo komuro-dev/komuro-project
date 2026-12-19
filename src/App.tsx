@@ -23,7 +23,7 @@ import { summarize } from '@/lib/dashboard'
 import { getLanguage, setLanguage, tr, type Language } from '@/lib/i18n'
 import { parseTypedDate, visibleIds, type FilterField, type Filters, type NameScope } from '@/lib/filter'
 import { toMspdi } from '@/lib/mspdi'
-import { duplicate, parseTaskLines, addDays, DEFAULT_COLOR, nextWorkingDay, schedule, withDelays, workingDaysBetween, wouldCycle, type Scheduled, type Task } from '@/lib/schedule'
+import { duplicate, parseTaskLines, addDays, calendarOf, calendars, DEFAULT_COLOR, nextWorkingDay, schedule, withDelays, workingDaysBetween, wouldCycle, type Scheduled, type Task } from '@/lib/schedule'
 import {
   canWrite, emptyProject, loadAutosave, openFile, parseProject, saveAutosave, saveFile, serialize, writeHandle,
   type Project,
@@ -84,7 +84,8 @@ const dayMs = (iso: string) => Date.parse(`${iso}T00:00:00Z`)
 
 /** The project with every unfinished task's delay brought up to today; the same object when nothing is late. */
 const fresh = (p: Project): Project => {
-  const tasks = withDelays(p.tasks, new Set(p.holidays.map((h) => h.date)), toIso(new Date()))
+  const { general, personal } = calendars(p.holidays)
+  const tasks = withDelays(p.tasks, general, toIso(new Date()), personal)
   return tasks === p.tasks ? p : { ...p, tasks }
 }
 
@@ -397,8 +398,8 @@ export default function App() {
   }, [autosaveSeconds])
 
   const { tasks } = project
-  const holidays = useMemo(() => new Set(project.holidays.map((h) => h.date)), [project.holidays])
-  const sched = useMemo(() => schedule(tasks, holidays), [tasks, holidays])
+  const { general: holidays, personal } = useMemo(() => calendars(project.holidays), [project.holidays])
+  const sched = useMemo(() => schedule(tasks, holidays, undefined, personal), [tasks, holidays, personal])
   // a filter on a column that is not on screen would hide rows for no visible reason
   const shown = useMemo(
     () => visibleIds(tasks, sched, Object.fromEntries(Object.entries(filters).filter(([k]) => !appearance.hiddenColumns.includes(k))), nameScope),
@@ -532,7 +533,7 @@ export default function App() {
   )
 
   const offDays = useMemo(
-    () => ({ weekendDays: [0, 6], dates: project.holidays.map((h) => toLocalDate(h.date)) }),
+    () => ({ weekendDays: [0, 6], dates: project.holidays.filter((h) => !h.person).map((h) => toLocalDate(h.date)) }),
     [project.holidays],
   )
 
@@ -616,20 +617,21 @@ export default function App() {
     const task = tasks.find((t) => t.id === u.event.id)
     const s = sched.get(u.event.id)
     if (!task || !s) return false
+    const off = calendarOf(task, holidays, personal)
     let patch: Partial<Task>
     if (u.source === 'resize-end') {
       // the bar includes the late stretch, which is not part of the planned duration
-      patch = { duration: Math.max(1, workingDaysBetween(s.start, toIso(addDaysToDate(u.end, -1)), holidays) - s.delay) }
+      patch = { duration: Math.max(1, workingDaysBetween(s.start, toIso(addDaysToDate(u.end, -1)), off) - s.delay) }
     } else if (u.source === 'resize-start') {
-      const start = nextWorkingDay(toIso(u.start), holidays)
-      patch = { start, duration: Math.max(1, workingDaysBetween(start, s.due, holidays)) }
+      const start = nextWorkingDay(toIso(u.start), off)
+      patch = { start, duration: Math.max(1, workingDaysBetween(start, s.due, off)) }
     } else {
       // a milestone is drawn at the end of its day, so its day is the one before
-      patch = { start: nextWorkingDay(toIso(addDaysToDate(u.start, task.duration === 0 ? -1 : 0)), holidays) }
+      patch = { start: nextWorkingDay(toIso(addDaysToDate(u.start, task.duration === 0 ? -1 : 0)), off) }
     }
     const next = tasks.map((t) => (t.id === task.id ? { ...t, ...patch } : t))
     change((p) => ({ ...p, tasks: next }))
-    const placed = schedule(next, holidays).get(task.id)!
+    const placed = schedule(next, holidays, undefined, personal).get(task.id)!
     const end = toLocalDate(addDays(placed.end, 1))
     return { start: task.duration === 0 ? end : toLocalDate(placed.start), end }
   }
@@ -972,6 +974,7 @@ export default function App() {
             setAutosaveSeconds(s)
           }}
           holidays={project.holidays}
+          people={people}
           onHolidays={(h) => change((p) => ({ ...p, holidays: h }))}
           onClose={() => setSettingsOpen(false)}
         />

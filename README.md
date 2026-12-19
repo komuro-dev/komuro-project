@@ -21,6 +21,7 @@ E se mesmo assim você não se sentir seguro e quiser continuar no Excel, tudo b
 - Grupos que só reúnem tarefas; o início e o fim são calculados pelo que está dentro.
 - Marcos (tarefas de duração 0).
 - Sábados e domingos nunca contam; feriados são cadastrados por projeto.
+- **Folgas por pessoa:** um dia sem trabalho pode valer só para uma pessoa (férias, licença); ele é pulado apenas nas tarefas atribuídas a ela.
 - Arrastar e redimensionar barras, reordenar linhas e editar direto na lista (Atribuído para, Início, Dias e %).
 
 **Dashboard**
@@ -95,7 +96,7 @@ Campos de cada item de "tasks":
 
 Regras do calendário:
 - Sábados e domingos nunca contam como dias úteis.
-- "holidays" lista os feriados, que também não contam. Cada um tem "date" (AAAA-MM-DD) e "name".
+- "holidays" lista os feriados, que também não contam. Cada um tem "date" (AAAA-MM-DD) e "name", e pode ter "person" (o mesmo nome usado em "assignee"): aí é uma folga só dessa pessoa, pulada apenas nas tarefas dela.
 - O KP calcula sozinho as datas reais de início e de fim a partir de "start", "duration", "deps" e do calendário. Não inclua datas de fim.
 
 Como responder:

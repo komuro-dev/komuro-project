@@ -77,3 +77,20 @@ test('empty project still exports', () => {
   expect(empty).not.toContain('StartDate')
   expect(empty).not.toContain('Resources')
 })
+
+test("a person's days off become that resource's own calendar", () => {
+  const out = toMspdi({
+    name: 'x',
+    holidays: [{ date: '2026-12-25', name: 'Natal' }, { date: '2026-12-22', name: 'Folga', person: 'Ana' }],
+    tasks: [task({ id: 'a', start: '2026-12-21', duration: 4, assignee: 'Ana' }), task({ id: 'b', start: '2026-12-21', duration: 4, assignee: 'Bia' })],
+  })
+  const calendars = [...out.matchAll(/<Calendar>.*?<\/Calendar>/g)].map((m) => m[0])
+  expect(calendars).toHaveLength(2)
+  expect(calendars[0]).not.toContain('2026-12-22')
+  expect(calendars[1]).toContain('<UID>2</UID><Name>Ana</Name><IsBaseCalendar>0</IsBaseCalendar><BaseCalendarUID>1</BaseCalendarUID>')
+  expect(calendars[1]).toContain('<FromDate>2026-12-22T00:00:00</FromDate>')
+  expect(out).toContain('<Name>Ana</Name><Type>1</Type><CalendarUID>2</CalendarUID></Resource>')
+  expect(out).toContain('<Name>Bia</Name><Type>1</Type></Resource>')
+  // Ana ends Mon 28 (her day off, Christmas and the weekend skipped); Bia on Thu 24
+  expect([...out.matchAll(/<Finish>(.*?)T/g)].map((m) => m[1])).toEqual(['2026-12-28', '2026-12-24'])
+})
