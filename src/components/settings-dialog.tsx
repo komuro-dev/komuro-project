@@ -23,6 +23,8 @@ interface Props {
   columns: { id: string; title: string }[]
   autosaveSeconds: number
   onAutosaveSeconds: (seconds: number) => void
+  /** A report file: only what changes how it looks. */
+  readOnly?: boolean
   holidays: Holiday[]
   /** Everyone a task is assigned to: who a day off can be for. */
   people: string[]
@@ -67,7 +69,7 @@ const Section = ({ title, children }: { title: string; children: ReactNode }) =>
 )
 
 export function SettingsDialog({
-  language, onLanguage, theme, onTheme, appearance, onAppearance, columns, autosaveSeconds, onAutosaveSeconds, holidays, people, onHolidays, onReset, onClose,
+  language, onLanguage, theme, onTheme, appearance, onAppearance, columns, autosaveSeconds, onAutosaveSeconds, readOnly, holidays, people, onHolidays, onReset, onClose,
 }: Props) {
   const [date, setDate] = useState('')
   const [name, setName] = useState('')
@@ -90,7 +92,7 @@ export function SettingsDialog({
         <DialogHeader>
           <DialogTitle>{tr('Configurações')}</DialogTitle>
           <DialogDescription>
-            {tr('A aparência e o salvamento automático ficam guardados neste navegador. Os feriados ficam no arquivo do projeto.')}
+            {!readOnly && tr('A aparência e o salvamento automático ficam guardados neste navegador. Os feriados ficam no arquivo do projeto.')}
           </DialogDescription>
         </DialogHeader>
 
@@ -124,6 +126,8 @@ export function SettingsDialog({
           </fieldset>
         </Section>
 
+        {!readOnly && (
+        <>
         <Section title={tr('Salvamento automático')}>
           <Choice
             id="autosave"
@@ -189,6 +193,8 @@ export function SettingsDialog({
             </ul>
           )}
         </Section>
+        </>
+        )}
 
         <div className="border-t pt-4">
           <Button variant="outline" onClick={onReset}>

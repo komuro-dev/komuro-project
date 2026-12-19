@@ -140,7 +140,6 @@ export const ja: Record<string, string> = {
   "Lendo…": "読み込み中…",
   "Escolher arquivo .xlsx": ".xlsx ファイルを選択",
   "Arquivo Excel": "Excel ファイル",
-  "Relatório gerado em {date} pelo Komuro Project": "{date} に Komuro Project で作成したレポート",
   "10 segundos": "10 秒",
   "30 segundos": "30 秒",
   "1 minuto": "1 分",
@@ -273,4 +272,7 @@ export const ja: Record<string, string> = {
   "A folga de uma pessoa só é pulada nas tarefas atribuídas a ela.": "個人の休みは、その人に割り当てられたタスクでのみスキップされます。",
   "Para quem": "対象",
   "Todos": "全員",
+  "Relatório somente leitura, gerado em {date}.": "読み取り専用レポート（{date} 作成）。",
+  "O relatório só pode ser gerado na versão publicada do site.": "レポートは公開版のサイトでのみ作成できます。",
+  "Não foi possível montar o relatório. Verifique a conexão e tente de novo.": "レポートを作成できませんでした。接続を確認して、もう一度お試しください。",
 }

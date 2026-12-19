@@ -140,7 +140,6 @@ export const zh: Record<string, string> = {
   "Lendo…": "读取中…",
   "Escolher arquivo .xlsx": "选择 .xlsx 文件",
   "Arquivo Excel": "Excel 文件",
-  "Relatório gerado em {date} pelo Komuro Project": "由 Komuro Project 于 {date} 生成的报告",
   "10 segundos": "10 秒",
   "30 segundos": "30 秒",
   "1 minuto": "1 分钟",
@@ -273,4 +272,7 @@ export const zh: Record<string, string> = {
   "A folga de uma pessoa só é pulada nas tarefas atribuídas a ela.": "个人的休息日只在分配给该人的任务中跳过。",
   "Para quem": "适用于",
   "Todos": "所有人",
+  "Relatório somente leitura, gerado em {date}.": "只读报告，生成于 {date}。",
+  "O relatório só pode ser gerado na versão publicada do site.": "报告只能在已发布的网站上生成。",
+  "Não foi possível montar o relatório. Verifique a conexão e tente de novo.": "无法生成报告。请检查网络连接后重试。",
 }

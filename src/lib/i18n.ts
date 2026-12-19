@@ -17,6 +17,9 @@ function initial(): Language {
   if (typeof localStorage === 'undefined') return 'pt-BR' // tests
   const stored = localStorage.getItem(KEY)
   if (isLanguage(stored)) return stored
+  // a report file opens in the language it was exported in
+  const report = document.getElementById('kp-report')?.dataset.lang
+  if (isLanguage(report)) return report
   const code = navigator.language.slice(0, 2)
   return code === 'pt' ? 'pt-BR' : isLanguage(code) ? code : 'en'
 }
@@ -39,6 +42,7 @@ export function tr(text: string, values?: Record<string, string | number>): stri
 
 function applyToPage() {
   document.documentElement.lang = current
-  document.title = tr('Komuro Project — Gantt gratuito no navegador')
+  // a report file keeps its own title, the project's name
+  if (!document.getElementById('kp-report')) document.title = tr('Komuro Project — Gantt gratuito no navegador')
 }
 if (typeof document !== 'undefined') applyToPage()

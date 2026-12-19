@@ -23,6 +23,7 @@ import { summarize } from '@/lib/dashboard'
 import { getLanguage, setLanguage, tr, type Language } from '@/lib/i18n'
 import { parseTypedDate, visibleIds, type FilterField, type Filters, type NameScope } from '@/lib/filter'
 import { toMspdi } from '@/lib/mspdi'
+import { embedded, reportHtml } from '@/lib/report'
 import { duplicate, parseTaskLines, addDays, calendarOf, calendars, DEFAULT_COLOR, nextWorkingDay, schedule, withDelays, workingDaysBetween, wouldCycle, type Scheduled, type Task } from '@/lib/schedule'
 import {
   canWrite, emptyProject, loadAutosave, openFile, parseProject, saveAutosave, saveFile, serialize, writeHandle,
@@ -80,6 +81,8 @@ const LIST_COLUMNS = [
   { id: 'progress', title: '%' },
 ]
 const MIN_COLUMN_WIDTH = 40
+/** Set when this page is a report file: the project it carries is shown and nothing can be changed. */
+const REPORT = embedded()
 const dayMs = (iso: string) => Date.parse(`${iso}T00:00:00Z`)
 
 /** The project with every unfinished task's delay brought up to today; the same object when nothing is late. */
@@ -307,8 +310,8 @@ function ColumnResizer({ label, side, width, onWidth, onReset }: {
 }
 
 export default function App() {
-  const [restored] = useState(loadAutosave)
-  const [project, setProject] = useState<Project>(() => fresh(restored ?? emptyProject()))
+  const [restored] = useState(() => (REPORT ? undefined : loadAutosave()))
+  const [project, setProject] = useState<Project>(() => fresh(REPORT?.project ?? restored ?? emptyProject()))
   const [autosaveSeconds, setAutosaveSeconds] = useState(() => Number(localStorage.getItem('kp:autosaveSeconds')) || DEFAULT_AUTOSAVE_SECONDS)
   // 'kp:theme' is also read by index.html before the first paint; no entry means "same as the system"
   const [theme, setTheme] = useState<Theme>(() => {
@@ -336,7 +339,7 @@ export default function App() {
   const [filters, setFilters] = useState<Filters>({})
   const [nameScope, setNameScope] = useState<NameScope>('all')
   const [aiOpen, setAiOpen] = useState(false)
-  const [view, setView] = useState<'gantt' | 'dashboard'>('gantt')
+  const [view, setView] = useState<'gantt' | 'dashboard'>(REPORT ? 'dashboard' : 'gantt')
   const [selectedLink, setSelectedLink] = useState<{ fromId: string; toId: string } | null>(null)
   const [collapsed, setCollapsed] = useState<string[]>([])
   const [widths, setWidths] = useState<typeof COLUMN_WIDTHS>(() => {
@@ -358,6 +361,8 @@ export default function App() {
   }, [project])
 
   const change = (fn: (p: Project) => Project) => {
+    // the one door every edit goes through
+    if (REPORT) return
     dirty.current = true
     // every change re-reads who is late, so the delay on screen and in the file is never stale
     setProject((p) => fresh(fn(p)))
@@ -366,6 +371,7 @@ export default function App() {
   // Autosave: always to the browser's storage (survives a crash, a closed tab or
   // no internet), and also to the project file when the browser lets us.
   useEffect(() => {
+    if (REPORT) return
     const save = async () => {
       if (!dirty.current) return
       dirty.current = false
@@ -431,6 +437,7 @@ export default function App() {
           start: toLocalDate(t.duration === 0 ? addDays(s.end, 1) : s.start),
           end: toLocalDate(addDays(s.end, 1)),
           allDay: true,
+          readOnly: !!REPORT,
           progress: t.progress,
           // share of the bar that is delay (the chart paints it red)
           data: { late: t.duration && s.delay ? (dayMs(s.end) - dayMs(s.due)) / (dayMs(s.end) - dayMs(s.start) + 864e5) : 0 },
@@ -466,7 +473,7 @@ export default function App() {
         const t = taskById.get(resource.id)
         const s = sched.get(resource.id)
         if (!t || !s) return null
-        const e = !t.group && edit?.(t, s)
+        const e = !REPORT && !t.group && edit?.(t, s)
         if (!e) return <span className="px-1 tabular-nums">{text(t, s)}</span>
         return <InlineCell label={tr('{field} de {task}', { field: title, task: t.name })} text={text(t, s)} value={e.value} type={e.type} max={e.max} onCommit={(v) => patch(t.id, e.commit(v))} />
       },
@@ -477,6 +484,7 @@ export default function App() {
         render: ({ resource }) => {
           const t = taskById.get(resource.id)
           if (!t || t.group) return null
+          if (REPORT) return <span className="truncate px-1">{t.assignee}</span>
           return (
             <InlineCell
               label={tr('{field} de {task}', { field: tr('Atribuído para'), task: t.name })} align="start" options={people}
@@ -749,11 +757,9 @@ export default function App() {
       if (result !== null) setStatus(tr('Exportado para MS Project às {time}.', { time: clock() }))
     })
 
-  // The report code is only needed on export, so it stays out of the first load.
   const exportHtml = () =>
     run(async () => {
-      const { reportHtml } = await import('@/components/report')
-      const result = await saveFile(reportHtml(project, toIso(new Date()), dark), project.name, undefined, 'html')
+      const result = await saveFile(await reportHtml(project, toIso(new Date())), project.name, undefined, 'html')
       if (result !== null) setStatus(tr('Relatório HTML exportado às {time}.', { time: clock() }))
     })
 
@@ -791,14 +797,19 @@ export default function App() {
             aria-label={tr('Nome do projeto')}
             className="w-56 font-medium"
             value={project.name}
+            readOnly={!!REPORT}
             onChange={(e) => change((p) => ({ ...p, name: e.target.value }))}
           />
-          <Button size="sm" onClick={newTask}>
-            <PlusIcon /> {tr('Nova tarefa')}
-          </Button>
-          <Button size="sm" variant="outline" onClick={newGroup}>
-            <FolderPlusIcon /> {tr('Novo grupo')}
-          </Button>
+          {!REPORT && (
+            <>
+              <Button size="sm" onClick={newTask}>
+                <PlusIcon /> {tr('Nova tarefa')}
+              </Button>
+              <Button size="sm" variant="outline" onClick={newGroup}>
+                <FolderPlusIcon /> {tr('Novo grupo')}
+              </Button>
+            </>
+          )}
           <div className="flex rounded-md border p-0.5" role="group" aria-label={tr('Visão')}>
             <Button size="xs" variant={view === 'gantt' ? 'secondary' : 'ghost'} aria-pressed={view === 'gantt'} onClick={() => setView('gantt')}>
               <ChartNoAxesGanttIcon /> {tr('Gantt')}
@@ -808,6 +819,8 @@ export default function App() {
             </Button>
           </div>
           <div className="ms-auto flex flex-wrap items-center gap-1">
+            {!REPORT && (
+            <>
             <Button size="sm" variant="ghost" onClick={reset}>
               <FilePlusIcon /> {tr('Novo projeto')}
             </Button>
@@ -835,6 +848,8 @@ export default function App() {
                 <DropdownMenuItem onSelect={exportXlsx}>Excel</DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
+            </>
+            )}
             <Button size="icon-sm" variant="ghost" onClick={() => setSettingsOpen(true)} aria-label={tr('Configurações')} title={tr('Configurações')}>
               <SettingsIcon />
             </Button>
@@ -868,9 +883,9 @@ export default function App() {
           metrics={metrics}
           collapsedGroups={collapsed}
           onCollapsedGroupsChange={setCollapsed}
-          renderBarExtra={({ occurrence }) => <LinkHandle milestone={taskById.get(occurrence.event.id)?.duration === 0} onLink={(toId) => linkTasks(occurrence.event.id, toId)} />}
+          renderBarExtra={REPORT ? undefined : ({ occurrence }) => <LinkHandle milestone={taskById.get(occurrence.event.id)?.duration === 0} onLink={(toId) => linkTasks(occurrence.event.id, toId)} />}
           selectedDependency={selectedLink ? `${selectedLink.fromId}>${selectedLink.toId}` : undefined}
-          onDependencySelect={selectLink}
+          onDependencySelect={REPORT ? undefined : selectLink}
           // above the row backgrounds, which otherwise swallow the click on an arrow
           classNames={{ dependencies: 'z-[5]' }}
           treeHeaderExtra={
@@ -926,14 +941,17 @@ export default function App() {
               </>
             )
           }}
-          displayCreateTaskHint
+          displayCreateTaskHint={!REPORT}
           treePanel={{ width: 744, nameColumnWidth: widths.name, maxWidth: 1600 }}
-          onCreateTask={newTask}
-          onEventUpdate={onEventUpdate}
-          onEventDoubleClick={(o) => openTask(o.eventId)}
-          onResourceDoubleClick={({ resource }) => openTask(resource.id)}
-          onResourceReorder={onResourceReorder}
-          canReorderResource={canReorderResource}
+          // a report only shows: no creating, moving, opening or reordering
+          {...(!REPORT && {
+            onCreateTask: newTask,
+            onEventUpdate,
+            onEventDoubleClick: (o: { eventId: string }) => openTask(o.eventId),
+            onResourceDoubleClick: ({ resource }: { resource: GanttResource }) => openTask(resource.id),
+            onResourceReorder,
+          })}
+          canReorderResource={REPORT ? () => false : canReorderResource}
         >
           <GanttNav />
           <GanttView />
@@ -942,7 +960,9 @@ export default function App() {
 
         <footer className="text-muted-foreground flex flex-wrap items-center gap-x-4 gap-y-1 border-t px-3 py-1.5 text-xs">
           <span role="status" className={error ? 'text-destructive' : undefined}>
-            {error || status || tr('Dê dois cliques em uma tarefa para editar. Arraste as barras para mudar as datas.')}
+            {error || status || (REPORT
+              ? tr('Relatório somente leitura, gerado em {date}.', { date: REPORT.date.split('-').reverse().join('/') })
+              : tr('Dê dois cliques em uma tarefa para editar. Arraste as barras para mudar as datas.'))}
           </span>
           <span className="ms-auto">
             {tr('Nada é enviado para servidores: seu projeto fica só no seu computador.')}{' '}
@@ -973,6 +993,7 @@ export default function App() {
             localStorage.setItem('kp:autosaveSeconds', String(s))
             setAutosaveSeconds(s)
           }}
+          readOnly={!!REPORT}
           holidays={project.holidays}
           people={people}
           onHolidays={(h) => change((p) => ({ ...p, holidays: h }))}

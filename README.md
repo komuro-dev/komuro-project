@@ -43,7 +43,7 @@ E se mesmo assim você não se sentir seguro e quiser continuar no Excel, tudo b
 - **Exportar para Excel:** um `.xlsx` no formato do Gantt em planilha, com as barras desenhadas por formatação condicional e as datas como fórmulas (`WORKDAY` sobre a aba de feriados, seguindo as predecessoras). Mudar um início, uma duração ou um feriado no Excel recalcula o resto.
 - **Importar Excel:** um `.xlsx` com uma tarefa por linha (colunas `id`, `Grupo`, `Tarefa`, `Atribuído para`, `Progresso`, `Início`, `Dias`, `idLink`; só `Tarefa` é obrigatória). Os títulos valem em qualquer um dos cinco idiomas, por exemplo `Task`, `Tarea`, `タスク` ou `任务`.
 - **Usar com IA:** um prompt pronto para colar no ChatGPT, Claude ou Gemini junto com o seu `.json`; o arquivo que a IA devolve é importado de volta ([detalhes](#usar-com-ia)).
-- **Exportar → HTML - Report:** um único arquivo com o dashboard e o Gantt, que abre em qualquer navegador, sem internet. Bom para mandar a quem não usa o KP.
+- **Exportar → HTML - Report:** um único arquivo que abre em qualquer navegador, sem internet e sem o site: é o próprio KP em modo somente leitura, com o dashboard, o Gantt, os filtros, o zoom e os grupos, mas sem nada que altere o projeto. Bom para mandar a quem não usa o KP.
 - **Exportar → MS Project:** XML no formato MSPDI, com tarefas, datas, predecessoras, grupos, marcos, responsáveis e calendário.
 
 **Conforto**
@@ -156,7 +156,7 @@ React, TypeScript, Vite, Tailwind, componentes [shadcn/ui](https://ui.shadcn.com
 | `src/lib/mspdi.ts` | Exportação para MS Project |
 | `src/lib/dashboard.ts` | Números do dashboard |
 | `src/lib/i18n.ts` e `src/lib/locales/` | Idiomas: o texto em português é a chave; cada arquivo traduz para um idioma |
-| `src/components/report.tsx` | Relatório HTML |
+| `src/lib/report.ts` | Relatório HTML (o app em um arquivo só, somente leitura) |
 | `src/components/reui/gantt/` | Gantt do ReUI, com pequenos ajustes marcados com `KP:` |
 | `src/App.tsx` | A tela principal |
 

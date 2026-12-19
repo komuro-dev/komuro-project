@@ -140,7 +140,6 @@ export const es: Record<string, string> = {
   "Lendo…": "Leyendo…",
   "Escolher arquivo .xlsx": "Elegir archivo .xlsx",
   "Arquivo Excel": "Archivo de Excel",
-  "Relatório gerado em {date} pelo Komuro Project": "Informe generado el {date} con Komuro Project",
   "10 segundos": "10 segundos",
   "30 segundos": "30 segundos",
   "1 minuto": "1 minuto",
@@ -273,4 +272,7 @@ export const es: Record<string, string> = {
   "A folga de uma pessoa só é pulada nas tarefas atribuídas a ela.": "El día libre de una persona solo se salta en las tareas asignadas a ella.",
   "Para quem": "Para quién",
   "Todos": "Todos",
+  "Relatório somente leitura, gerado em {date}.": "Informe de solo lectura, generado el {date}.",
+  "O relatório só pode ser gerado na versão publicada do site.": "El informe solo se puede generar en la versión publicada del sitio.",
+  "Não foi possível montar o relatório. Verifique a conexão e tente de novo.": "No se pudo crear el informe. Revisa la conexión e inténtalo de nuevo.",
 }
