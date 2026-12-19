@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { calendars, duplicate, parseTaskLines, endDate, nextWorkingDay, schedule, withDelays, workingDaysBetween, wouldCycle, type Task } from './schedule'
+import { calendars, daysOf, variance, duplicate, parseTaskLines, endDate, nextWorkingDay, schedule, withDelays, workingDaysBetween, wouldCycle, type Task } from './schedule'
 
 const none = new Set<string>()
 const task = (id: string, start: string, duration: number, deps: string[] = [], parentId?: string): Task => ({
@@ -143,4 +143,35 @@ test("a person's day off is skipped only in that person's tasks", () => {
   expect(s.get('after')).toMatchObject({ start: '2026-12-29' })
   // her day off is not a day of delay either
   expect(schedule([{ ...task('x', '2026-12-18', 1), assignee: 'Ana' }], general, '2026-12-22', personal).get('x')).toMatchObject({ delay: 1 })
+})
+
+test('a stretch of days off covers every day up to "until", for everyone or for one person', () => {
+  expect(daysOf({ date: '2026-12-30', name: '' })).toEqual(['2026-12-30'])
+  expect(daysOf({ date: '2026-12-30', name: '', until: '2027-01-02' })).toEqual(['2026-12-30', '2026-12-31', '2027-01-01', '2027-01-02'])
+  // a wrong year must not hang the page
+  expect(daysOf({ date: '2026-01-01', name: '', until: '9999-01-01' }).length).toBe(400)
+  const { general, personal } = calendars([{ date: '2026-12-24', name: 'Recesso', until: '2026-12-25' }, { date: '2026-12-21', name: 'Férias', person: 'Ana', until: '2026-12-23' }])
+  expect([...general]).toEqual(['2026-12-24', '2026-12-25'])
+  // Ana is away Mon 21 to Wed 23, then the break and the weekend: her 2 days run Mon 28 and Tue 29
+  const s = schedule([{ ...task('a', '2026-12-21', 2), assignee: 'Ana' }, task('b', '2026-12-21', 2)], general, undefined, personal)
+  expect(s.get('a')).toMatchObject({ start: '2026-12-28', end: '2026-12-29' })
+  expect(s.get('b')).toMatchObject({ start: '2026-12-21', end: '2026-12-22' })
+})
+
+test('variance counts working days, later or earlier', () => {
+  // Fri 18 to Tue 22 is two working days later; the other way round, two earlier
+  expect(variance('2026-12-18', '2026-12-22', none)).toBe(2)
+  expect(variance('2026-12-22', '2026-12-18', none)).toBe(-2)
+  expect(variance('2026-12-18', '2026-12-18', none)).toBe(0)
+})
+
+test('baseline and day-off stretches survive the file, and what is malformed in them is dropped', () => {
+  const file = (extra: object, holiday: object) => JSON.stringify({ app: 'komuro-project', version: 2, holidays: [{ date: '2026-12-24', name: 'x', ...holiday }], projects: [{ name: 'P', tasks: [task('a', '2026-12-17', 2)], ...extra }] })
+  const ok = parseBook(file({ baseline: { date: '2026-12-01', tasks: { a: ['2026-12-17', '2026-12-18'], bad: ['x', 'y'], worse: 5 } } }, { until: '2026-12-26' }))
+  expect(ok.projects[0].baseline).toEqual({ date: '2026-12-01', tasks: { a: ['2026-12-17', '2026-12-18'] } })
+  expect(ok.holidays[0].until).toBe('2026-12-26')
+  expect(parseBook(serialize(ok))).toEqual(ok)
+  const bad = parseBook(file({ baseline: { date: 'yesterday', tasks: {} } }, { until: '2026-12-01' }))
+  expect(bad.projects[0].baseline).toBeUndefined()
+  expect(bad.holidays[0].until).toBeUndefined()
 })

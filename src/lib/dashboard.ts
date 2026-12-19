@@ -1,4 +1,4 @@
-import { addDays, calendarOf, calendars, schedule, workingDaysBetween, type Task } from './schedule'
+import { addDays, calendarOf, calendars, schedule, variance, workingDaysBetween, type Task } from './schedule'
 import type { Book, Project } from './storage'
 
 export type Status = 'done' | 'late' | 'running' | 'todo'
@@ -79,8 +79,13 @@ export function summarize(project: Project, today: string) {
     return [...map]
   }
 
+  // where the plan kept as the baseline ended, against where it ends now
+  const kept = leaves.flatMap((l) => (project.baseline && Object.hasOwn(project.baseline.tasks, l.task.id) ? project.baseline.tasks[l.task.id][1] : []))
+  const baselineEnd = kept.reduce((d, e) => (e > d ? e : d), '')
+
   return {
     name: project.name,
+    baseline: project.baseline && baselineEnd ? { date: project.baseline.date, end: baselineEnd, variance: variance(baselineEnd, end, holidays) } : undefined,
     today,
     start,
     end,

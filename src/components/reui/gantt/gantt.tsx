@@ -26,6 +26,7 @@ import {
   toZoned,
   type GanttIndex,
   type WeekStartsOn,
+  ganttNow,
 } from "@/components/reui/gantt/gantt-lib"
 import type {
   GanttBarId,
@@ -358,7 +359,7 @@ function createGanttStore<TData>(
 
   const internal = {
     scale: initial.defaultScale ?? "day",
-    date: initial.defaultDate ?? new Date(),
+    date: initial.defaultDate ?? ganttNow(),
     events: initial.defaultEvents ?? [],
     selection: initial.defaultSelection ?? EMPTY_SELECTION,
     interactions: { ...DEFAULT_INTERACTIONS, ...initial.defaultInteractions },
@@ -584,7 +585,7 @@ function createGanttStore<TData>(
       )
     },
     today() {
-      setField("date", clampToBounds(new Date()))
+      setField("date", clampToBounds(ganttNow()))
     },
     goTo(date) {
       setField("date", clampToBounds(date))
@@ -971,7 +972,7 @@ function useGanttNavigation(): {
   // Read in a selector, which runs on every render: compiled, a render-body
   // clock read is cached and Today keeps its mount-time answer.
   const isToday = useGanttSelector((state) => {
-    const now = new Date()
+    const now = ganttNow()
     return now >= state.activeRange.start && now < state.activeRange.end
   })
   // The title names what you are LOOKING at: the visible-center period when

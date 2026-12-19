@@ -7,7 +7,7 @@ import { parseBook } from './storage'
 
 test('every language has a prompt that names every field of the file', () => {
   for (const lang of Object.keys(LANGUAGES) as (keyof typeof LANGUAGES)[])
-    for (const field of ['app', 'version', 'projects', 'name', 'tasks', 'holidays', 'id', 'start', 'duration', 'progress', 'delay', 'deps', 'parentId', 'assignee', 'color', 'group', 'date', 'person'])
+    for (const field of ['app', 'version', 'projects', 'name', 'tasks', 'holidays', 'id', 'start', 'duration', 'progress', 'delay', 'deps', 'parentId', 'assignee', 'color', 'group', 'date', 'person', 'until', 'baseline'])
       expect(AI_PROMPTS[lang], `${lang}: ${field}`).toContain(`"${field}"`)
 })
 

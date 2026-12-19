@@ -2,10 +2,11 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { addDays as addDaysToDate, format } from 'date-fns'
 import { enUS, es, ja, ptBR, zhCN } from 'date-fns/locale'
-import { ChartNoAxesGanttIcon, ChevronDownIcon, LayoutDashboardIcon, ChevronsDownUpIcon, ChevronsUpDownIcon, FileDownIcon, FilterXIcon, FileSpreadsheetIcon, FolderOpenIcon, FolderPlusIcon, MoonIcon, PlusIcon, SaveIcon, SettingsIcon, SparklesIcon, SunIcon, FilePlusIcon, XIcon } from 'lucide-react'
+import { ChartNoAxesGanttIcon, ChevronDownIcon, LayoutDashboardIcon, ChevronsDownUpIcon, ChevronsUpDownIcon, FileDownIcon, FilterXIcon, FileSpreadsheetIcon, FolderOpenIcon, FolderPlusIcon, MoonIcon, PlusIcon, SaveIcon, SettingsIcon, SparklesIcon, SunIcon, FilePlusIcon, XIcon, HistoryIcon, SnowflakeIcon } from 'lucide-react'
 
 import { Gantt, type GanttColumn } from '@/components/reui/gantt/gantt'
 import { GanttNav } from '@/components/reui/gantt/gantt-nav'
+import { ganttClock } from '@/components/reui/gantt/gantt-lib'
 import type { GanttEvent, GanttProposedUpdate, GanttResource } from '@/components/reui/gantt/gantt-types'
 import { GanttView } from '@/components/reui/gantt/gantt-view'
 import { Dashboard } from '@/components/dashboard'
@@ -24,7 +25,7 @@ import { getLanguage, setLanguage, tr, type Language } from '@/lib/i18n'
 import { parseTypedDate, visibleIds, type FilterField, type Filters, type NameScope } from '@/lib/filter'
 import { toMspdi } from '@/lib/mspdi'
 import { embedded, reportHtml } from '@/lib/report'
-import { duplicate, parseTaskLines, addDays, calendarOf, calendars, DEFAULT_COLOR, nextWorkingDay, schedule, withDelays, workingDaysBetween, wouldCycle, type Scheduled, type Task } from '@/lib/schedule'
+import { duplicate, parseTaskLines, addDays, calendarOf, calendars, daysOf, variance, DEFAULT_COLOR, nextWorkingDay, schedule, withDelays, workingDaysBetween, wouldCycle, type Scheduled, type Task } from '@/lib/schedule'
 import {
   canWrite, emptyBook, loadAutosave, openFile, parseBook, projectOf, saveAutosave, saveFile, serialize, writeHandle,
   type Book, type Project,
@@ -48,6 +49,7 @@ const ganttI18n = () => ({
     goToDate: tr('Ir para a data'), reorder: tr('Reordenar'), selectView: tr('Escala'), zoomIn: tr('Aproximar'), zoomOut: tr('Afastar'),
     resizePanel: tr('Redimensionar painel'), milestone: tr('Marco'), loading: tr('Carregando'),
     progress: (p: number) => tr('{n}% concluído', { n: p }),
+    planned: (range: string) => tr('Linha de base: {range}', { range }),
     durationDays: (d: number) => (d === 1 ? tr('1 dia') : tr('{n} dias', { n: d })),
     jumpToBar: (title: string) => tr('Ir para {name}', { name: title }),
     scales: { day: tr('Dia'), week: tr('Semana'), month: tr('Mês'), quarter: tr('Trimestre'), year: tr('Ano') },
@@ -60,7 +62,7 @@ const DEFAULT_AUTOSAVE_SECONDS = 30
 const systemIsDark = () => matchMedia('(prefers-color-scheme: dark)').matches
 
 // Widths of the list columns; "name" is the built-in task name column.
-const COLUMN_WIDTHS = { name: 230, assignee: 150, start: 84, end: 84, days: 56, delay: 62, progress: 62 }
+const COLUMN_WIDTHS = { name: 230, assignee: 150, start: 84, end: 84, days: 56, delay: 62, progress: 62, variance: 66 }
 type ColumnId = keyof typeof COLUMN_WIDTHS
 // titles are translated where they are drawn
 const FILTER_COLUMNS: { id: Exclude<FilterField, 'name'>; title: string; end?: boolean }[] = [
@@ -79,17 +81,21 @@ const LIST_COLUMNS = [
   { id: 'days', title: 'Dias' },
   { id: 'delay', title: 'Atraso' },
   { id: 'progress', title: '%' },
+  { id: 'variance', title: 'Desvio' },
 ]
 const MIN_COLUMN_WIDTH = 40
 /** Set when this page is a report file: the project it carries is shown and nothing can be changed. */
 const REPORT = embedded()
+/** A report is frozen on the day it was exported: delays, the dashboard and the chart's "today" are that day's. */
+const today = () => REPORT?.date || toIso(new Date())
+if (REPORT?.date) ganttClock.now = new Date(`${REPORT.date}T12:00:00`)
 const dayMs = (iso: string) => Date.parse(`${iso}T00:00:00Z`)
 
 /** The file with every unfinished task's delay brought up to today; the same object when nothing is late. */
 const fresh = (b: Book): Book => {
   const { general, personal } = calendars(b.holidays)
   const projects = b.projects.map((p) => {
-    const tasks = withDelays(p.tasks, general, toIso(new Date()), personal)
+    const tasks = withDelays(p.tasks, general, today(), personal)
     return tasks === p.tasks ? p : { ...p, tasks }
   })
   return projects.every((p, i) => p === b.projects[i]) ? b : { ...b, projects }
@@ -427,16 +433,22 @@ export default function App() {
     [tasks, sched, filters, appearance.hiddenColumns, nameScope],
   )
 
+  const baseline = useMemo(() => new Map(Object.entries(project.baseline?.tasks ?? {})), [project.baseline])
   const resources = useMemo(() => {
     const level = (parentId?: string): GanttResource[] =>
       tasks
         .filter((t) => t.parentId === parentId && (!shown || shown.has(t.id)))
         .map((t) => {
           const children = level(t.id)
-          return { id: t.id, title: t.name || tr('(sem nome)'), children: children.length ? children : undefined }
+          // a group's own line of the baseline; the tasks carry theirs on their bars
+          const was = t.group ? baseline.get(t.id) : undefined
+          return {
+            id: t.id, title: t.name || tr('(sem nome)'), children: children.length ? children : undefined,
+            ...(was && { baselineStart: toLocalDate(was[0]), baselineEnd: toLocalDate(addDays(was[1], 1)) }),
+          }
         })
     return level()
-  }, [tasks, shown])
+  }, [tasks, shown, baseline])
 
   const events = useMemo(
     () =>
@@ -444,7 +456,11 @@ export default function App() {
         const s = sched.get(t.id)
         // groups own no bar: the chart draws their summary from what is inside
         if (!s || t.group || (shown && !shown.has(t.id))) return []
+        const was = baseline.get(t.id)
+        const wasEnd = was && toLocalDate(addDays(was[1], 1))
         return [{
+          // drawn behind the bar; a milestone's is a point, like the milestone itself
+          ...(was && { baselineStart: t.duration === 0 ? wasEnd : toLocalDate(was[0]), baselineEnd: wasEnd }),
           id: t.id,
           resourceId: t.id,
           title: t.name,
@@ -460,7 +476,7 @@ export default function App() {
           dependencies: shown ? t.deps.filter((d) => shown.has(d)) : t.deps,
         }]
       }),
-    [tasks, sched, shown],
+    [tasks, sched, shown, baseline],
   )
 
   const taskById = useMemo(() => new Map(tasks.map((t) => [t.id, t])), [tasks])
@@ -521,6 +537,18 @@ export default function App() {
       cell('progress', '%', (t) => (t.group ? '' : `${t.progress}%`),
         (t) => ({ value: String(t.progress), type: 'number', max: 100, commit: (v) => ({ progress: Number(v) }) })),
     ]
+    // working days the end moved since the baseline: later in red, earlier in green
+    if (baseline.size)
+      all.push({
+        id: 'variance', title: tr('Desvio'), width: widths.variance, align: 'end', className: 'relative',
+        render: ({ resource }) => {
+          const was = baseline.get(resource.id)
+          const s = sched.get(resource.id)
+          if (!was || !s) return null
+          const n = variance(was[1], s.end, holidays)
+          return <span title={tr('Fim na linha de base: {date}', { date: shortDate(was[1]) })} className={cn('px-1 tabular-nums', n > 0 ? 'text-red-600 dark:text-red-400' : n < 0 && 'text-green-600 dark:text-green-400')}>{n > 0 ? `+${n}` : n}</span>
+        },
+      })
     return all
       .filter((c) => !appearance.hiddenColumns.includes(c.id))
       .map((c, i) => {
@@ -528,7 +556,7 @@ export default function App() {
         // the name column's header is not ours to draw on, so its handle sits on the first column's left edge
         return { ...c, title: <>{i === 0 && resizer('name', tr('Tarefas'), 'start')}{title}{resizer(c.id as ColumnId, title)}</> }
       })
-  }, [taskById, people, sched, holidays, widths, appearance.hiddenColumns, lang])
+  }, [taskById, people, sched, holidays, widths, appearance.hiddenColumns, lang, baseline])
 
   const filterField = (id: FilterField, title: string, end = false) => (
     <input
@@ -557,7 +585,7 @@ export default function App() {
   )
 
   const offDays = useMemo(
-    () => ({ weekendDays: [0, 6], dates: project.holidays.filter((h) => !h.person).map((h) => toLocalDate(h.date)) }),
+    () => ({ weekendDays: [0, 6], dates: project.holidays.filter((h) => !h.person).flatMap(daysOf).map(toLocalDate) }),
     [project.holidays],
   )
 
@@ -752,7 +780,8 @@ export default function App() {
   // Replaces the tasks; the holidays stay, they are about the calendar and not the sheet.
   const importTasks = (name: string, imported: Task[]) => {
     fileHandle.current = undefined
-    change((p) => ({ ...p, name, tasks: imported }))
+    // the baseline was about the tasks that are leaving
+    change((p) => ({ ...p, name, tasks: imported, baseline: undefined }))
     setImportOpen(false)
     setError('')
     setStatus(tr('{n} tarefas importadas de “{name}”.', { n: imported.filter((t) => !t.group).length, name }))
@@ -777,7 +806,7 @@ export default function App() {
 
   const exportHtml = () =>
     run(async () => {
-      const result = await saveFile(await reportHtml(book, toIso(new Date())), book.projects[0].name, undefined, 'html')
+      const result = await saveFile(await reportHtml(fresh(book), toIso(new Date())), book.projects[0].name, undefined, 'html')
       if (result !== null) setStatus(tr('Relatório HTML exportado às {time}.', { time: clock() }))
     })
 
@@ -818,6 +847,19 @@ export default function App() {
     selectTab(active > index || active === book.projects.length - 1 ? Math.max(0, active - 1) : active)
   }
 
+  // The plan as it stands now, kept to compare with what it becomes.
+  const keepBaseline = () => {
+    if (project.baseline && !confirm(tr('Substituir a linha de base de {date} pelo plano de hoje?', { date: shortDate(project.baseline.date) }))) return
+    const kept = Object.fromEntries(tasks.flatMap((t) => { const s = sched.get(t.id); return s ? [[t.id, [s.start, s.end] as [string, string]]] : [] }))
+    change((p) => ({ ...p, baseline: { date: toIso(new Date()), tasks: kept } }))
+    setStatus(tr('Linha de base guardada: o plano de hoje aparece atrás das barras.'))
+  }
+  const dropBaseline = () => {
+    if (!confirm(tr('Remover a linha de base deste projeto?'))) return
+    change((p) => ({ ...p, baseline: undefined }))
+    setStatus(tr('Linha de base removida.'))
+  }
+
   const all = wholeFile && book.projects.length > 1
 
   const resetSettings = () => {
@@ -850,6 +892,19 @@ export default function App() {
               <Button size="sm" variant="outline" onClick={newGroup}>
                 <FolderPlusIcon /> {tr('Novo grupo')}
               </Button>
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button size="sm" variant="outline" title={project.baseline ? tr('Linha de base de {date}', { date: shortDate(project.baseline.date) }) : tr('Guarde o plano de hoje para comparar depois')}>
+                    <HistoryIcon /> {tr('Linha de base')} <ChevronDownIcon />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="start">
+                  <DropdownMenuItem onSelect={keepBaseline}>{project.baseline ? tr('Substituir pelo plano de hoje') : tr('Guardar o plano de hoje')}</DropdownMenuItem>
+                  <DropdownMenuItem onSelect={dropBaseline} disabled={!project.baseline}>
+                    {project.baseline ? tr('Remover (guardada em {date})', { date: shortDate(project.baseline.date) }) : tr('Remover')}
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
             </>
           )}
           <div className="flex rounded-md border p-0.5" role="group" aria-label={tr('Visão')}>
@@ -901,6 +956,17 @@ export default function App() {
           </div>
         </header>
 
+        {REPORT && (
+          <div role="note" className="flex items-center justify-center gap-2 border-b border-amber-300 bg-amber-100 px-3 py-2 text-center text-sm font-medium text-amber-950 dark:border-amber-700 dark:bg-amber-950 dark:text-amber-100">
+            <SnowflakeIcon className="size-4 shrink-0" />
+            <span>
+              {REPORT.date
+                ? tr('Relatório congelado em {date}. Datas, atrasos e progresso são os desse dia; o que mudou depois não aparece aqui.', { date: REPORT.date.split('-').reverse().join('/') })
+                : tr('Relatório somente leitura.')}
+            </span>
+          </div>
+        )}
+
         <nav aria-label={tr('Projetos')} className="flex items-center gap-1 overflow-x-auto border-b px-3 py-1 text-sm">
           {view === 'dashboard' && book.projects.length > 1 && (
             <button type="button" aria-current={all ? 'page' : undefined} onClick={() => setWholeFile(true)} className={cn('hover:bg-accent shrink-0 rounded-md border px-2 py-0.5', all ? 'bg-secondary font-medium' : 'border-transparent')}>
@@ -932,7 +998,7 @@ export default function App() {
         <main className="flex min-h-0 flex-1 flex-col">
         {view === 'dashboard' && (
           <div className="min-h-0 flex-1 overflow-y-auto">
-            <Dashboard summary={summarize(all ? portfolio(book) : project, toIso(new Date()))} byProject={all} />
+            <Dashboard summary={summarize(all ? portfolio(book) : project, today())} byProject={all} />
           </div>
         )}
         <Gantt
@@ -1014,7 +1080,7 @@ export default function App() {
             )
           }}
           displayCreateTaskHint={!REPORT}
-          treePanel={{ width: 744, nameColumnWidth: widths.name, maxWidth: 1600 }}
+          treePanel={{ width: baseline.size ? 810 : 744, nameColumnWidth: widths.name, maxWidth: 1600 }}
           // a report only shows: no creating, moving, opening or reordering
           {...(!REPORT && {
             onCreateTask: newTask,
@@ -1033,7 +1099,7 @@ export default function App() {
         <footer className="text-muted-foreground flex flex-wrap items-center gap-x-4 gap-y-1 border-t px-3 py-1.5 text-xs">
           <span role="status" className={error ? 'text-destructive' : undefined}>
             {error || status || (REPORT
-              ? tr('Relatório somente leitura, gerado em {date}.', { date: REPORT.date.split('-').reverse().join('/') })
+              ? tr('Relatório somente leitura.')
               : tr('Dê dois cliques em uma tarefa para editar. Arraste as barras para mudar as datas.'))}
           </span>
           <span className="ms-auto">

@@ -2,16 +2,24 @@ import { tr } from './i18n'
 import type { Holiday, Task } from './schedule'
 
 /** One schedule with the calendar it runs on: what the chart, the dashboard and the exports work with. */
+/** The plan as it stood on one day, kept to compare with what it became. */
+export interface Baseline {
+  date: string
+  /** The start and the last day each task had then, by task id. */
+  tasks: Record<string, [string, string]>
+}
+
 export interface Project {
   name: string
   tasks: Task[]
   holidays: Holiday[]
+  baseline?: Baseline
 }
 
 /** What a file holds: one or more projects (the tabs), all on the same calendar. */
 export interface Book {
   holidays: Holiday[]
-  projects: { name: string; tasks: Task[] }[]
+  projects: { name: string; tasks: Task[]; baseline?: Baseline }[]
 }
 
 export const projectOf = (book: Book, index: number): Project => ({ ...book.projects[index], holidays: book.holidays })
@@ -42,11 +50,17 @@ export function parseBook(text: string): Book {
   const raw: any[] = Array.isArray(d?.projects) ? d.projects : [d]
   if (d?.app !== APP || !Array.isArray(d.holidays) || !raw.length || raw.some((p) => !Array.isArray(p?.tasks))) throw bad()
 
-  const projects = raw.map((p) => ({ name: String(p.name ?? 'Projeto'), tasks: parseTasks(p.tasks, bad) }))
+  const projects = raw.map((p) => ({ name: String(p.name ?? 'Projeto'), tasks: parseTasks(p.tasks, bad), baseline: parseBaseline(p.baseline) }))
   const holidays: Holiday[] = d.holidays
     .filter((h: any) => isDate(h?.date))
-    .map((h: any) => ({ date: h.date, name: String(h.name ?? ''), person: (typeof h.person === 'string' && h.person.trim()) || undefined }))
+    .map((h: any) => ({ date: h.date, name: String(h.name ?? ''), person: (typeof h.person === 'string' && h.person.trim()) || undefined, until: isDate(h.until) && h.until > h.date ? h.until : undefined }))
   return { holidays, projects }
+}
+
+function parseBaseline(b: any): Baseline | undefined {
+  if (!isDate(b?.date) || !b.tasks || typeof b.tasks !== 'object') return undefined
+  const kept = Object.entries<any>(b.tasks).filter(([, v]) => Array.isArray(v) && isDate(v[0]) && isDate(v[1]))
+  return { date: b.date, tasks: Object.fromEntries(kept.map(([id, v]) => [id, [v[0], v[1]]])) }
 }
 
 function parseTasks(list: any[], bad: () => Error): Task[] {

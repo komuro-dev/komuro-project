@@ -687,7 +687,13 @@ function resolveOffDay(
   return resolved.isOffDay?.(day) ?? false
 }
 
+// KP: a report file shows the day it was exported, not the day it is opened
+const ganttClock: { now?: Date } = {}
+const ganttNow = () => ganttClock.now ?? new Date()
+
 export {
+  ganttClock,
+  ganttNow,
   buildDependencyPath,
   buildEventIndex,
   defaultEventOrder,

@@ -48,3 +48,10 @@ test('the whole file is summarized as one, broken down by project', () => {
   expect(s.late.map((l) => [l.name, l.group])).toEqual([['late', 'Um'], ['late', 'Dois']])
   expect(s.people.map((p) => [p.name, p.total])).toEqual([['Ana', 4], ['Bia', 2], ['', 4]])
 })
+
+test('the baseline tells how far the end of the project moved', () => {
+  // the plan kept on 1 Dec ended Fri 11; the project now ends Fri 18: five working days later
+  const s = summarize({ ...project, baseline: { date: '2026-12-01', tasks: { done: ['2026-12-07', '2026-12-11'], late: ['2026-12-07', '2026-12-11'], gone: ['2026-12-07', '2027-06-01'] } } }, '2026-12-16')
+  expect(s.baseline).toEqual({ date: '2026-12-01', end: '2026-12-11', variance: 5 })
+  expect(summarize(project, '2026-12-16').baseline).toBeUndefined()
+})

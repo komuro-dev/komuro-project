@@ -45,6 +45,7 @@ import {
   zonedStartOfDay,
   type GanttDependencyGeometry,
   type GanttLaneMemo,
+  ganttNow,
 } from "@/components/reui/gantt/gantt-lib"
 import type {
   GanttBaseline,
@@ -88,9 +89,9 @@ import { PlusIcon, MinusIcon, GripVerticalIcon, ChevronRightIcon, ChevronLeftIco
 
 /** Current time, refreshed on an interval and on tab focus. */
 function useNow(intervalMs = 30_000): Date {
-  const [now, setNow] = useState(() => new Date())
+  const [now, setNow] = useState(() => ganttNow())
   useEffect(() => {
-    const tick = () => setNow(new Date())
+    const tick = () => setNow(ganttNow())
     const id = setInterval(tick, intervalMs)
     document.addEventListener("visibilitychange", tick)
     window.addEventListener("focus", tick)
@@ -108,11 +109,11 @@ function useNow(intervalMs = 30_000): Date {
  * focus/visibility) - the grid needs day granularity, not the 30s now tick.
  */
 function useTodayKey(timeZone: string): string {
-  const [key, setKey] = useState(() => getDayKey(new Date(), timeZone))
+  const [key, setKey] = useState(() => getDayKey(ganttNow(), timeZone))
   useEffect(() => {
     const tick = () =>
       setKey((prev) => {
-        const next = getDayKey(new Date(), timeZone)
+        const next = getDayKey(ganttNow(), timeZone)
         return next === prev ? prev : next
       })
     tick()
@@ -497,7 +498,7 @@ function GanttView({
     const groups: TimelineGroup[] = []
     // day-start ms for the today window checks; recomputed when the day key
     // rolls over (this memo depends on todayDayKey)
-    const todayStartMs = zonedStartOfDay(new Date(), timeZone).getTime()
+    const todayStartMs = zonedStartOfDay(ganttNow(), timeZone).getTime()
     if (scale === "day") {
       const labelFormat =
         interval % 60 === 0 ? settings.i18n.formats.timeGutter : "h:mm"

@@ -2,7 +2,7 @@ import type { Workbook } from 'exceljs'
 
 import { outline } from './dashboard'
 import { tr } from './i18n'
-import { calendars, schedule, workingDaysBetween, type Task } from './schedule'
+import { calendars, daysOf, schedule, workingDaysBetween, type Task } from './schedule'
 import type { Project } from './storage'
 
 // Layout of the sheet, in the shape of the classic "simple Gantt chart" spreadsheet:
@@ -55,7 +55,7 @@ export async function buildWorkbook(project: Project, today: string): Promise<Wo
 
   hs.columns = [{ width: 14 }, { width: 40 }]
   hs.addRow([tr('Data'), tr('Feriado')]).font = { name: 'Calibri', bold: true }
-  for (const h of project.holidays.filter((x) => !x.person).filter((x, i, all) => all.findIndex((y) => y.date === x.date) === i).sort((a, b) => a.date.localeCompare(b.date)))
+  for (const h of project.holidays.filter((x) => !x.person).flatMap((x) => daysOf(x).map((date) => ({ ...x, date }))).filter((x, i, all) => all.findIndex((y) => y.date === x.date) === i).sort((a, b) => a.date.localeCompare(b.date)))
     hs.addRow([toDate(h.date), h.name]).getCell(1).numFmt = 'dd/mm/yyyy'
 
   // someone with days off of their own: a column with every day they do not work, and a name for their formulas

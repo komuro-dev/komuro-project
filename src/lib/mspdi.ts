@@ -1,6 +1,6 @@
 // Export to MSPDI, the Microsoft Project XML format (also read by ProjectLibre and GanttProject).
 // Export only: the JSON file stays the format the site reopens.
-import { calendarOf, calendars, nextWorkingDay, schedule, workingDaysBetween, type Task } from './schedule'
+import { calendarOf, calendars, daysOf, nextWorkingDay, schedule, workingDaysBetween, type Task } from './schedule'
 import type { Project } from './storage'
 
 // Standard MS Project day: 08:00-12:00 and 13:00-17:00, 8 hours.
@@ -33,7 +33,9 @@ interface Row {
 export function toMspdi(project: Project): string {
   const { general: holidays, personal } = calendars(project.holidays)
   const sched = schedule(project.tasks, holidays, undefined, personal)
-  const everyone = project.holidays.filter((h) => !h.person)
+  // one entry per day, so a stretch of days off needs nothing special below
+  const daily = project.holidays.flatMap((h) => daysOf(h).map((date) => ({ ...h, date })))
+  const everyone = daily.filter((h) => !h.person)
 
   // Rows in outline order: MS Project reads the hierarchy from each summary task
   // being followed by its children one OutlineLevel deeper.
@@ -117,7 +119,7 @@ export function toMspdi(project: Project): string {
   const off = people.filter((name) => personal.has(name))
   const ownCalendars = off
     .map((name, i) => {
-      const days = project.holidays.filter((h) => h.person === name)
+      const days = daily.filter((h) => h.person === name)
       return (
         `<Calendar>${tag('UID', i + 2)}${tag('Name', name)}${tag('IsBaseCalendar', 0)}${tag('BaseCalendarUID', 1)}<WeekDays>` +
         days.map((h) => `<WeekDay>${tag('DayType', 0)}${tag('DayWorking', 0)}${period(h.date)}</WeekDay>`).join('') +

@@ -15,10 +15,12 @@ export const inert = (js: string) => js.replace(/<(?=\/script|script|!--)/gi, '\
 export function embedded(): { book: Book; date: string } | null {
   const el = typeof document === 'undefined' ? null : document.getElementById(ID)
   if (!el) return null
+  // the day the report was exported: everything in it is shown as of that day
+  const date = /^\d{4}-\d{2}-\d{2}$/.test(el.dataset.date ?? '') ? el.dataset.date! : ''
   try {
-    return { book: parseBook(el.textContent ?? ''), date: el.dataset.date ?? '' }
+    return { book: parseBook(el.textContent ?? ''), date }
   } catch {
-    return { book: emptyBook(), date: el.dataset.date ?? '' }
+    return { book: emptyBook(), date }
   }
 }
 

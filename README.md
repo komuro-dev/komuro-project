@@ -21,7 +21,8 @@ E se mesmo assim você não se sentir seguro e quiser continuar no Excel, tudo b
 - Grupos que só reúnem tarefas; o início e o fim são calculados pelo que está dentro.
 - Marcos (tarefas de duração 0).
 - Sábados e domingos nunca contam; feriados são cadastrados por projeto.
-- **Folgas por pessoa:** um dia sem trabalho pode valer só para uma pessoa (férias, licença); ele é pulado apenas nas tarefas atribuídas a ela.
+- **Folgas por pessoa:** um dia sem trabalho pode valer só para uma pessoa (férias, licença); ele é pulado apenas nas tarefas atribuídas a ela. Para vários dias seguidos (férias, licença), basta informar o primeiro e o último dia.
+- **Linha de base:** guarde o plano de hoje e acompanhe o que mudou. O plano guardado aparece atrás das barras, a coluna "Desvio" mostra quantos dias úteis o fim de cada tarefa andou, e o dashboard compara o fim do projeto.
 - **Vários projetos em um arquivo:** cada projeto é uma aba, e todos ficam no mesmo `.json`, com os mesmos feriados e folgas. Arquivos antigos, de um projeto só, continuam abrindo. O dashboard mostra o arquivo inteiro, dividido por projeto, ou um projeto por vez.
 - Arrastar e redimensionar barras, reordenar linhas e editar direto na lista (Atribuído para, Início, Dias e %).
 
@@ -44,7 +45,7 @@ E se mesmo assim você não se sentir seguro e quiser continuar no Excel, tudo b
 - **Exportar para Excel:** um `.xlsx` no formato do Gantt em planilha, com as barras desenhadas por formatação condicional e as datas como fórmulas (`WORKDAY` sobre a aba de feriados, seguindo as predecessoras). Mudar um início, uma duração ou um feriado no Excel recalcula o resto.
 - **Importar Excel:** um `.xlsx` com uma tarefa por linha (colunas `id`, `Grupo`, `Tarefa`, `Atribuído para`, `Progresso`, `Início`, `Dias`, `idLink`; só `Tarefa` é obrigatória). Os títulos valem em qualquer um dos cinco idiomas, por exemplo `Task`, `Tarea`, `タスク` ou `任务`.
 - **Usar com IA:** um prompt pronto para colar no ChatGPT, Claude ou Gemini junto com o seu `.json`; o arquivo que a IA devolve é importado de volta ([detalhes](#usar-com-ia)).
-- **Exportar → HTML - Report:** um único arquivo que abre em qualquer navegador, sem internet e sem o site: é o próprio KP em modo somente leitura, com o dashboard, o Gantt, os filtros, o zoom e os grupos, mas sem nada que altere o projeto. Bom para mandar a quem não usa o KP.
+- **Exportar → HTML - Report:** um único arquivo que abre em qualquer navegador, sem internet e sem o site: é o próprio KP em modo somente leitura, congelado na data da exportação (a data fica em destaque no topo), com o dashboard, o Gantt, os filtros, o zoom e os grupos, mas sem nada que altere o projeto. Bom para mandar a quem não usa o KP.
 - **Exportar → MS Project:** XML no formato MSPDI, com tarefas, datas, predecessoras, grupos, marcos, responsáveis e calendário.
 
 **Conforto**
@@ -86,7 +87,7 @@ Formato do arquivo (os valores abaixo são só um exemplo do formato, não são 
   ]
 }
 
-O arquivo pode ter vários projetos em "projects" (cada um é uma aba do KP), cada um com "name" e "tasks". Os ids e os "deps" valem só dentro do mesmo projeto, e os feriados valem para todos. Devolva todos os projetos, mesmo os que não mudaram.
+O arquivo pode ter vários projetos em "projects" (cada um é uma aba do KP), cada um com "name" e "tasks". Os ids e os "deps" valem só dentro do mesmo projeto, e os feriados valem para todos. Devolva todos os projetos, mesmo os que não mudaram. Um projeto pode ter também "baseline", a linha de base guardada pelo KP: devolva esse campo exatamente como veio.
 
 Campos de cada item de "tasks":
 - "id": texto único que identifica o item. Mantenha os ids que já existem; para itens novos, crie ids que ainda não estejam em uso.
@@ -103,7 +104,7 @@ Campos de cada item de "tasks":
 
 Regras do calendário:
 - Sábados e domingos nunca contam como dias úteis.
-- "holidays" lista os feriados, que também não contam. Cada um tem "date" (AAAA-MM-DD) e "name", e pode ter "person" (o mesmo nome usado em "assignee"): aí é uma folga só dessa pessoa, pulada apenas nas tarefas dela.
+- "holidays" lista os feriados, que também não contam. Cada um tem "date" (AAAA-MM-DD) e "name", e pode ter "person" (o mesmo nome usado em "assignee"): aí é uma folga só dessa pessoa, pulada apenas nas tarefas dela. Pode ter também "until" (AAAA-MM-DD), o último dia quando o feriado ou a folga dura vários dias seguidos.
 - O KP calcula sozinho as datas reais de início e de fim a partir de "start", "duration", "deps" e do calendário. Não inclua datas de fim.
 
 Como responder:

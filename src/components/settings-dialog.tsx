@@ -73,6 +73,7 @@ export function SettingsDialog({
 }: Props) {
   const [date, setDate] = useState('')
   const [name, setName] = useState('')
+  const [until, setUntil] = useState('')
   // 'all', or 'p:' + the person's name
   const [who, setWho] = useState('all')
   const INTERVALS = { 10: tr('10 segundos'), 30: tr('30 segundos'), 60: tr('1 minuto'), 300: tr('5 minutos') }
@@ -141,7 +142,8 @@ export function SettingsDialog({
         <Section title={tr('Feriados')}>
           <p className="text-muted-foreground text-sm">
             {tr('Dias sem trabalho neste projeto. Sábados e domingos nunca contam como dia útil.')}{' '}
-            {tr('A folga de uma pessoa só é pulada nas tarefas atribuídas a ela.')}
+            {tr('A folga de uma pessoa só é pulada nas tarefas atribuídas a ela.')}{' '}
+            {tr('Para vários dias seguidos (férias, licença), preencha também “Até”.')}
           </p>
           <form
             className="flex flex-wrap items-end gap-2"
@@ -149,14 +151,19 @@ export function SettingsDialog({
               e.preventDefault()
               const person = who === 'all' ? undefined : who.slice(2)
               const rest = holidays.filter((h) => h.date !== date || h.person !== person)
-              onHolidays([...rest, { date, name: name.trim(), person }].sort((a, b) => a.date.localeCompare(b.date)))
+              onHolidays([...rest, { date, name: name.trim(), person, until: until > date ? until : undefined }].sort((a, b) => a.date.localeCompare(b.date)))
               setDate('')
+              setUntil('')
               setName('')
             }}
           >
             <div className="grid gap-2">
               <Label htmlFor="holiday-date">{tr('Data')}</Label>
               <Input id="holiday-date" type="date" required value={date} onChange={(e) => setDate(e.target.value)} />
+            </div>
+            <div className="grid gap-2">
+              <Label htmlFor="holiday-until">{tr('Até (opcional)')}</Label>
+              <Input id="holiday-until" type="date" min={date || undefined} value={until} onChange={(e) => setUntil(e.target.value)} />
             </div>
             <div className="grid min-w-0 flex-1 gap-2">
               <Label htmlFor="holiday-name">{tr('Nome')}</Label>
@@ -177,7 +184,7 @@ export function SettingsDialog({
             <ul className="max-h-48 divide-y overflow-y-auto rounded-md border">
               {holidays.map((h, i) => (
                 <li key={`${h.date} ${h.person ?? ''}`} className="flex items-center gap-3 py-1 ps-3 pe-1 text-sm">
-                  <span className="tabular-nums">{formatDate(h.date)}</span>
+                  <span className="tabular-nums">{formatDate(h.date)}{h.until && ` – ${formatDate(h.until)}`}</span>
                   <span className="text-muted-foreground min-w-0 flex-1 truncate">{h.name}</span>
                   {h.person && <span className="bg-muted max-w-32 truncate rounded px-1.5 py-0.5 text-xs">{h.person}</span>}
                   <Button

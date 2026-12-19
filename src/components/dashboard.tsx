@@ -103,6 +103,14 @@ export function Dashboard({ summary: s, byProject }: { summary: Summary; /** The
           {s.today > s.end ? tr('Prazo encerrado') : s.today < s.start ? tr('Ainda não começou') : tr('{n} dias úteis restantes', { n: s.remainingDays })}
         </p>
         <Meter label={tr('{done} de {total} dias úteis decorridos', { done: s.elapsedDays, total: s.totalDays })} value={s.totalDays ? Math.round((s.elapsedDays / s.totalDays) * 100) : 0} color={COLORS.todo} />
+        {s.baseline && (
+          <p className="mt-3 text-sm">
+            {tr('Linha de base de {date}: fim em {end}', { date: formatDate(s.baseline.date), end: formatDate(s.baseline.end) })}{' '}
+            <span className={cn('font-medium', s.baseline.variance > 0 ? 'text-red-600 dark:text-red-400' : s.baseline.variance < 0 && 'text-green-600 dark:text-green-400')}>
+              ({s.baseline.variance > 0 ? tr('{n} dias úteis depois', { n: s.baseline.variance }) : s.baseline.variance < 0 ? tr('{n} dias úteis antes', { n: -s.baseline.variance }) : tr('sem desvio')})
+            </span>
+          </p>
+        )}
       </Card>
 
       <Card title={tr('Tarefas')}>

@@ -26,7 +26,7 @@ Formato do arquivo (os valores abaixo são só um exemplo do formato, não são 
   ]
 }
 
-O arquivo pode ter vários projetos em "projects" (cada um é uma aba do KP), cada um com "name" e "tasks". Os ids e os "deps" valem só dentro do mesmo projeto, e os feriados valem para todos. Devolva todos os projetos, mesmo os que não mudaram.
+O arquivo pode ter vários projetos em "projects" (cada um é uma aba do KP), cada um com "name" e "tasks". Os ids e os "deps" valem só dentro do mesmo projeto, e os feriados valem para todos. Devolva todos os projetos, mesmo os que não mudaram. Um projeto pode ter também "baseline", a linha de base guardada pelo KP: devolva esse campo exatamente como veio.
 
 Campos de cada item de "tasks":
 - "id": texto único que identifica o item. Mantenha os ids que já existem; para itens novos, crie ids que ainda não estejam em uso.
@@ -43,7 +43,7 @@ Campos de cada item de "tasks":
 
 Regras do calendário:
 - Sábados e domingos nunca contam como dias úteis.
-- "holidays" lista os feriados, que também não contam. Cada um tem "date" (AAAA-MM-DD) e "name", e pode ter "person" (o mesmo nome usado em "assignee"): aí é uma folga só dessa pessoa, pulada apenas nas tarefas dela.
+- "holidays" lista os feriados, que também não contam. Cada um tem "date" (AAAA-MM-DD) e "name", e pode ter "person" (o mesmo nome usado em "assignee"): aí é uma folga só dessa pessoa, pulada apenas nas tarefas dela. Pode ter também "until" (AAAA-MM-DD), o último dia quando o feriado ou a folga dura vários dias seguidos.
 - O KP calcula sozinho as datas reais de início e de fim a partir de "start", "duration", "deps" e do calendário. Não inclua datas de fim.
 
 Como responder:
@@ -75,7 +75,7 @@ File format (the values below are only an example of the format, they are not my
   ]
 }
 
-The file may hold several projects in "projects" (each one is a tab in KP), each with "name" and "tasks". Ids and "deps" only count inside the same project, and the holidays apply to all of them. Return every project, even the ones that did not change.
+The file may hold several projects in "projects" (each one is a tab in KP), each with "name" and "tasks". Ids and "deps" only count inside the same project, and the holidays apply to all of them. Return every project, even the ones that did not change. A project may also have "baseline", the baseline kept by KP: return that field exactly as it came.
 
 Fields of each item in "tasks":
 - "id": unique text that identifies the item. Keep the ids that already exist; for new items, create ids that are not in use yet.
@@ -92,7 +92,7 @@ Fields of each item in "tasks":
 
 Calendar rules:
 - Saturdays and Sundays never count as working days.
-- "holidays" lists the holidays, which do not count either. Each one has "date" (YYYY-MM-DD) and "name", and may have "person" (the same name used in "assignee"): then it is that person's day off only, skipped just in their tasks.
+- "holidays" lists the holidays, which do not count either. Each one has "date" (YYYY-MM-DD) and "name", and may have "person" (the same name used in "assignee"): then it is that person's day off only, skipped just in their tasks. It may also have "until" (YYYY-MM-DD), the last day when the holiday or day off lasts several days in a row.
 - KP calculates the real start and end dates by itself from "start", "duration", "deps" and the calendar. Do not include end dates.
 
 How to answer:
@@ -124,7 +124,7 @@ Formato del archivo (los valores de abajo son solo un ejemplo del formato, no so
   ]
 }
 
-El archivo puede tener varios proyectos en "projects" (cada uno es una pestaña de KP), cada uno con "name" y "tasks". Los ids y los "deps" solo valen dentro del mismo proyecto, y los festivos valen para todos. Devuelve todos los proyectos, incluso los que no cambiaron.
+El archivo puede tener varios proyectos en "projects" (cada uno es una pestaña de KP), cada uno con "name" y "tasks". Los ids y los "deps" solo valen dentro del mismo proyecto, y los festivos valen para todos. Devuelve todos los proyectos, incluso los que no cambiaron. Un proyecto también puede tener "baseline", la línea base guardada por KP: devuelve ese campo exactamente como vino.
 
 Campos de cada elemento de "tasks":
 - "id": texto único que identifica el elemento. Conserva los ids que ya existen; para elementos nuevos, crea ids que todavía no estén en uso.
@@ -141,7 +141,7 @@ Campos de cada elemento de "tasks":
 
 Reglas del calendario:
 - Los sábados y domingos nunca cuentan como días hábiles.
-- "holidays" lista los festivos, que tampoco cuentan. Cada uno tiene "date" (AAAA-MM-DD) y "name", y puede tener "person" (el mismo nombre usado en "assignee"): entonces es un día libre solo de esa persona, que se salta únicamente en sus tareas.
+- "holidays" lista los festivos, que tampoco cuentan. Cada uno tiene "date" (AAAA-MM-DD) y "name", y puede tener "person" (el mismo nombre usado en "assignee"): entonces es un día libre solo de esa persona, que se salta únicamente en sus tareas. También puede tener "until" (AAAA-MM-DD), el último día cuando el festivo o el día libre dura varios días seguidos.
 - KP calcula por sí mismo las fechas reales de inicio y de fin a partir de "start", "duration", "deps" y el calendario. No incluyas fechas de fin.
 
 Cómo responder:
@@ -173,7 +173,7 @@ Cómo responder:
   ]
 }
 
-ファイルは "projects" に複数のプロジェクト（それぞれが KP のタブ）を持つことができ、各プロジェクトに "name" と "tasks" があります。id と "deps" は同じプロジェクトの中でのみ有効で、祝日はすべてのプロジェクトに適用されます。変更していないプロジェクトも含め、すべてのプロジェクトを返してください。
+ファイルは "projects" に複数のプロジェクト（それぞれが KP のタブ）を持つことができ、各プロジェクトに "name" と "tasks" があります。id と "deps" は同じプロジェクトの中でのみ有効で、祝日はすべてのプロジェクトに適用されます。変更していないプロジェクトも含め、すべてのプロジェクトを返してください。 プロジェクトには KP が保存したベースライン "baseline" がある場合もあります。そのフィールドは受け取ったとおりに返してください。
 
 "tasks" の各項目のフィールド：
 - "id"：項目を識別する一意の文字列。既存の id はそのまま残し、新しい項目にはまだ使われていない id を付けてください。
@@ -190,7 +190,7 @@ Cómo responder:
 
 カレンダーのルール：
 - 土曜日と日曜日は稼働日に数えません。
-- "holidays" は祝日の一覧で、祝日も稼働日に数えません。それぞれ "date"（YYYY-MM-DD）と "name" を持ちます。"person"（"assignee" と同じ名前）がある場合はその人だけの休みで、その人のタスクでのみスキップされます。
+- "holidays" は祝日の一覧で、祝日も稼働日に数えません。それぞれ "date"（YYYY-MM-DD）と "name" を持ちます。"person"（"assignee" と同じ名前）がある場合はその人だけの休みで、その人のタスクでのみスキップされます。 祝日や休みが数日続く場合は、最終日を示す "until"（YYYY-MM-DD）を持つこともできます。
 - 実際の開始日と終了日は、KP が "start"、"duration"、"deps" とカレンダーから自動で計算します。終了日は含めないでください。
 
 回答の方法：
@@ -222,7 +222,7 @@ Cómo responder:
   ]
 }
 
-文件可以在 "projects" 中包含多个项目（每个项目是 KP 中的一个标签页），每个项目都有 "name" 和 "tasks"。id 和 "deps" 只在同一个项目内有效，节假日对所有项目生效。请返回所有项目，包括没有改动的项目。
+文件可以在 "projects" 中包含多个项目（每个项目是 KP 中的一个标签页），每个项目都有 "name" 和 "tasks"。id 和 "deps" 只在同一个项目内有效，节假日对所有项目生效。请返回所有项目，包括没有改动的项目。 项目还可能有 "baseline"，即 KP 保存的基准计划：请原样返回该字段。
 
 "tasks" 中每一项的字段：
 - "id"：标识该项的唯一文本。保留已有的 id；新增的项请使用尚未被占用的 id。
@@ -239,7 +239,7 @@ Cómo responder:
 
 日历规则：
 - 星期六和星期日永远不算工作日。
-- "holidays" 列出节假日，节假日同样不算工作日。每一项包含 "date"（YYYY-MM-DD）和 "name"，还可以有 "person"（与 "assignee" 使用的名字相同）：这时它只是该人的休息日，只在该人的任务中跳过。
+- "holidays" 列出节假日，节假日同样不算工作日。每一项包含 "date"（YYYY-MM-DD）和 "name"，还可以有 "person"（与 "assignee" 使用的名字相同）：这时它只是该人的休息日，只在该人的任务中跳过。 节假日或休息日连续多天时，还可以有 "until"（YYYY-MM-DD），表示最后一天。
 - 实际的开始和结束日期由 KP 根据 "start"、"duration"、"deps" 和日历自动计算。不要写入结束日期。
 
 回答方式：

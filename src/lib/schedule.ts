@@ -36,6 +36,16 @@ export interface Holiday {
   name: string
   /** A day off of this person only (the name used as a task's assignee); absent = nobody works. */
   person?: string
+  /** Last day, when it is a stretch of days in a row (vacation, leave); absent = one day. */
+  until?: string
+}
+
+/** Every day a holiday covers. */
+export function daysOf(h: Holiday): string[] {
+  const days = [h.date]
+  // capped: a wrong year in a file must not hang the page
+  for (let d = addDays(h.date, 1); h.until && d <= h.until && days.length < 400; d = addDays(d, 1)) days.push(d)
+  return days
 }
 
 /** For each person with days off of their own: those days plus the general holidays. */
@@ -43,9 +53,14 @@ export type Personal = ReadonlyMap<string, ReadonlySet<string>>
 
 /** The holidays split into the days nobody works and each person's own calendar. */
 export function calendars(holidays: Holiday[]): { general: Set<string>; personal: Map<string, Set<string>> } {
-  const general = new Set(holidays.filter((h) => !h.person).map((h) => h.date))
+  const general = new Set(holidays.filter((h) => !h.person).flatMap(daysOf))
   const personal = new Map<string, Set<string>>()
-  for (const h of holidays) if (h.person) personal.set(h.person, (personal.get(h.person) ?? new Set(general)).add(h.date))
+  for (const h of holidays) {
+    if (!h.person) continue
+    const own = personal.get(h.person) ?? new Set(general)
+    for (const day of daysOf(h)) own.add(day)
+    personal.set(h.person, own)
+  }
   return { general, personal }
 }
 
@@ -96,6 +111,10 @@ export function workingDaysBetween(start: string, end: string, holidays: Readonl
   for (let d = start; d <= end; d = addDays(d, 1)) if (isWorkingDay(d, holidays)) n++
   return n
 }
+
+/** Working days from a planned end to the actual one: positive when later, negative when earlier. */
+export const variance = (planned: string, actual: string, holidays: ReadonlySet<string>): number =>
+  actual >= planned ? workingDaysBetween(addDays(planned, 1), actual, holidays) : -workingDaysBetween(addDays(actual, 1), planned, holidays)
 
 /**
  * Real dates for every task: start = first working day >= own start and after
