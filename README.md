@@ -36,7 +36,7 @@ E se mesmo assim você não se sentir seguro e quiser continuar no Excel, tudo b
 - Resumo por grupo e por pessoa.
 
 **Arquivos**
-- **Salvar / Abrir:** o projeto é um arquivo `.json` que fica no seu computador.
+- **Salvar / Abrir:** o projeto é um arquivo `.json` que fica no seu computador. "Abrir" também aceita um relatório HTML exportado pelo KP: o projeto que vai dentro dele abre como uma cópia, para editar e salvar como `.json`.
 - **Duplicar:** copia uma tarefa, ou um grupo com tudo o que está dentro, mantendo as ligações entre as cópias.
 - **Várias tarefas de uma vez:** na janela de nova tarefa, um botão abre uma caixa para digitar ou colar um nome por linha; cada linha vira uma tarefa. Começar a linha com `>>` abre um grupo e com `>>>` põe a tarefa dentro dele.
 - **Dias de atraso:** a tarefa que passa do fim planejado sem chegar a 100% ganha dias de atraso, calculados a cada abertura. A barra mostra o atraso em vermelho, o grupo soma, e as tarefas seguintes são empurradas. Ao concluir, o número fica como registro.

@@ -24,6 +24,17 @@ export function embedded(): { book: Book; date: string } | null {
   }
 }
 
+/**
+ * The project file inside a report, so "Abrir" takes a report as well. Only the text is picked out:
+ * the page is never run or drawn, and what comes out goes through parseBook like any other file.
+ */
+export function fromReport(html: string): string {
+  const found = html.match(new RegExp(`<script type="application/json" id="${ID}"[^>]*>([\\s\\S]*?)</script>`))
+  // reports exported before the project went inside them have nothing to open
+  if (!found) throw new Error(tr('Este HTML não traz um projeto do Komuro Project dentro dele. Só os relatórios exportados pelo KP podem ser abertos.'))
+  return found[1]
+}
+
 /** The report page. `js` and `css` are the app's own compiled files; everything from the project is escaped. */
 export function reportPage({ book, today, language, js, css }: { book: Book; today: string; language: string; js: string; css: string }): string {
   return `<!doctype html>

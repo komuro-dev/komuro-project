@@ -142,8 +142,11 @@ const aborted = (e: unknown) => e instanceof DOMException && e.name === 'AbortEr
 export async function openFile(): Promise<{ text: string; handle?: FileSystemFileHandle } | undefined> {
   if (fs.showOpenFilePicker) {
     try {
-      const [handle] = await fs.showOpenFilePicker({ types: pickerTypes('json') })
+      // a project file, or a report exported from one
+      const [handle] = await fs.showOpenFilePicker({ types: [{ description: 'Komuro Project', accept: { 'application/json': ['.json'], 'text/html': ['.html', '.htm'] } }] })
       const text = await (await handle.getFile()).text()
+      // a report is only read: autosave must never write the project over it
+      if (!/\.json$/i.test(handle.name)) return { text }
       // asked now, while we still have the click, so autosave can write to this file later
       await handle.requestPermission?.({ mode: 'readwrite' }).catch(() => undefined)
       return { text, handle }
@@ -155,7 +158,7 @@ export async function openFile(): Promise<{ text: string; handle?: FileSystemFil
   return new Promise((resolve) => {
     const input = document.createElement('input')
     input.type = 'file'
-    input.accept = '.json,application/json'
+    input.accept = '.json,application/json,.html,.htm,text/html'
     input.onchange = async () => resolve(input.files?.[0] ? { text: await input.files[0].text() } : undefined)
     input.oncancel = () => resolve(undefined)
     input.click()

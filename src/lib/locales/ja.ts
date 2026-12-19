@@ -302,4 +302,5 @@ export const ja: Record<string, string> = {
   "Para vários dias seguidos (férias, licença), preencha também “Até”.": "連続した数日（休暇など）の場合は「終了日」も入力してください。",
   "Relatório congelado em {date}. Datas, atrasos e progresso são os desse dia; o que mudou depois não aparece aqui.": "{date} 時点で固定されたレポートです。日付、遅延、進捗はその日のもので、それ以降の変更は反映されません。",
   "Relatório somente leitura.": "読み取り専用レポート。",
+  "Este HTML não traz um projeto do Komuro Project dentro dele. Só os relatórios exportados pelo KP podem ser abertos.": "この HTML には Komuro Project のプロジェクトが含まれていません。開けるのは KP で書き出したレポートだけです。",
 }

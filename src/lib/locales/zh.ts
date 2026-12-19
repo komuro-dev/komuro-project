@@ -302,4 +302,5 @@ export const zh: Record<string, string> = {
   "Para vários dias seguidos (férias, licença), preencha também “Até”.": "连续多天（休假、请假）时，请同时填写“截止”。",
   "Relatório congelado em {date}. Datas, atrasos e progresso são os desse dia; o que mudou depois não aparece aqui.": "报告冻结于 {date}。日期、延误和进度均为当天的状态，之后的变化不会显示在这里。",
   "Relatório somente leitura.": "只读报告。",
+  "Este HTML não traz um projeto do Komuro Project dentro dele. Só os relatórios exportados pelo KP podem ser abertos.": "这个 HTML 中没有 Komuro Project 项目。只能打开由 KP 导出的报告。",
 }

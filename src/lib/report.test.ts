@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { inert, reportPage } from './report'
+import { fromReport, inert, reportPage } from './report'
 import { parseBook } from './storage'
 
 test('script text cannot close its tag or open a comment, and still means the same', () => {
@@ -19,6 +19,10 @@ test('nothing typed in the project can break out of the report page', () => {
   expect(html.match(/<\/style/g)).toHaveLength(1)
   expect(html).not.toContain('<!--')
   // and the project comes back whole
-  const json = html.match(/<script type="application\/json"[^>]*>(.*?)<\/script>/s)![1]
+  const json = fromReport(html)
   expect(parseBook(json)).toMatchObject({ projects: [{ name: evil, tasks: [{ name: evil, assignee: evil }] }], holidays: [{ name: evil, person: evil }] })
+})
+
+test('a page that is not a KP report has nothing to open', () => {
+  expect(() => fromReport('<!doctype html><html><body><script>alert(1)</script></body></html>')).toThrow()
 })

@@ -24,7 +24,7 @@ import { portfolio, summarize } from '@/lib/dashboard'
 import { getLanguage, setLanguage, tr, type Language } from '@/lib/i18n'
 import { parseTypedDate, visibleIds, type FilterField, type Filters, type NameScope } from '@/lib/filter'
 import { toMspdi } from '@/lib/mspdi'
-import { embedded, reportHtml } from '@/lib/report'
+import { embedded, fromReport, reportHtml } from '@/lib/report'
 import { duplicate, parseTaskLines, addDays, calendarOf, calendars, daysOf, variance, DEFAULT_COLOR, nextWorkingDay, schedule, withDelays, workingDaysBetween, wouldCycle, type Scheduled, type Task } from '@/lib/schedule'
 import {
   canWrite, emptyBook, loadAutosave, openFile, parseBook, projectOf, saveAutosave, saveFile, serialize, writeHandle,
@@ -758,7 +758,8 @@ export default function App() {
     run(async () => {
       const file = await openFile()
       if (!file) return
-      const opened = fresh(parseBook(file.text))
+      // a report (HTML) carries its project inside; it opens as a copy, to be saved as a .json
+      const opened = fresh(parseBook(/^\s*</.test(file.text) ? fromReport(file.text) : file.text))
       fileHandle.current = file.handle
       dirty.current = false
       setBook(opened)

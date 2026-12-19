@@ -302,4 +302,5 @@ export const en: Record<string, string> = {
   "Para vários dias seguidos (férias, licença), preencha também “Até”.": "For several days in a row (vacation, leave), fill in “Until” as well.",
   "Relatório congelado em {date}. Datas, atrasos e progresso são os desse dia; o que mudou depois não aparece aqui.": "Report frozen on {date}. Dates, delays and progress are those of that day; anything that changed later is not shown here.",
   "Relatório somente leitura.": "Read-only report.",
+  "Este HTML não traz um projeto do Komuro Project dentro dele. Só os relatórios exportados pelo KP podem ser abertos.": "This HTML has no Komuro Project inside it. Only reports exported by KP can be opened.",
 }
