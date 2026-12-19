@@ -22,6 +22,11 @@ export interface Task {
    * Only groups can be a parentId.
    */
   group?: boolean
+  /**
+   * Working days the task ran past its planned end. While the task is not done this is recalculated from today
+   * (see `withDelays`); once it reaches 100% the number stays as the record of how late it finished.
+   */
+  delay?: number
 }
 
 export const DEFAULT_COLOR = '#3b82f6'
@@ -33,8 +38,12 @@ export interface Holiday {
 
 export interface Scheduled {
   start: string
-  /** Last working day (inclusive). Equals start for milestones. */
+  /** Last working day (inclusive), delay included. Equals start for milestones that are not late. */
   end: string
+  /** Last working day as planned, before any delay. */
+  due: string
+  /** Working days between `due` and `end`. */
+  delay: number
 }
 
 const toDate = (iso: string) => new Date(`${iso}T00:00:00Z`)
@@ -75,10 +84,14 @@ export function workingDaysBetween(start: string, end: string, holidays: Readonl
  * Real dates for every task: start = first working day >= own start and after
  * every predecessor's end. A group runs from its earliest to its latest
  * descendant; an empty group gets no entry.
+ * A delay stretches the task past its planned end and pushes what comes after it. With `today`, the delay of
+ * every task that is not done is worked out fresh: the working days since its planned end.
  */
-export function schedule(tasks: Task[], holidays: ReadonlySet<string>): Map<string, Scheduled> {
+export function schedule(tasks: Task[], holidays: ReadonlySet<string>, today?: string): Map<string, Scheduled> {
   const byId = new Map(tasks.map((t) => [t.id, t]))
   const out = new Map<string, Scheduled>()
+  // where each task would end if nothing had ever been late: what a group's delay is measured against
+  const plan = new Map<string, string>()
   const visiting = new Set<string>()
 
   const visit = (t: Task): Scheduled | undefined => {
@@ -87,6 +100,7 @@ export function schedule(tasks: Task[], holidays: ReadonlySet<string>): Map<stri
     if (visiting.has(t.id) || t.group) return undefined // cycle or group: ignore as predecessor
     visiting.add(t.id)
     let start = t.start
+    let planStart = t.start
     for (const depId of t.deps) {
       const dep = byId.get(depId)
       const s = dep && visit(dep)
@@ -94,11 +108,18 @@ export function schedule(tasks: Task[], holidays: ReadonlySet<string>): Map<stri
       // a milestone marks the end of its day, so it sits on its predecessor's last day
       const after = t.duration === 0 ? s.end : addDays(s.end, 1)
       if (after > start) start = after
+      const planAfter = t.duration === 0 ? plan.get(depId)! : addDays(plan.get(depId)!, 1)
+      if (planAfter > planStart) planStart = planAfter
     }
     visiting.delete(t.id)
     start = nextWorkingDay(start, holidays)
-    const s = { start, end: endDate(start, t.duration, holidays) }
+    const due = endDate(start, t.duration, holidays)
+    const delay = today && t.progress < 100 ? (due < today ? workingDaysBetween(addDays(due, 1), today, holidays) : 0) : (t.delay ?? 0)
+    let end = due
+    for (let left = delay; left > 0; left--) end = nextWorkingDay(addDays(end, 1), holidays)
+    const s = { start, end, due, delay }
     out.set(t.id, s)
+    plan.set(t.id, endDate(nextWorkingDay(planStart, holidays), t.duration, holidays))
     return s
   }
 
@@ -111,10 +132,32 @@ export function schedule(tasks: Task[], holidays: ReadonlySet<string>): Map<stri
     for (let p = t.parentId; p && !seen.has(p); p = byId.get(p)?.parentId) {
       seen.add(p)
       const span = out.get(p)
-      out.set(p, span ? { start: s.start < span.start ? s.start : span.start, end: s.end > span.end ? s.end : span.end } : { ...s })
+      const planned = plan.get(t.id)!
+      out.set(p, span ? { ...span, start: s.start < span.start ? s.start : span.start, end: s.end > span.end ? s.end : span.end, due: planned > span.due ? planned : span.due } : { ...s, due: planned })
     }
   }
+  // a group is late by however far it now runs past the end it would have had with nothing late inside it
+  for (const t of tasks) {
+    const s = t.group && out.get(t.id)
+    if (s) s.delay = workingDaysBetween(addDays(s.due, 1), s.end, holidays)
+  }
   return out
+}
+
+/**
+ * The same tasks with `delay` brought up to `today` for the ones that are not done (finished tasks keep theirs).
+ * Returns the array it was given when nothing changed.
+ */
+export function withDelays(tasks: Task[], holidays: ReadonlySet<string>, today: string): Task[] {
+  const sched = schedule(tasks, holidays, today)
+  let changed = false
+  const next = tasks.map((t) => {
+    const delay = t.group ? 0 : (sched.get(t.id)?.delay ?? 0)
+    if ((t.delay ?? 0) === delay) return t
+    changed = true
+    return { ...t, delay: delay || undefined }
+  })
+  return changed ? next : tasks
 }
 
 /** True if making `depId` a predecessor of `taskId` would create a loop. */

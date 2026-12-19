@@ -15,7 +15,8 @@ const pct = (part: number, whole: number) => (whole ? Math.round((part / whole) 
 /** The numbers a project manager looks at first, as of `today` (YYYY-MM-DD). */
 export function summarize(project: Project, today: string) {
   const holidays = new Set(project.holidays.map((h) => h.date))
-  const sched = schedule(project.tasks, holidays)
+  // delays as of today, whatever the file had stored
+  const sched = schedule(project.tasks, holidays, today)
   const byId = new Map(project.tasks.map((t) => [t.id, t]))
   const rootOf = (t: Task): Task => {
     const seen = new Set<string>()
@@ -30,10 +31,10 @@ export function summarize(project: Project, today: string) {
     const s = sched.get(task.id)
     if (task.group || !s) return []
     const status: Status =
-      task.progress >= 100 ? 'done' : s.end < today ? 'late' : s.start <= today || task.progress > 0 ? 'running' : 'todo'
+      task.progress >= 100 ? 'done' : s.due < today ? 'late' : s.start <= today || task.progress > 0 ? 'running' : 'todo'
     // share of the task that should be done by the end of yesterday
     const planned =
-      today > s.end ? 1 : today <= s.start || !task.duration ? 0 : workingDaysBetween(s.start, addDays(today, -1), holidays) / task.duration
+      today > s.due ? 1 : today <= s.start || !task.duration ? 0 : workingDaysBetween(s.start, addDays(today, -1), holidays) / task.duration
     const root = rootOf(task)
     return [{ task, ...s, status, planned, group: root !== task && root.group ? root : undefined }]
   })
@@ -79,8 +80,9 @@ export function summarize(project: Project, today: string) {
     counts: { done: count(leaves, 'done'), late: count(leaves, 'late'), running: count(leaves, 'running'), todo: count(leaves, 'todo') },
     late: leaves
       .filter((l) => l.status === 'late')
-      .sort((a, b) => a.end.localeCompare(b.end))
-      .map((l) => ({ ...row(l), daysLate: workingDaysBetween(addDays(l.end, 1), today, holidays) })),
+      .sort((a, b) => a.due.localeCompare(b.due))
+      // `end` here is the planned end, the date that was missed
+      .map((l) => ({ ...row(l), end: l.due, daysLate: l.delay })),
     upcoming: leaves
       .filter((l) => l.status === 'todo' && l.task.duration > 0 && l.start <= soon)
       .sort((a, b) => a.start.localeCompare(b.start))

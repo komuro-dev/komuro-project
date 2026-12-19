@@ -98,7 +98,7 @@ export function TaskDialog({ task, tasks, onSave, onAddMany, onDelete, onDuplica
           )}
 
           {!isGroup && (
-            <div className="grid grid-cols-[1.5fr_1fr_1fr] gap-3">
+            <div className="grid grid-cols-[1.5fr_1fr_1fr_1fr] gap-3">
               <div className="grid gap-2">
                 <Label htmlFor="task-start">{tr('Início')}</Label>
                 <Input id="task-start" type="date" required value={t.start} onChange={(e) => e.target.value && set({ start: e.target.value })} />
@@ -110,6 +110,15 @@ export function TaskDialog({ task, tasks, onSave, onAddMany, onDelete, onDuplica
               <div className="grid gap-2">
                 <Label htmlFor="task-progress">{tr('Concluído (%)')}</Label>
                 <Input id="task-progress" type="number" min={0} max={100} required value={t.progress} onChange={(e) => set({ progress: Math.min(100, Math.max(0, Math.round(e.target.valueAsNumber) || 0)) })} />
+              </div>
+              <div className="grid gap-2">
+                <Label htmlFor="task-delay">{tr('Atraso (dias)')}</Label>
+                {/* while the task is open the app keeps this number; at 100% it is the record of how late it ended */}
+                <Input
+                  id="task-delay" type="number" min={0} max={10000} disabled={t.progress < 100} value={t.delay ?? 0}
+                  title={t.progress < 100 ? tr('Calculado sozinho enquanto a tarefa não está concluída.') : undefined}
+                  onChange={(e) => set({ delay: Math.max(0, Math.round(e.target.valueAsNumber) || 0) || undefined })}
+                />
               </div>
             </div>
           )}

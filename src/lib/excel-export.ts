@@ -81,7 +81,7 @@ export async function buildWorkbook(project: Project, today: string): Promise<Wo
   ws.getCell('B3').value = tr('Gerado pelo Komuro Project (project.komuro.com.br)')
   ws.getCell('B3').font = { name: 'Calibri', color: { argb: 'FF808080' }, size: 9 }
 
-  const titles = [tr('TIPO'), tr('TAREFA'), tr('ATRIBUÍDO PARA'), tr('PROGRESSO'), tr('INÍCIO'), tr('TÉRMINO'), '', tr('DIAS')]
+  const titles = [tr('TIPO'), tr('TAREFA'), tr('ATRIBUÍDO PARA'), tr('PROGRESSO'), tr('INÍCIO'), tr('TÉRMINO'), tr('ATRASO'), tr('DIAS')]
   titles.forEach((t, i) => {
     const c = ws.getCell(HEAD, i + 1)
     c.value = t
@@ -90,7 +90,7 @@ export async function buildWorkbook(project: Project, today: string): Promise<Wo
     c.alignment = { horizontal: i === 1 || i === 2 ? 'left' : 'center', vertical: 'middle', wrapText: true }
   })
   ws.getRow(HEAD).height = 30
-  ;[10, 52, 26, 12, 12, 12, 2, 7].forEach((w, i) => (ws.getColumn(i + 1).width = w))
+  ;[10, 52, 26, 12, 12, 12, 8, 7].forEach((w, i) => (ws.getColumn(i + 1).width = w))
 
   // first day shown: the Monday of the project's first week, moved by the "week shown" cell
   const letters = tr('DSTQQSS').split('').map((l) => `"${label(l)}"`).join(',')
@@ -131,7 +131,7 @@ export async function buildWorkbook(project: Project, today: string): Promise<Wo
     row.getCell(2).value = t.name
     row.getCell(2).alignment = { indent: depth }
     row.getCell(3).value = t.assignee ?? ''
-    for (const c of [4, 5, 6, 8]) row.getCell(c).alignment = { horizontal: 'center' }
+    for (const c of [4, 5, 6, 7, 8]) row.getCell(c).alignment = { horizontal: 'center' }
     row.getCell(4).numFmt = '0%'
     row.getCell(5).numFmt = row.getCell(6).numFmt = 'dd/mm/yy'
 
@@ -168,7 +168,9 @@ export async function buildWorkbook(project: Project, today: string): Promise<Wo
     row.getCell(4).value = t.progress / 100
     // first working day on or after the task's own date and after every predecessor
     row.getCell(5).value = { formula: `WORKDAY(MAX(${[dateFormula(t.start), ...after].join(',')})-1,1,${HOL})`, result: toDate(s.start) }
-    row.getCell(6).value = { formula: `IF(H${r}<=0,E${r},WORKDAY(E${r},H${r}-1,${HOL}))`, result: toDate(s.end) }
+    // the delay (column G) stretches the end; a late milestone ends that many working days after its date
+    row.getCell(6).value = { formula: `IF(H${r}<=0,IF(N(G${r})>0,WORKDAY(E${r},G${r},${HOL}),E${r}),WORKDAY(E${r},H${r}+N(G${r})-1,${HOL}))`, result: toDate(s.end) }
+    if (s.delay) row.getCell(7).value = s.delay
     row.getCell(8).value = t.duration
   })
 
@@ -181,22 +183,24 @@ export async function buildWorkbook(project: Project, today: string): Promise<Wo
   ws.addConditionalFormatting({
     ref: `${top}:${col(lastDay)}${last}`,
     rules: [
-      bar(`AND($A${FIRST_ROW}="${MILESTONE}",${day}=$F${FIRST_ROW})`, 'FFF59E0B', 1),
-      bar(`AND($A${FIRST_ROW}="${GROUP}",${on},${donePart})`, 'FF404040', 2),
-      bar(`AND($A${FIRST_ROW}="${GROUP}",${on},${day}<=$F${FIRST_ROW})`, 'FFA6A6A6', 3),
-      bar(`AND($A${FIRST_ROW}="${TASK}",${on},${donePart})`, 'FF2563EB', 4),
-      bar(`AND($A${FIRST_ROW}="${TASK}",${on},${day}<=$F${FIRST_ROW})`, 'FFBFDBFE', 5),
-      bar(`${day}=TODAY()`, 'FFFECACA', 6),
-      bar(`OR(WEEKDAY(${day},2)>5,COUNTIF(${HOL},${day})>0)`, 'FFF2F2F2', 7),
+      // the late stretch: the working days after the planned end
+      bar(`AND($A${FIRST_ROW}="${TASK}",N($G${FIRST_ROW})>0,${day}<=$F${FIRST_ROW},${day}>WORKDAY($F${FIRST_ROW},-$G${FIRST_ROW},${HOL}))`, 'FFEF4444', 1),
+      bar(`AND($A${FIRST_ROW}="${MILESTONE}",${day}=$F${FIRST_ROW})`, 'FFF59E0B', 2),
+      bar(`AND($A${FIRST_ROW}="${GROUP}",${on},${donePart})`, 'FF404040', 3),
+      bar(`AND($A${FIRST_ROW}="${GROUP}",${on},${day}<=$F${FIRST_ROW})`, 'FFA6A6A6', 4),
+      bar(`AND($A${FIRST_ROW}="${TASK}",${on},${donePart})`, 'FF2563EB', 5),
+      bar(`AND($A${FIRST_ROW}="${TASK}",${on},${day}<=$F${FIRST_ROW})`, 'FFBFDBFE', 6),
+      bar(`${day}=TODAY()`, 'FFFECACA', 7),
+      bar(`OR(WEEKDAY(${day},2)>5,COUNTIF(${HOL},${day})>0)`, 'FFF2F2F2', 8),
     ],
   })
   ws.addConditionalFormatting({
     ref: `${col(FIRST_DAY)}${DATES}:${col(lastDay)}${DATES}`,
-    rules: [{ type: 'expression', formulae: [`${col(FIRST_DAY)}${DATES}=TODAY()`], style: { fill: solid('FFEF4444'), font: { name: 'Calibri', bold: true, color: { argb: 'FFFFFFFF' } } }, priority: 8 }],
+    rules: [{ type: 'expression', formulae: [`${col(FIRST_DAY)}${DATES}=TODAY()`], style: { fill: solid('FFEF4444'), font: { name: 'Calibri', bold: true, color: { argb: 'FFFFFFFF' } } }, priority: 9 }],
   })
   ws.addConditionalFormatting({
     ref: `D${FIRST_ROW}:D${last}`,
-    rules: [{ type: 'dataBar', cfvo: [{ type: 'num', value: 0 }, { type: 'num', value: 1 }], color: { argb: 'FF93C5FD' }, gradient: false, priority: 9 } as never],
+    rules: [{ type: 'dataBar', cfvo: [{ type: 'num', value: 0 }, { type: 'num', value: 1 }], color: { argb: 'FF93C5FD' }, gradient: false, priority: 10 } as never],
   })
   return wb
 }

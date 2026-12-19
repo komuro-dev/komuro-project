@@ -1,6 +1,6 @@
 import type { Task } from './schedule'
 
-export type FilterField = 'name' | 'assignee' | 'start' | 'end' | 'days' | 'progress'
+export type FilterField = 'name' | 'assignee' | 'start' | 'end' | 'days' | 'delay' | 'progress'
 export type Filters = Partial<Record<FilterField, string>>
 /** Where the name filter looks: everywhere, only in group names, or only in the task's own name. */
 export type NameScope = 'all' | 'group' | 'task'
@@ -36,7 +36,7 @@ const dateMatches = (iso: string, text: string) => {
  * A name also matches through the groups above a task, so typing a group's name shows what is inside it.
  * `scope` narrows that: 'group' looks only at group names (and shows everything inside), 'task' only at the task's own name.
  */
-export function visibleIds(tasks: Task[], sched: ReadonlyMap<string, { start: string; end: string }>, filters: Filters, scope: NameScope = 'all'): Set<string> | null {
+export function visibleIds(tasks: Task[], sched: ReadonlyMap<string, { start: string; end: string; delay?: number }>, filters: Filters, scope: NameScope = 'all'): Set<string> | null {
   const f = Object.fromEntries(Object.entries(filters).map(([k, v]) => [k, plain(v ?? '')]).filter(([, v]) => v)) as Filters
   const fields = Object.keys(f)
   if (!fields.length) return null
@@ -63,6 +63,7 @@ export function visibleIds(tasks: Task[], sched: ReadonlyMap<string, { start: st
         (!f.start || (!!s && dateMatches(s.start, f.start))) &&
         (!f.end || (!!s && dateMatches(s.end, f.end))) &&
         number(f.days, t.duration) &&
+        number(f.delay, s?.delay ?? 0) &&
         number(f.progress, t.progress)
     if (ok) for (const x of [t, ...ancestors(t)]) shown.add(x.id)
   }

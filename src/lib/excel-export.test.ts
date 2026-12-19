@@ -21,6 +21,19 @@ const project = {
 const iso = (v: unknown) => ((v as { result: Date }).result as Date).toISOString().slice(0, 10)
 const formula = (v: unknown) => (v as { formula: string }).formula
 
+test('a delay stretches the end in the formula and leaves its number in column G', async () => {
+  const late = { ...project, tasks: project.tasks.map((t) => (t.id === 'a' ? { ...t, delay: 2 } : t.id === 'm' ? { ...t, delay: 1 } : t)) }
+  const wb = await buildWorkbook(late, '2026-06-01')
+  const ws = wb.worksheets[0]
+  expect(ws.getCell('G6').value).toBe('ATRASO')
+  // a: Mon 21 to Thu 24; two more working days, skipping Christmas and the weekend, end Tue 29
+  expect([ws.getCell('G8').value, iso(ws.getCell('F8').value)]).toEqual([2, '2026-12-29'])
+  expect(ws.getCell('G9').value).toBeNull()
+  // b runs Wed 30 to Fri 1 Jan; the milestone sits on that day and is one working day late
+  expect([ws.getCell('G10').value, iso(ws.getCell('F10').value)]).toEqual([1, '2027-01-04'])
+  if (process.env.KP_XLSX_LATE) writeFileSync(process.env.KP_XLSX_LATE, Buffer.from(await toXlsx(late, '2026-06-01')))
+})
+
 test('the workbook carries the schedule as formulas, with the values already filled in', async () => {
   const wb = await buildWorkbook(project, '2026-06-01')
   const ws = wb.worksheets[0]
@@ -34,7 +47,7 @@ test('the workbook carries the schedule as formulas, with the values already fil
   // a name is text even when it looks like a formula
   expect(ws.getCell('B8').value).toBe('=HYPERLINK("http://x","clique")')
   expect(formula(ws.getCell('E8').value)).toBe("WORKDAY(MAX(DATE(2026,12,21))-1,1,KP_Feriados)")
-  expect(formula(ws.getCell('F8').value)).toBe('IF(H8<=0,E8,WORKDAY(E8,H8-1,KP_Feriados))')
+  expect(formula(ws.getCell('F8').value)).toBe('IF(H8<=0,IF(N(G8)>0,WORKDAY(E8,G8,KP_Feriados),E8),WORKDAY(E8,H8+N(G8)-1,KP_Feriados))')
   expect([iso(ws.getCell('E8').value), iso(ws.getCell('F8').value), ws.getCell('H8').value]).toEqual(['2026-12-21', '2026-12-24', 4])
   // b follows a (once), not the group and not the task that does not exist; Christmas and the weekend are skipped
   expect(formula(ws.getCell('E9').value)).toBe('WORKDAY(MAX(DATE(2026,12,1),F8+1)-1,1,KP_Feriados)')

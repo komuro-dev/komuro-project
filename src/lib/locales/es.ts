@@ -266,4 +266,8 @@ export const es: Record<string, string> = {
   "{n} tarefas adicionadas.": "{n} tareas añadidas.",
   "Para criar grupos: comece a linha com >> para abrir um grupo e com >>> para cada tarefa dentro dele. Linhas sem marca são tarefas soltas.": "Para crear grupos: empieza la línea con >> para abrir un grupo y con >>> para cada tarea dentro de él. Las líneas sin marca son tareas sueltas.",
   "É um marco (um ponto no tempo, sem duração)": "Es un hito (un punto en el tiempo, sin duración)",
+  "Atraso": "Retraso",
+  "Atraso (dias)": "Retraso (días)",
+  "Calculado sozinho enquanto a tarefa não está concluída.": "Se calcula solo mientras la tarea no está terminada.",
+  "ATRASO": "RETRASO",
 }

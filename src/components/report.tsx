@@ -96,6 +96,10 @@ function StaticGantt({ project, today }: { project: Project; today: string }) {
                       <div className="h-full" style={{ width: `${t.progress}%`, backgroundColor: t.color ?? DEFAULT_COLOR }} />
                     </div>
                   )}
+                  {/* the stretch past the planned end */}
+                  {s.delay > 0 && (t.group || t.duration > 0) && (
+                    <div className={`absolute rounded-e bg-red-500 ${t.group ? 'top-2.5 h-2' : 'top-1.5 h-4 opacity-80'}`} style={{ left: x(s.due) + DAY, width: x(s.end) - x(s.due) }} />
+                  )}
                 </div>
               )}
             </div>

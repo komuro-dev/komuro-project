@@ -36,6 +36,7 @@ E se mesmo assim você não se sentir seguro e quiser continuar no Excel, tudo b
 - **Salvar / Abrir:** o projeto é um arquivo `.json` que fica no seu computador.
 - **Duplicar:** copia uma tarefa, ou um grupo com tudo o que está dentro, mantendo as ligações entre as cópias.
 - **Várias tarefas de uma vez:** na janela de nova tarefa, um botão abre uma caixa para digitar ou colar um nome por linha; cada linha vira uma tarefa. Começar a linha com `>>` abre um grupo e com `>>>` põe a tarefa dentro dele.
+- **Dias de atraso:** a tarefa que passa do fim planejado sem chegar a 100% ganha dias de atraso, calculados a cada abertura. A barra mostra o atraso em vermelho, o grupo soma, e as tarefas seguintes são empurradas. Ao concluir, o número fica como registro.
 - **Filtros na lista:** um campo sob cada coluna (tarefa, pessoa, início, fim, dias e %) para achar o que interessa em projetos grandes. O filtro de nome pode procurar em tudo, só nos grupos ou só nas tarefas.
 - **Datas digitadas dia primeiro:** `7`, `07/03` ou `07/03/26`, com ou sem barras (`0703`, `070326`, `07032026`); o que faltar vem da data de hoje.
 - **Exportar para Excel:** um `.xlsx` no formato do Gantt em planilha, com as barras desenhadas por formatação condicional e as datas como fórmulas (`WORKDAY` sobre a aba de feriados, seguindo as predecessoras). Mudar um início, uma duração ou um feriado no Excel recalcula o resto.
@@ -85,6 +86,7 @@ Campos de cada item de "tasks":
 - "start": data mais cedo em que a tarefa pode começar, no formato AAAA-MM-DD. Obrigatório em todos os itens, inclusive nos grupos.
 - "duration": duração em dias úteis, número inteiro de 0 a 10000. Duração 0 é um marco.
 - "progress": percentual concluído, número inteiro de 0 a 100.
+- "delay": opcional. Dias úteis de atraso além do fim planejado, número inteiro de 0 a 10000. O KP recalcula esse valor sozinho enquanto a tarefa não está em 100%; mantenha o que já estiver no arquivo e não invente valores.
 - "deps": lista de ids das tarefas que precisam terminar antes desta começar (ligação término-a-início). Use [] quando não houver.
 - "parentId": opcional. Id do grupo em que o item fica. Só um grupo pode ser "parentId".
 - "assignee": opcional. Nome da pessoa responsável.

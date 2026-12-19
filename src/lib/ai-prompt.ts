@@ -28,6 +28,7 @@ Campos de cada item de "tasks":
 - "start": data mais cedo em que a tarefa pode começar, no formato AAAA-MM-DD. Obrigatório em todos os itens, inclusive nos grupos.
 - "duration": duração em dias úteis, número inteiro de 0 a 10000. Duração 0 é um marco.
 - "progress": percentual concluído, número inteiro de 0 a 100.
+- "delay": opcional. Dias úteis de atraso além do fim planejado, número inteiro de 0 a 10000. O KP recalcula esse valor sozinho enquanto a tarefa não está em 100%; mantenha o que já estiver no arquivo e não invente valores.
 - "deps": lista de ids das tarefas que precisam terminar antes desta começar (ligação término-a-início). Use [] quando não houver.
 - "parentId": opcional. Id do grupo em que o item fica. Só um grupo pode ser "parentId".
 - "assignee": opcional. Nome da pessoa responsável.
@@ -70,6 +71,7 @@ Fields of each item in "tasks":
 - "start": earliest date the task may start, in YYYY-MM-DD format. Required in every item, groups included.
 - "duration": duration in working days, a whole number from 0 to 10000. Duration 0 is a milestone.
 - "progress": percent complete, a whole number from 0 to 100.
+- "delay": optional. Working days of delay past the planned end, a whole number from 0 to 10000. KP recalculates it by itself while the task is below 100%; keep what is already in the file and do not make up values.
 - "deps": list of the ids of the tasks that must finish before this one starts (finish-to-start link). Use [] when there are none.
 - "parentId": optional. Id of the group the item is in. Only a group can be a "parentId".
 - "assignee": optional. Name of the person responsible.
@@ -112,6 +114,7 @@ Campos de cada elemento de "tasks":
 - "start": fecha más temprana en que la tarea puede empezar, en formato AAAA-MM-DD. Obligatorio en todos los elementos, incluidos los grupos.
 - "duration": duración en días hábiles, número entero de 0 a 10000. Duración 0 es un hito.
 - "progress": porcentaje completado, número entero de 0 a 100.
+- "delay": opcional. Días hábiles de retraso más allá del fin planificado, número entero de 0 a 10000. KP lo recalcula solo mientras la tarea no está al 100%; conserva lo que ya esté en el archivo y no inventes valores.
 - "deps": lista de ids de las tareas que deben terminar antes de que esta empiece (vínculo fin-a-inicio). Usa [] cuando no haya ninguna.
 - "parentId": opcional. Id del grupo en el que está el elemento. Solo un grupo puede ser "parentId".
 - "assignee": opcional. Nombre de la persona responsable.
@@ -154,6 +157,7 @@ Cómo responder:
 - "start"：タスクを開始できる最も早い日付。形式は YYYY-MM-DD。グループを含むすべての項目で必須です。
 - "duration"：稼働日数。0 から 10000 までの整数。0 はマイルストーンです。
 - "progress"：進捗率。0 から 100 までの整数。
+- "delay"：省略可。計画上の終了日を過ぎた遅延の営業日数。0 から 10000 までの整数。タスクが 100% 未満の間は KP が自動で再計算します。ファイルにある値はそのまま残し、値を作り出さないでください。
 - "deps"：このタスクの開始前に終了している必要があるタスクの id の一覧（終了→開始の依存関係）。ない場合は [] にします。
 - "parentId"：任意。項目が属するグループの id。"parentId" にできるのはグループだけです。
 - "assignee"：任意。担当者の名前。
@@ -196,6 +200,7 @@ Cómo responder:
 - "start"：任务最早可以开始的日期，格式为 YYYY-MM-DD。所有项都必须有，包括分组。
 - "duration"：工期，以工作日计，0 到 10000 的整数。工期为 0 表示里程碑。
 - "progress"：完成百分比，0 到 100 的整数。
+- "delay"：可选。超过计划结束日的延误工作日数，0 到 10000 的整数。任务未达到 100% 时由 KP 自动重新计算；请保留文件中已有的值，不要编造。
 - "deps"：必须在本任务开始之前完成的任务的 id 列表（完成—开始关系）。没有时写 []。
 - "parentId"：可选。该项所属分组的 id。只有分组可以作为 "parentId"。
 - "assignee"：可选。负责人的姓名。

@@ -23,7 +23,7 @@ import { summarize } from '@/lib/dashboard'
 import { getLanguage, setLanguage, tr, type Language } from '@/lib/i18n'
 import { parseTypedDate, visibleIds, type FilterField, type Filters, type NameScope } from '@/lib/filter'
 import { toMspdi } from '@/lib/mspdi'
-import { duplicate, parseTaskLines, addDays, DEFAULT_COLOR, nextWorkingDay, schedule, workingDaysBetween, wouldCycle, type Task } from '@/lib/schedule'
+import { duplicate, parseTaskLines, addDays, DEFAULT_COLOR, nextWorkingDay, schedule, withDelays, workingDaysBetween, wouldCycle, type Scheduled, type Task } from '@/lib/schedule'
 import {
   canWrite, emptyProject, loadAutosave, openFile, parseProject, saveAutosave, saveFile, serialize, writeHandle,
   type Project,
@@ -59,7 +59,7 @@ const DEFAULT_AUTOSAVE_SECONDS = 30
 const systemIsDark = () => matchMedia('(prefers-color-scheme: dark)').matches
 
 // Widths of the list columns; "name" is the built-in task name column.
-const COLUMN_WIDTHS = { name: 230, assignee: 150, start: 84, end: 84, days: 56, progress: 62 }
+const COLUMN_WIDTHS = { name: 230, assignee: 150, start: 84, end: 84, days: 56, delay: 62, progress: 62 }
 type ColumnId = keyof typeof COLUMN_WIDTHS
 // titles are translated where they are drawn
 const FILTER_COLUMNS: { id: Exclude<FilterField, 'name'>; title: string; end?: boolean }[] = [
@@ -67,6 +67,7 @@ const FILTER_COLUMNS: { id: Exclude<FilterField, 'name'>; title: string; end?: b
   { id: 'start', title: 'Início', end: true },
   { id: 'end', title: 'Fim', end: true },
   { id: 'days', title: 'Dias', end: true },
+  { id: 'delay', title: 'Atraso', end: true },
   { id: 'progress', title: '%', end: true },
 ]
 // The columns that can be hidden in the settings (the task name always stays).
@@ -75,9 +76,17 @@ const LIST_COLUMNS = [
   { id: 'start', title: 'Início' },
   { id: 'end', title: 'Fim' },
   { id: 'days', title: 'Dias' },
+  { id: 'delay', title: 'Atraso' },
   { id: 'progress', title: '%' },
 ]
 const MIN_COLUMN_WIDTH = 40
+const dayMs = (iso: string) => Date.parse(`${iso}T00:00:00Z`)
+
+/** The project with every unfinished task's delay brought up to today; the same object when nothing is late. */
+const fresh = (p: Project): Project => {
+  const tasks = withDelays(p.tasks, new Set(p.holidays.map((h) => h.date)), toIso(new Date()))
+  return tasks === p.tasks ? p : { ...p, tasks }
+}
 
 /** Drag handle on a column header's edge; also works with the arrow keys, and a double click restores the default. */
 /** A list cell that turns into a field on click, so a value changes without opening the task dialog. */
@@ -298,7 +307,7 @@ function ColumnResizer({ label, side, width, onWidth, onReset }: {
 
 export default function App() {
   const [restored] = useState(loadAutosave)
-  const [project, setProject] = useState<Project>(() => restored ?? emptyProject())
+  const [project, setProject] = useState<Project>(() => fresh(restored ?? emptyProject()))
   const [autosaveSeconds, setAutosaveSeconds] = useState(() => Number(localStorage.getItem('kp:autosaveSeconds')) || DEFAULT_AUTOSAVE_SECONDS)
   // 'kp:theme' is also read by index.html before the first paint; no entry means "same as the system"
   const [theme, setTheme] = useState<Theme>(() => {
@@ -349,7 +358,8 @@ export default function App() {
 
   const change = (fn: (p: Project) => Project) => {
     dirty.current = true
-    setProject(fn)
+    // every change re-reads who is late, so the delay on screen and in the file is never stale
+    setProject((p) => fresh(fn(p)))
   }
 
   // Autosave: always to the browser's storage (survives a crash, a closed tab or
@@ -421,6 +431,8 @@ export default function App() {
           end: toLocalDate(addDays(s.end, 1)),
           allDay: true,
           progress: t.progress,
+          // share of the bar that is delay (the chart paints it red)
+          data: { late: t.duration && s.delay ? (dayMs(s.end) - dayMs(s.due)) / (dayMs(s.end) - dayMs(s.start) + 864e5) : 0 },
           color: t.color ?? DEFAULT_COLOR,
           dependencies: shown ? t.deps.filter((d) => shown.has(d)) : t.deps,
         }]
@@ -445,8 +457,8 @@ export default function App() {
     // `edit` gives the field for a task; groups are calculated, so they stay as plain text
     const cell = (
       id: ColumnId, title: string,
-      text: (t: Task, s: { start: string; end: string }) => string,
-      edit?: (t: Task, s: { start: string; end: string }) => { value: string; type: 'date' | 'number'; max?: number; commit: (v: string) => Partial<Task> },
+      text: (t: Task, s: Scheduled) => string,
+      edit?: (t: Task, s: Scheduled) => { value: string; type: 'date' | 'number'; max?: number; commit: (v: string) => Partial<Task> } | undefined,
     ): GanttColumn => ({
       id, title, width: widths[id], align: 'end', className: 'relative',
       render: ({ resource }) => {
@@ -478,6 +490,9 @@ export default function App() {
       cell('end', tr('Fim'), (_, s) => shortDate(s.end)),
       cell('days', tr('Dias'), (t, s) => String(t.group ? workingDaysBetween(s.start, s.end, holidays) : t.duration),
         (t) => ({ value: String(t.duration), type: 'number', max: 10000, commit: (v) => ({ duration: Number(v) }) })),
+      // calculated while the task is open; once it is done the number is the record, and can be corrected
+      cell('delay', tr('Atraso'), (_, s) => (s.delay ? String(s.delay) : ''),
+        (t) => (t.progress === 100 ? { value: String(t.delay ?? 0), type: 'number', max: 10000, commit: (v) => ({ delay: Number(v) || undefined }) } : undefined)),
       cell('progress', '%', (t) => (t.group ? '' : `${t.progress}%`),
         (t) => ({ value: String(t.progress), type: 'number', max: 100, commit: (v) => ({ progress: Number(v) }) })),
     ]
@@ -603,10 +618,11 @@ export default function App() {
     if (!task || !s) return false
     let patch: Partial<Task>
     if (u.source === 'resize-end') {
-      patch = { duration: Math.max(1, workingDaysBetween(s.start, toIso(addDaysToDate(u.end, -1)), holidays)) }
+      // the bar includes the late stretch, which is not part of the planned duration
+      patch = { duration: Math.max(1, workingDaysBetween(s.start, toIso(addDaysToDate(u.end, -1)), holidays) - s.delay) }
     } else if (u.source === 'resize-start') {
       const start = nextWorkingDay(toIso(u.start), holidays)
-      patch = { start, duration: Math.max(1, workingDaysBetween(start, s.end, holidays)) }
+      patch = { start, duration: Math.max(1, workingDaysBetween(start, s.due, holidays)) }
     } else {
       // a milestone is drawn at the end of its day, so its day is the one before
       patch = { start: nextWorkingDay(toIso(addDaysToDate(u.start, task.duration === 0 ? -1 : 0)), holidays) }
@@ -688,7 +704,7 @@ export default function App() {
     run(async () => {
       const file = await openFile()
       if (!file) return
-      const opened = parseProject(file.text)
+      const opened = fresh(parseProject(file.text))
       fileHandle.current = file.handle
       dirty.current = false
       setProject(opened)
@@ -892,8 +908,24 @@ export default function App() {
             </>
           }
           rowCheckboxes={false}
+          renderSummary={({ resource, progress }) => {
+            const s = sched.get(resource.id)
+            const late = s?.delay ? (dayMs(s.end) - dayMs(s.due)) / (dayMs(s.end) - dayMs(s.start) + 864e5) : 0
+            // the chart's own summary bar, plus the late stretch in red
+            return (
+              <>
+                <span aria-hidden className="bg-muted-foreground/50 absolute start-0 top-1/2 h-3 w-0.5 -translate-y-1/2 rounded-full" />
+                <span aria-hidden className={cn('absolute end-0 top-1/2 h-3 w-0.5 -translate-y-1/2 rounded-full', late ? 'bg-red-500' : 'bg-muted-foreground/50')} />
+                <div className="bg-muted-foreground/20 relative h-1.5 overflow-hidden rounded-full">
+                  {progress !== null && <div className="bg-muted-foreground/50 absolute inset-y-0 start-0 rounded-full" style={{ width: `${progress * (1 - late)}%` }} />}
+                  {late > 0 && <div data-slot="gantt-summary-late" className="absolute inset-y-0 end-0 bg-red-500/70" style={{ width: `${late * 100}%` }} />}
+                </div>
+                {progress !== null && <span className="text-muted-foreground absolute start-full top-1/2 ms-2 -translate-y-1/2 whitespace-nowrap">{progress}%</span>}
+              </>
+            )
+          }}
           displayCreateTaskHint
-          treePanel={{ width: 680, nameColumnWidth: widths.name, maxWidth: 1600 }}
+          treePanel={{ width: 744, nameColumnWidth: widths.name, maxWidth: 1600 }}
           onCreateTask={newTask}
           onEventUpdate={onEventUpdate}
           onEventDoubleClick={(o) => openTask(o.eventId)}

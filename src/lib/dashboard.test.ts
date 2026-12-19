@@ -28,7 +28,8 @@ test('summarizes status, progress, deadline, groups and people', () => {
   expect(s.late.map((l) => [l.name, l.group, l.daysLate])).toEqual([['late', 'g', 3]])
   expect(s.upcoming.map((l) => l.name)).toEqual(['todo'])
   expect(s.milestones.map((l) => [l.name, l.end])).toEqual([['ms', '2026-12-18']])
-  expect(s.groups).toEqual([{ name: 'g', start: '2026-12-07', end: '2026-12-11', total: 2, done: 1, late: 1, progress: 70 }])
+  // the late task now runs until today, and so does its group
+  expect(s.groups).toEqual([{ name: 'g', start: '2026-12-07', end: '2026-12-16', total: 2, done: 1, late: 1, progress: 70 }])
   expect(s.people.map((p) => [p.name, p.total, p.late, p.remainingDays])).toEqual([['Ana', 2, 1, 3], ['Bia', 1, 0, 4], ['', 2, 0, 2]])
 })
 

@@ -27,6 +27,7 @@ interface Row {
   summary: boolean
   start: string
   end: string
+  delay: number
 }
 
 export function toMspdi(project: Project): string {
@@ -43,7 +44,7 @@ export function toMspdi(project: Project): string {
         const outline = `${prefix}${i + 1}`
         // an empty group has no dates of its own; give it one day so the file stays valid
         const day = nextWorkingDay(task.start, holidays)
-        const span = sched.get(task.id) ?? { start: day, end: day }
+        const span = sched.get(task.id) ?? { start: day, end: day, due: day, delay: 0 }
         rows.push({ task, uid: rows.length + 1, outline, level, summary: !!task.group, ...span })
         walk(task.id, `${outline}.`, level + 1)
       })
@@ -83,8 +84,9 @@ export function toMspdi(project: Project): string {
   const tasks = rows
     .map((r) => {
       const t = r.task
-      const milestone = !r.summary && t.duration === 0
-      const days = r.summary ? workingDaysBetween(r.start, r.end, holidays) : t.duration
+      // a late milestone has run for its delay, so it leaves as a short task
+      const milestone = !r.summary && t.duration === 0 && !r.delay
+      const days = r.summary ? workingDaysBetween(r.start, r.end, holidays) : t.duration + r.delay
       // a milestone marks the end of its day
       const start = `${r.start}${milestone ? DAY_END : DAY_START}`
       // "Start no earlier than" only where the task's own date is what holds it there;

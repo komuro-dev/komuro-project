@@ -39,6 +39,7 @@ export function parseProject(text: string): Project {
       start: t.start,
       duration: int(t.duration, 0, 10000),
       progress: int(t.progress, 0, 100),
+      delay: int(t.delay, 0, 10000) || undefined,
       deps: Array.isArray(t.deps) ? t.deps.filter((x: unknown) => typeof x === 'string') : [],
       parentId: typeof t.parentId === 'string' ? t.parentId : undefined,
       assignee: (typeof t.assignee === 'string' && t.assignee.trim()) || undefined,

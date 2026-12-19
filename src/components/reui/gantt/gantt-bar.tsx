@@ -147,6 +147,8 @@ function GanttBar<TData = unknown>({
     { calendar: instance }
   )
 
+  // KP: share of the bar (0-1) that is delay, sent by the app in event.data
+  const late = Math.min(Math.max(Number((event.data as { late?: number } | undefined)?.late) || 0, 0), 1)
   const progress =
     typeof event.progress === "number"
       ? Math.min(Math.max(Math.round(event.progress), 0), 100)
@@ -363,6 +365,10 @@ function GanttBar<TData = unknown>({
           )}
         />
       )}
+      {late > 0 && !milestone && (
+        // KP: the stretch past the planned end, in red
+        <span aria-hidden data-slot="gantt-bar-late" className="pointer-events-none absolute inset-y-0 end-0 bg-red-500/60" style={{ width: `${late * 100}%` }} />
+      )}
       {progress !== null && !milestone && (
         // Chrome, not content: it is an absolutely-positioned layer BEHIND
         // whatever the bar renders, so a consumer bar (renderEvent) keeps its
@@ -373,7 +379,8 @@ function GanttBar<TData = unknown>({
           data-slot="gantt-bar-progress"
           className="pointer-events-none absolute inset-y-0 start-0 border-e border-(--gantt-event-color)/65 bg-(--gantt-event-color)/40 data-full:border-e-0"
           data-full={progress === 100 || undefined}
-          style={{ width: `${progress}%` }}
+          // KP: progress is a share of the planned part, not of the late stretch
+          style={{ width: `${progress * (1 - late)}%` }}
         />
       )}
       {progress === 100 && !consumerOwnsContent && !milestone && (

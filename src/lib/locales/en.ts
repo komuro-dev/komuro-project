@@ -266,4 +266,8 @@ export const en: Record<string, string> = {
   "{n} tarefas adicionadas.": "{n} tasks added.",
   "Para criar grupos: comece a linha com >> para abrir um grupo e com >>> para cada tarefa dentro dele. Linhas sem marca são tarefas soltas.": "To create groups: start the line with >> to open a group and with >>> for each task inside it. Lines without a mark are loose tasks.",
   "É um marco (um ponto no tempo, sem duração)": "It is a milestone (a point in time, with no duration)",
+  "Atraso": "Delay",
+  "Atraso (dias)": "Delay (days)",
+  "Calculado sozinho enquanto a tarefa não está concluída.": "Worked out automatically while the task is not finished.",
+  "ATRASO": "DELAY",
 }

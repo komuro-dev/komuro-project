@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { duplicate, parseTaskLines, endDate, nextWorkingDay, schedule, workingDaysBetween, wouldCycle, type Task } from './schedule'
+import { duplicate, parseTaskLines, endDate, nextWorkingDay, schedule, withDelays, workingDaysBetween, wouldCycle, type Task } from './schedule'
 
 const none = new Set<string>()
 const task = (id: string, start: string, duration: number, deps: string[] = [], parentId?: string): Task => ({
@@ -22,13 +22,13 @@ test('holidays are skipped', () => {
 
 test('successor starts the working day after its predecessor ends', () => {
   const s = schedule([task('b', '2026-12-01', 2, ['a']), task('a', '2026-12-17', 2)], none)
-  expect(s.get('a')).toEqual({ start: '2026-12-17', end: '2026-12-18' })
-  expect(s.get('b')).toEqual({ start: '2026-12-21', end: '2026-12-22' })
+  expect(s.get('a')).toMatchObject({ start: '2026-12-17', end: '2026-12-18' })
+  expect(s.get('b')).toMatchObject({ start: '2026-12-21', end: '2026-12-22' })
 })
 
 test('own start wins when later than predecessors; milestone sits on the last day of its predecessor', () => {
   const s = schedule([task('a', '2026-12-17', 1), task('m', '2026-12-01', 0, ['a']), task('c', '2026-12-01', 1, ['m']), task('late', '2026-12-30', 1, ['a'])], none)
-  expect(s.get('m')).toEqual({ start: '2026-12-17', end: '2026-12-17' })
+  expect(s.get('m')).toMatchObject({ start: '2026-12-17', end: '2026-12-17' })
   expect(s.get('c')!.start).toBe('2026-12-18')
   expect(s.get('late')!.start).toBe('2026-12-30')
 })
@@ -37,7 +37,7 @@ test('cycles do not hang; a group spans what is inside it', () => {
   const tasks = [task('a', '2026-12-17', 1, ['b']), task('b', '2026-12-17', 1, ['a']), { ...task('g', '2026-12-01', 1), group: true }, task('child', '2026-12-17', 2, [], 'g'), { ...task('empty', '2026-12-01', 1), group: true }]
   const s = schedule(tasks, none)
   expect(s.has('a') && s.has('b') && s.has('child')).toBe(true)
-  expect(s.get('g')).toEqual({ start: '2026-12-17', end: '2026-12-18' })
+  expect(s.get('g')).toMatchObject({ start: '2026-12-17', end: '2026-12-18' })
   expect(s.has('empty')).toBe(false)
   expect(wouldCycle(tasks, 'child', 'a')).toBe(false)
   expect(wouldCycle([task('a', '2026-12-17', 1), task('b', '2026-12-17', 1, ['a'])], 'a', 'b')).toBe(true)
@@ -85,4 +85,33 @@ test('lines typed in bulk: >> opens a group, >>> goes inside it, the rest are lo
   ])
   // nothing to be inside of yet
   expect(parseTaskLines('>>> sem grupo\nsolta')).toEqual([{ name: 'sem grupo', kind: 'task' }, { name: 'solta', kind: 'task' }])
+})
+
+test('a task not done by its end is late: it stretches to today and pushes what follows', () => {
+  // 2026-12-14 is a Monday; today is Friday the 18th
+  const tasks: Task[] = [
+    task('a', '2026-12-14', 2), // planned end Tue 15, three working days late
+    task('b', '2026-12-01', 2, ['a']),
+    { ...task('done', '2026-12-07', 2), progress: 100, delay: 4 }, // finished late: the record stays
+    { ...task('fine', '2026-12-07', 2), progress: 100 },
+    { ...task('m', '2026-12-16', 0) }, // milestone not reached
+    { ...task('g', '2026-12-01', 0), group: true },
+    task('child', '2026-12-10', 1, [], 'g'),
+  ]
+  const fresh = withDelays(tasks, none, '2026-12-18')
+  expect(fresh.map((t) => t.delay ?? 0)).toEqual([3, 0, 4, 0, 2, 0, 6])
+  const s = schedule(fresh, none)
+  expect(s.get('a')).toEqual({ start: '2026-12-14', end: '2026-12-18', due: '2026-12-15', delay: 3 })
+  expect(s.get('b')!.start).toBe('2026-12-21') // after the late end, so it is not late itself
+  expect(s.get('done')).toMatchObject({ due: '2026-12-08', end: '2026-12-14', delay: 4 })
+  expect(s.get('m')).toMatchObject({ due: '2026-12-16', end: '2026-12-18' })
+  expect(s.get('g')).toMatchObject({ start: '2026-12-10', due: '2026-12-10', end: '2026-12-18', delay: 6 })
+  // a group is late by what the delays inside it cost, even when its last task is one that was only pushed
+  const chain = withDelays([{ ...task('g', '2026-12-01', 0), group: true }, task('a', '2026-12-14', 2, [], 'g'), task('b', '2026-12-01', 2, ['a'], 'g')], none, '2026-12-18')
+  expect(schedule(chain, none).get('g')).toEqual({ start: '2026-12-14', end: '2026-12-22', due: '2026-12-17', delay: 3 })
+  // nothing to update the second time, and a task fixed by a longer plan stops being late
+  expect(withDelays(fresh, none, '2026-12-18')).toBe(fresh)
+  expect(withDelays(fresh.map((t) => (t.id === 'a' ? { ...t, duration: 5 } : t)), none, '2026-12-18')[0].delay).toBeUndefined()
+  // on a weekend nothing gets later than it was on Friday
+  expect(withDelays(tasks, none, '2026-12-20')[0].delay).toBe(3)
 })
