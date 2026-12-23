@@ -393,4 +393,5 @@ export const ja: Record<string, string> = {
   "Ativar": "有効にする",
   "Inativa pelo grupo acima": "上位グループにより無効",
   "Desativar": "無効にする",
+  "Em uma coluna muito estreita, as datas e os números não passam mais por cima da coluna ao lado.": "列の幅をとても狭くしても、日付や数値が隣の列に重ならなくなりました。",
 }

@@ -17,6 +17,7 @@ export const RELEASES: Release[] = [
       "Janela “Novidades”: o sino no canto mostra o que mudou em cada publicação e avisa quando há algo novo.",
     ],
     fixes: [
+      "Em uma coluna muito estreita, as datas e os números não passam mais por cima da coluna ao lado.",
     ],
   },
   {

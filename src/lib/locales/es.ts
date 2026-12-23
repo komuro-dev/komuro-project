@@ -393,4 +393,5 @@ export const es: Record<string, string> = {
   "Ativar": "Activar",
   "Inativa pelo grupo acima": "Inactiva por el grupo superior",
   "Desativar": "Desactivar",
+  "Em uma coluna muito estreita, as datas e os números não passam mais por cima da coluna ao lado.": "En una columna muy estrecha, las fechas y los números ya no se montan sobre la columna de al lado.",
 }

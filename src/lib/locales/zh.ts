@@ -393,4 +393,5 @@ export const zh: Record<string, string> = {
   "Ativar": "启用",
   "Inativa pelo grupo acima": "因上级分组而停用",
   "Desativar": "停用",
+  "Em uma coluna muito estreita, as datas e os números não passam mais por cima da coluna ao lado.": "列宽很窄时，日期和数字不再压到相邻的列上。",
 }
