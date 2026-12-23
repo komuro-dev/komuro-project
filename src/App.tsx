@@ -538,7 +538,7 @@ export default function App() {
         const s = sched.get(resource.id)
         if (!t || !s) return null
         const e = !REPORT && !t.group && edit?.(t, s)
-        if (!e) return <span className="px-1 tabular-nums">{text(t, s)}</span>
+        if (!e) return <span className="min-w-0 truncate px-1 tabular-nums">{text(t, s)}</span>
         return <InlineCell label={tr('{field} de {task}', { field: title, task: t.name })} text={text(t, s)} value={e.value} type={e.type} max={e.max} onCommit={(v) => patch(t.id, e.commit(v))} />
       },
     })
@@ -578,7 +578,7 @@ export default function App() {
           const s = sched.get(resource.id)
           if (!was || !s) return null
           const n = variance(was[1], s.end, holidays)
-          return <span title={tr('Fim na linha de base: {date}', { date: shortDate(was[1]) })} className={cn('px-1 tabular-nums', n > 0 ? 'text-red-600 dark:text-red-400' : n < 0 && 'text-green-600 dark:text-green-400')}>{n > 0 ? `+${n}` : n}</span>
+          return <span title={tr('Fim na linha de base: {date}', { date: shortDate(was[1]) })} className={cn('min-w-0 truncate px-1 tabular-nums', n > 0 ? 'text-red-600 dark:text-red-400' : n < 0 && 'text-green-600 dark:text-green-400')}>{n > 0 ? `+${n}` : n}</span>
         },
       })
     return all

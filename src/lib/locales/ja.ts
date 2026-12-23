@@ -344,4 +344,5 @@ export const ja: Record<string, string> = {
   "Novidades e sobre o KP (há novidades)": "新着情報とKPについて（新着あり）",
   "No Dashboard, cada grupo abre para mostrar os subgrupos e as tarefas de dentro.": "ダッシュボードで、各グループを開いて中のサブグループとタスクを確認できます。",
   "Janela “Novidades”: o sino no canto mostra o que mudou em cada publicação e avisa quando há algo novo.": "「新着情報」ウィンドウ：右上のベルで各リリースの変更点を確認でき、新着があると知らせます。",
+  "Em uma coluna muito estreita, as datas e os números não passam mais por cima da coluna ao lado.": "列の幅をとても狭くしても、日付や数値が隣の列に重ならなくなりました。",
 }

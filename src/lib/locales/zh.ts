@@ -344,4 +344,5 @@ export const zh: Record<string, string> = {
   "Novidades e sobre o KP (há novidades)": "更新内容与关于 KP（有新内容）",
   "No Dashboard, cada grupo abre para mostrar os subgrupos e as tarefas de dentro.": "在仪表板中，每个分组都可以展开，查看其中的子分组和任务。",
   "Janela “Novidades”: o sino no canto mostra o que mudou em cada publicação e avisa quando há algo novo.": "“更新内容”窗口：角落的铃铛显示每次发布的变化，并在有新内容时提醒你。",
+  "Em uma coluna muito estreita, as datas e os números não passam mais por cima da coluna ao lado.": "列宽很窄时，日期和数字不再压到相邻的列上。",
 }

@@ -344,4 +344,5 @@ export const es: Record<string, string> = {
   "Novidades e sobre o KP (há novidades)": "Novedades y acerca de KP (hay novedades)",
   "No Dashboard, cada grupo abre para mostrar os subgrupos e as tarefas de dentro.": "En el Dashboard, cada grupo se abre para mostrar los subgrupos y las tareas que contiene.",
   "Janela “Novidades”: o sino no canto mostra o que mudou em cada publicação e avisa quando há algo novo.": "Ventana “Novedades”: la campana de la esquina muestra qué cambió en cada publicación y avisa cuando hay algo nuevo.",
+  "Em uma coluna muito estreita, as datas e os números não passam mais por cima da coluna ao lado.": "En una columna muy estrecha, las fechas y los números ya no se montan sobre la columna de al lado.",
 }
