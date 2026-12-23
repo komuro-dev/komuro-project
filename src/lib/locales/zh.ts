@@ -392,7 +392,7 @@ export const zh: Record<string, string> = {
   "Inativa (fica na lista, mas não conta no plano)": "停用（保留在列表中，但不计入计划）",
   "Mais {n} inativas, fora destes números.": "另有 {n} 个已停用，不计入这些数字。",
   "Inativa: não conta no plano": "已停用：不计入计划",
-  "Ativar (volta a contar no plano)": "启用（重新计入计划）",
+  "Ativar": "启用",
   "Inativa pelo grupo acima": "因上级分组而停用",
-  "Desativar (sai do plano, fica na lista)": "停用（移出计划，保留在列表中）",
+  "Desativar": "停用",
 }

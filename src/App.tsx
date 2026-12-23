@@ -823,9 +823,9 @@ export default function App() {
     change((p) => ({ ...p, tasks: p.tasks.map((t) => (rows.has(t.id) ? { ...t, inactive: on || undefined } : t)) }))
   }
   const inactiveEntry = (t: Task): Entry =>
-    t.inactive ? { label: tr('Ativar (volta a contar no plano)'), icon: PowerIcon, shortcut: 'I', onSelect: setInactive([t.id], false) }
+    t.inactive ? { label: tr('Ativar'), icon: PowerIcon, shortcut: 'I', onSelect: setInactive([t.id], false) }
     : idle.has(t.id) ? { label: tr('Inativa pelo grupo acima'), icon: PowerOffIcon, disabled: true }
-    : { label: tr('Desativar (sai do plano, fica na lista)'), icon: PowerOffIcon, shortcut: 'I', onSelect: setInactive([t.id], true) }
+    : { label: tr('Desativar'), icon: PowerOffIcon, shortcut: 'I', onSelect: setInactive([t.id], true) }
   const shiftEntry = (ids: string[]): Entry => ({ label: tr('Deslocar datas…'), icon: MoveHorizontalIcon, onSelect: later(() => setShiftFor(ids)) })
 
   const menuFor = (id: string): Entry[] => {
@@ -842,8 +842,8 @@ export default function App() {
         { label: tr('Criar grupo com a seleção…'), icon: FolderPlusIcon, onSelect: later(() => newGroupAt(undefined, ids)) },
         colorMenu(ids), shiftEntry(ids),
         'separator',
-        { label: tr('Desativar (sai do plano, fica na lista)'), icon: PowerOffIcon, shortcut: 'I', onSelect: setInactive(ids, true) },
-        { label: tr('Ativar (volta a contar no plano)'), icon: PowerIcon, onSelect: setInactive(ids, false) },
+        { label: tr('Desativar'), icon: PowerOffIcon, shortcut: 'I', onSelect: setInactive(ids, true) },
+        { label: tr('Ativar'), icon: PowerIcon, onSelect: setInactive(ids, false) },
         'separator',
         { label: tr('Duplicar'), icon: CopyIcon, onSelect: () => duplicateMany(ids) },
         'separator',

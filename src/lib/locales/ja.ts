@@ -392,7 +392,7 @@ export const ja: Record<string, string> = {
   "Inativa (fica na lista, mas não conta no plano)": "無効（一覧には残りますが、計画には含まれません）",
   "Mais {n} inativas, fora destes números.": "ほかに無効 {n} 件（これらの数値には含まれません）。",
   "Inativa: não conta no plano": "無効：計画に含まれません",
-  "Ativar (volta a contar no plano)": "有効にする（計画に戻す）",
+  "Ativar": "有効にする",
   "Inativa pelo grupo acima": "上位グループにより無効",
-  "Desativar (sai do plano, fica na lista)": "無効にする（計画から外し、一覧に残す）",
+  "Desativar": "無効にする",
 }

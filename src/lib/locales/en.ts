@@ -392,7 +392,7 @@ export const en: Record<string, string> = {
   "Inativa (fica na lista, mas não conta no plano)": "Inactive (stays in the list, but does not count in the plan)",
   "Mais {n} inativas, fora destes números.": "{n} more inactive, left out of these numbers.",
   "Inativa: não conta no plano": "Inactive: does not count in the plan",
-  "Ativar (volta a contar no plano)": "Activate (counts in the plan again)",
+  "Ativar": "Activate",
   "Inativa pelo grupo acima": "Inactive because of the group above",
-  "Desativar (sai do plano, fica na lista)": "Inactivate (leaves the plan, stays in the list)",
+  "Desativar": "Inactivate",
 }

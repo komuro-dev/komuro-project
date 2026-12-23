@@ -392,7 +392,7 @@ export const es: Record<string, string> = {
   "Inativa (fica na lista, mas não conta no plano)": "Inactiva (queda en la lista, pero no cuenta en el plan)",
   "Mais {n} inativas, fora destes números.": "{n} inactivas más, fuera de estos números.",
   "Inativa: não conta no plano": "Inactiva: no cuenta en el plan",
-  "Ativar (volta a contar no plano)": "Activar (vuelve a contar en el plan)",
+  "Ativar": "Activar",
   "Inativa pelo grupo acima": "Inactiva por el grupo superior",
-  "Desativar (sai do plano, fica na lista)": "Desactivar (sale del plan, queda en la lista)",
+  "Desativar": "Desactivar",
 }
