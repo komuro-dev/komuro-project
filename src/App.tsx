@@ -117,6 +117,8 @@ function useEvent<F extends (...args: any[]) => any>(fn: F): F {
   return useCallback(((...args) => latest.current(...args)) as F, [])
 }
 const never = () => false
+/** A project comes on screen with its groups closed: only what is open is drawn, which keeps a large project light. */
+const groupIds = (tasks: Task[] = []) => tasks.filter((t) => t.group).map((t) => t.id)
 const CHART_CLASSES = { dependencies: 'z-[5]' }
 
 function InlineCell({ label, text, value, type = 'text', options, max, align = 'end', onCommit }: {
@@ -400,7 +402,7 @@ export default function App() {
   const [aiOpen, setAiOpen] = useState(false)
   const [view, setView] = useState<'gantt' | 'dashboard'>(REPORT ? 'dashboard' : 'gantt')
   const [selectedLink, setSelectedLink] = useState<{ fromId: string; toId: string } | null>(null)
-  const [collapsed, setCollapsed] = useState<string[]>([])
+  const [collapsed, setCollapsed] = useState<string[]>(() => groupIds(book.projects[0]?.tasks))
   const [widths, setWidths] = useState<typeof COLUMN_WIDTHS>(() => {
     try {
       return { ...COLUMN_WIDTHS, ...JSON.parse(localStorage.getItem('kp:columns') ?? '{}') }
@@ -981,7 +983,7 @@ export default function App() {
       fileHandle.current = file.handle
       dirty.current = false
       setBook(opened)
-      selectTab(0)
+      selectTab(0, opened)
       saveAutosave(opened)
       setStatus(tr('“{name}” aberto.', { name: opened.projects.map((p) => p.name).join(', ') }))
     })
@@ -1001,6 +1003,7 @@ export default function App() {
     fileHandle.current = undefined
     // the baseline was about the tasks that are leaving
     change((p) => ({ ...p, name, tasks: imported, baseline: undefined }))
+    setCollapsed(groupIds(imported))
     setImportOpen(false)
     setError('')
     setStatus(tr('{n} tarefas importadas de “{name}”.', { n: imported.filter((t) => !t.group).length, name }))
@@ -1010,7 +1013,7 @@ export default function App() {
   const importBook = (imported: Book) => {
     fileHandle.current = undefined
     changeBook(() => imported)
-    selectTab(0)
+    selectTab(0, imported)
     setAiOpen(false)
     setError('')
     setStatus(tr('“{name}” importado.', { name: imported.projects.map((p) => p.name).join(', ') }))
@@ -1046,10 +1049,10 @@ export default function App() {
   }
 
   // what belongs to one project's screen does not follow to another
-  const selectTab = (index: number) => {
+  const selectTab = (index: number, from: Book = book) => {
     setTab(index)
     setFilters({})
-    setCollapsed([])
+    setCollapsed(groupIds(from.projects[index]?.tasks))
     setSelectedLink(null)
     setEditing(null)
   }
@@ -1062,8 +1065,9 @@ export default function App() {
   const removeTab = (index: number) => {
     const { name, tasks: inside } = book.projects[index]
     if (inside.length && !confirm(tr('Excluir o projeto “{name}” e as {n} tarefas e grupos dele?', { name, n: inside.length }))) return
+    const left = { ...book, projects: book.projects.filter((_, i) => i !== index) }
     changeBook((b) => ({ ...b, projects: b.projects.filter((_, i) => i !== index) }))
-    selectTab(active > index || active === book.projects.length - 1 ? Math.max(0, active - 1) : active)
+    selectTab(active > index || active === book.projects.length - 1 ? Math.max(0, active - 1) : active, left)
   }
 
   // The plan as it stands now, kept to compare with what it becomes.
@@ -1137,7 +1141,7 @@ export default function App() {
                 <Button size="icon-xs" variant="ghost" title={tr('Abrir todos os grupos')} aria-label={tr('Abrir todos os grupos')} onClick={() => setCollapsed([])}>
                   <ChevronsUpDownIcon />
                 </Button>
-                <Button size="icon-xs" variant="ghost" title={tr('Fechar todos os grupos')} aria-label={tr('Fechar todos os grupos')} onClick={() => setCollapsed(tasks.filter((t) => t.group).map((t) => t.id))}>
+                <Button size="icon-xs" variant="ghost" title={tr('Fechar todos os grupos')} aria-label={tr('Fechar todos os grupos')} onClick={() => setCollapsed(groupIds(tasks))}>
                   <ChevronsDownUpIcon />
                 </Button>
                 {filterField('name', tr('Tarefas'))}
