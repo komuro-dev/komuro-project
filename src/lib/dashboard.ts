@@ -1,4 +1,4 @@
-import { addDays, calendarOf, calendars, schedule, variance, workingDaysBetween, type Task } from './schedule'
+import { addDays, calendarOf, calendars, schedule, variance, workingDaysBetween, type Task, inactiveIds } from './schedule'
 import type { Book, Project } from './storage'
 
 export type Status = 'done' | 'late' | 'running' | 'todo'
@@ -40,9 +40,11 @@ export function summarize(project: Project, today: string) {
     return t
   }
 
+  const off = inactiveIds(project.tasks)
   const leaves = project.tasks.flatMap((task) => {
     const s = sched.get(task.id)
-    if (task.group || !s) return []
+    // what is out of the plan is counted apart and left out of every number
+    if (task.group || !s || off.has(task.id)) return []
     const status: Status =
       task.progress >= 100 ? 'done' : s.due < today ? 'late' : s.start <= today || task.progress > 0 ? 'running' : 'todo'
     // share of the task that should be done by the end of yesterday
@@ -122,6 +124,7 @@ export function summarize(project: Project, today: string) {
     elapsedDays,
     remainingDays: totalDays - elapsedDays,
     total: leaves.length,
+    inactive: project.tasks.filter((t) => !t.group && off.has(t.id)).length,
     progress: progressOf(leaves),
     planned: pct(leaves.reduce((n, l) => n + weight(l) * l.planned, 0), leaves.reduce((n, l) => n + weight(l), 0)),
     counts: { done: count(leaves, 'done'), late: count(leaves, 'late'), running: count(leaves, 'running'), todo: count(leaves, 'todo') },

@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { addDays as addDaysToDate, format } from 'date-fns'
 import { enUS, es, ja, ptBR, zhCN } from 'date-fns/locale'
-import { ChartNoAxesGanttIcon, ChevronDownIcon, LayoutDashboardIcon, ChevronsDownUpIcon, ChevronsUpDownIcon, FileDownIcon, FilterXIcon, FileSpreadsheetIcon, FolderOpenIcon, FolderPlusIcon, BellIcon, CheckIcon, CopyIcon, DiamondIcon, FolderInputIcon, MoveHorizontalIcon, PaletteIcon, PencilIcon, RotateCcwIcon, Trash2Icon, UserIcon, UnlinkIcon, ListChecksIcon, MoonIcon, PlusIcon, SaveIcon, SettingsIcon, SparklesIcon, SunIcon, FilePlusIcon, XIcon, HistoryIcon, SnowflakeIcon } from 'lucide-react'
+import { ChartNoAxesGanttIcon, ChevronDownIcon, LayoutDashboardIcon, ChevronsDownUpIcon, ChevronsUpDownIcon, FileDownIcon, FilterXIcon, FileSpreadsheetIcon, FolderOpenIcon, FolderPlusIcon, BellIcon, PowerIcon, PowerOffIcon, CheckIcon, CopyIcon, DiamondIcon, FolderInputIcon, MoveHorizontalIcon, PaletteIcon, PencilIcon, RotateCcwIcon, Trash2Icon, UserIcon, UnlinkIcon, ListChecksIcon, MoonIcon, PlusIcon, SaveIcon, SettingsIcon, SparklesIcon, SunIcon, FilePlusIcon, XIcon, HistoryIcon, SnowflakeIcon } from 'lucide-react'
 
 import { Gantt, type GanttColumn } from '@/components/reui/gantt/gantt'
 import { GanttNav } from '@/components/reui/gantt/gantt-nav'
@@ -29,7 +29,7 @@ import { toMspdi } from '@/lib/mspdi'
 import { groupTogether, moveInto, patchTasks, removeTasks, shiftDates, tasksIn, tops } from '@/lib/bulk'
 import { RELEASES } from '@/lib/releases'
 import { embedded, fromReport, reportHtml } from '@/lib/report'
-import { duplicate, groupProgress, parseTaskLines, addDays, calendarOf, calendars, daysOf, variance, DEFAULT_COLOR, nextWorkingDay, schedule, withDelays, workingDaysBetween, wouldCycle, type Scheduled, type Task } from '@/lib/schedule'
+import { duplicate, groupProgress, parseTaskLines, addDays, calendarOf, calendars, daysOf, variance, DEFAULT_COLOR, nextWorkingDay, schedule, withDelays, workingDaysBetween, wouldCycle, type Scheduled, type Task, inactiveIds } from '@/lib/schedule'
 import {
   canWrite, emptyBook, loadAutosave, openFile, parseBook, projectOf, saveAutosave, saveFile, serialize, writeHandle,
   type Book, type Project,
@@ -66,6 +66,7 @@ const DEFAULT_AUTOSAVE_SECONDS = 30
 const systemIsDark = () => matchMedia('(prefers-color-scheme: dark)').matches
 
 // Widths of the list columns; "name" is the built-in task name column.
+const INACTIVE_COLOR = '#9ca3af'
 const COLUMN_WIDTHS = { name: 230, assignee: 150, start: 84, end: 84, days: 56, delay: 62, progress: 62, variance: 66 }
 type ColumnId = keyof typeof COLUMN_WIDTHS
 // titles are translated where they are drawn
@@ -497,6 +498,7 @@ export default function App() {
     return level()
   }, [tasks, shown, baseline])
 
+  const idle = useMemo(() => inactiveIds(tasks), [tasks])
   const events = useMemo(
     () =>
       tasks.flatMap((t): GanttEvent[] => {
@@ -519,11 +521,13 @@ export default function App() {
           progress: t.progress,
           // share of the bar that is delay (the chart paints it red)
           data: { late: t.duration && s.delay ? (dayMs(s.end) - dayMs(s.due)) / (dayMs(s.end) - dayMs(s.start) + 864e5) : 0 },
-          color: t.color ?? DEFAULT_COLOR,
-          dependencies: shown ? t.deps.filter((d) => shown.has(d)) : t.deps,
+          // out of the plan: drawn in grey, whatever its own color
+          color: idle.has(t.id) ? INACTIVE_COLOR : (t.color ?? DEFAULT_COLOR),
+          // a link from an inactive task holds nothing, so it is not drawn (it would show as a broken link)
+          dependencies: t.deps.filter((d) => (!shown || shown.has(d)) && (!idle.has(d) || idle.has(t.id))),
         }]
       }),
-    [tasks, sched, shown, baseline],
+    [tasks, sched, shown, baseline, idle],
   )
 
   const taskById = useMemo(() => new Map(tasks.map((t) => [t.id, t])), [tasks])
@@ -807,6 +811,15 @@ export default function App() {
     label: tr('Cor'), icon: PaletteIcon,
     items: [...taskColors().map((c) => ({ label: c.label, swatch: c.value, onSelect: patchMany(ids, () => ({ color: c.value })) })), 'separator', { label: tr('Outra cor…'), icon: PaletteIcon, onSelect: later(() => setColorFor(ids)) }],
   })
+  // the mark sits on the rows as picked: on a group it covers what is inside
+  const setInactive = (ids: string[], on: boolean) => () => {
+    const rows = new Set(tops(tasks, ids))
+    change((p) => ({ ...p, tasks: p.tasks.map((t) => (rows.has(t.id) ? { ...t, inactive: on || undefined } : t)) }))
+  }
+  const inactiveEntry = (t: Task): Entry =>
+    t.inactive ? { label: tr('Ativar (volta a contar no plano)'), icon: PowerIcon, onSelect: setInactive([t.id], false) }
+    : idle.has(t.id) ? { label: tr('Inativa pelo grupo acima'), icon: PowerOffIcon, disabled: true }
+    : { label: tr('Desativar (sai do plano, fica na lista)'), icon: PowerOffIcon, onSelect: setInactive([t.id], true) }
   const shiftEntry = (ids: string[]): Entry => ({ label: tr('Deslocar datas…'), icon: MoveHorizontalIcon, onSelect: later(() => setShiftFor(ids)) })
 
   const menuFor = (id: string): Entry[] => {
@@ -823,6 +836,9 @@ export default function App() {
         { label: tr('Criar grupo com a seleção…'), icon: FolderPlusIcon, onSelect: later(() => newGroupAt(undefined, ids)) },
         colorMenu(ids), shiftEntry(ids),
         'separator',
+        { label: tr('Desativar (sai do plano, fica na lista)'), icon: PowerOffIcon, onSelect: setInactive(ids, true) },
+        { label: tr('Ativar (volta a contar no plano)'), icon: PowerIcon, onSelect: setInactive(ids, false) },
+        'separator',
         { label: tr('Duplicar'), icon: CopyIcon, onSelect: () => duplicateMany(ids) },
         'separator',
         { label: tr('Excluir'), icon: Trash2Icon, danger: true, onSelect: () => deleteMany(ids) },
@@ -837,6 +853,7 @@ export default function App() {
         { label: tr('Adicionar tarefa dentro'), icon: PlusIcon, onSelect: later(() => newTaskAt(id)) },
         { label: tr('Adicionar subgrupo'), icon: FolderPlusIcon, onSelect: later(() => newGroupAt(id)) },
         moveMenu(ids),
+        inactiveEntry(t),
         ...end,
       ]
     return [
@@ -846,6 +863,7 @@ export default function App() {
       t.duration === 0 ? { label: tr('Transformar em tarefa'), icon: DiamondIcon, onSelect: patchMany(ids, () => ({ duration: 1 })) } : { label: tr('Transformar em marco'), icon: DiamondIcon, onSelect: patchMany(ids, () => ({ duration: 0 })) },
       'separator',
       assignMenu(ids), moveMenu(ids), colorMenu(ids), shiftEntry(ids),
+      inactiveEntry(t),
       'separator',
       { label: tr('Adicionar tarefa abaixo'), icon: PlusIcon, onSelect: later(() => newTaskAt(t.parentId, id)) },
       ...end,
@@ -1218,6 +1236,12 @@ export default function App() {
           renderBarExtra={REPORT ? undefined : ({ occurrence }) => <LinkHandle milestone={taskById.get(occurrence.event.id)?.duration === 0} onLink={(toId) => linkTasks(occurrence.event.id, toId)} />}
           selectedDependency={selectedLink ? `${selectedLink.fromId}>${selectedLink.toId}` : undefined}
           onDependencySelect={REPORT ? undefined : selectLink}
+          rollsUp={(groupId, rowId) => !idle.has(rowId) || idle.has(groupId)}
+          renderResourceLabel={({ resource }) => (
+            <span className={cn('truncate', idle.has(resource.id) && 'text-muted-foreground line-through')} title={idle.has(resource.id) ? tr('Inativa: não conta no plano') : undefined}>
+              {resource.title}
+            </span>
+          )}
           onDependencyMenu={REPORT ? undefined : (link, e) => setLinkMenu({ ...link, x: e.clientX, y: e.clientY })}
           // built only when a menu opens: there is one per row and per bar
           renderResourceMenu={REPORT ? undefined : ({ resource }) => <RowMenu build={() => menuFor(resource.id)} />}

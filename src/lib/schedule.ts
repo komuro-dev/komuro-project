@@ -27,6 +27,22 @@ export interface Task {
    * (see `withDelays`); once it reaches 100% the number stays as the record of how late it finished.
    */
   delay?: number
+  /**
+   * Kept in the list but out of the plan: it is never late, pushes nothing after it and does not count in the
+   * groups above it or in the dashboard. On a group it covers everything inside (see `inactiveIds`).
+   */
+  inactive?: boolean
+}
+
+/** Every task and group that is out of the plan: marked inactive itself, or inside an inactive group at any depth. */
+export function inactiveIds(tasks: Task[]): Set<string> {
+  const off = new Set(tasks.filter((t) => t.inactive).map((t) => t.id))
+  // children come after their parent often but not always, so loop until stable
+  for (let before = -1; off.size && before !== off.size; ) {
+    before = off.size
+    for (const t of tasks) if (t.parentId !== undefined && off.has(t.parentId)) off.add(t.id)
+  }
+  return off
 }
 
 export const DEFAULT_COLOR = '#3b82f6'
@@ -174,6 +190,7 @@ export const variance = (planned: string, actual: string, holidays: ReadonlySet<
 export function schedule(tasks: Task[], general: ReadonlySet<string>, today?: string, personal?: Personal): Map<string, Scheduled> {
   const byId = new Map(tasks.map((t) => [t.id, t]))
   const out = new Map<string, Scheduled>()
+  const off = inactiveIds(tasks)
   // where each task would end if nothing had ever been late: what a group's delay is measured against
   const plan = new Map<string, string>()
 
@@ -184,7 +201,8 @@ export function schedule(tasks: Task[], general: ReadonlySet<string>, today?: st
     for (const depId of t.deps) {
       // not placed: a group, a missing task, or a task further up a cycle. Ignored as predecessor.
       const s = out.get(depId)
-      if (!s) continue
+      // an inactive task holds nothing back, unless both are out of the plan together
+      if (!s || (off.has(depId) && !off.has(t.id))) continue
       // a milestone marks the end of its day, so it sits on its predecessor's last day
       const after = t.duration === 0 ? s.end : addDays(s.end, 1)
       if (after > start) start = after
@@ -194,7 +212,7 @@ export function schedule(tasks: Task[], general: ReadonlySet<string>, today?: st
     const holidays = calendarOf(t, general, personal)
     start = nextWorkingDay(start, holidays)
     const due = endDate(start, t.duration, holidays)
-    const delay = today && t.progress < 100 ? (due < today ? workingDaysBetween(addDays(due, 1), today, holidays) : 0) : (t.delay ?? 0)
+    const delay = off.has(t.id) ? 0 : today && t.progress < 100 ? (due < today ? workingDaysBetween(addDays(due, 1), today, holidays) : 0) : (t.delay ?? 0)
     out.set(t.id, { start, end: addWorkingDays(due, delay, holidays), due, delay })
     plan.set(t.id, endDate(nextWorkingDay(planStart, holidays), t.duration, holidays))
   }
@@ -225,6 +243,8 @@ export function schedule(tasks: Task[], general: ReadonlySet<string>, today?: st
     const seen = new Set<string>()
     for (let p = t.parentId; p && !seen.has(p); p = byId.get(p)?.parentId) {
       seen.add(p)
+      // an inactive task shows only in groups that are out of the plan with it
+      if (off.has(t.id) && !off.has(p)) continue
       const span = out.get(p)
       const planned = plan.get(t.id)!
       out.set(p, span ? { ...span, start: s.start < span.start ? s.start : span.start, end: s.end > span.end ? s.end : span.end, due: planned > span.due ? planned : span.due } : { ...s, due: planned })
@@ -244,12 +264,14 @@ export function schedule(tasks: Task[], general: ReadonlySet<string>, today?: st
  */
 export function groupProgress(tasks: Task[]): Map<string, number> {
   const byId = new Map(tasks.map((t) => [t.id, t]))
+  const off = inactiveIds(tasks)
   const sums = new Map<string, { weighted: number; weight: number; plain: number; count: number }>()
   for (const t of tasks) {
     if (t.group) continue
     const seen = new Set<string>()
     for (let p = t.parentId; p && !seen.has(p); p = byId.get(p)?.parentId) {
       seen.add(p)
+      if (off.has(t.id) && !off.has(p)) continue
       const s = sums.get(p) ?? { weighted: 0, weight: 0, plain: 0, count: 0 }
       s.weighted += t.duration * t.progress
       s.weight += t.duration
@@ -267,8 +289,11 @@ export function groupProgress(tasks: Task[]): Map<string, number> {
  */
 export function withDelays(tasks: Task[], holidays: ReadonlySet<string>, today: string, personal?: Personal): Task[] {
   const sched = schedule(tasks, holidays, today, personal)
+  const off = inactiveIds(tasks)
   let changed = false
   const next = tasks.map((t) => {
+    // out of the plan: whatever delay it had recorded stays as it was, for when it comes back
+    if (off.has(t.id)) return t
     const delay = t.group ? 0 : (sched.get(t.id)?.delay ?? 0)
     if ((t.delay ?? 0) === delay) return t
     changed = true

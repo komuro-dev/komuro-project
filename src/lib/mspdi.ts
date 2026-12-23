@@ -1,6 +1,6 @@
 // Export to MSPDI, the Microsoft Project XML format (also read by ProjectLibre and GanttProject).
 // Export only: the JSON file stays the format the site reopens.
-import { calendarOf, calendars, daysOf, nextWorkingDay, schedule, workingDaysBetween, type Task } from './schedule'
+import { calendarOf, calendars, daysOf, nextWorkingDay, schedule, workingDaysBetween, type Task, inactiveIds } from './schedule'
 import type { Project } from './storage'
 
 // Standard MS Project day: 08:00-12:00 and 13:00-17:00, 8 hours.
@@ -56,6 +56,7 @@ export function toMspdi(project: Project): string {
     start: rows.reduce((min, r) => (!min || r.start < min ? r.start : min), ''),
     end: rows.reduce((max, r) => (r.end > max ? r.end : max), ''),
   }
+  const idle = inactiveIds(rows.map((r) => r.task))
   const uidOf = new Map(rows.filter((r) => !r.summary).map((r) => [r.task.id, r.uid]))
 
   const tag = (name: string, value: string | number) => `<${name}>${typeof value === 'string' ? escapeXml(value) : value}</${name}>`
@@ -108,7 +109,8 @@ export function toMspdi(project: Project): string {
         (r.summary ? '' : tag('PercentComplete', t.progress)) +
         `${tag('ConstraintType', pinned ? 4 : 0)}${tag('CalendarUID', -1)}` +
         (pinned ? tag('ConstraintDate', start) : '') +
-        `${links}</Task>`
+        // MS Project marks every task inside an inactive summary as inactive too, so each one carries it
+        `${tag('Active', idle.has(t.id) ? 0 : 1)}${links}</Task>`
       )
     })
     .join('\n')

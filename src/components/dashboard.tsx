@@ -119,6 +119,7 @@ export function Dashboard({ summary: s, byProject }: { summary: Summary; /** The
 
       <Card title={tr('Tarefas')}>
         <p className="mb-3 text-3xl font-semibold tabular-nums">{s.total}</p>
+        {s.inactive > 0 && <p className="text-muted-foreground mb-3 text-xs">{tr('Mais {n} inativas, fora destes números.', { n: s.inactive })}</p>}
         <div className="bg-muted mb-3 flex h-2 gap-0.5 overflow-hidden rounded-full" role="img" aria-label={tr('Tarefas por situação')}>
           {statuses.filter((o) => s.counts[o.key]).map((o) => (
             <div key={o.key} style={{ width: `${(s.counts[o.key] / s.total) * 100}%`, backgroundColor: o.color }} />

@@ -85,6 +85,7 @@ function parseTasks(list: any[], bad: () => Error): Task[] {
       parentId: typeof t.parentId === 'string' ? t.parentId : undefined,
       assignee: (typeof t.assignee === 'string' && t.assignee.trim()) || undefined,
       color: typeof t.color === 'string' && /^#[0-9a-f]{6}$/i.test(t.color) ? t.color : undefined,
+      inactive: t.inactive === true || undefined,
     }
   })
   // a parent that is missing or loops back would hide the task from the tree

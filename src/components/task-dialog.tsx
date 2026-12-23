@@ -89,6 +89,10 @@ export function TaskDialog({ task, tasks, onSave, onAddMany, onDelete, onDuplica
             <Switch checked={isGroup} disabled={isGroup && hasInside} onCheckedChange={(on) => set({ group: on || undefined })} />
             {isGroup && hasInside ? tr('É um grupo (esvazie o grupo para voltar a ser tarefa)') : tr('É um grupo')}
           </Label>
+          <Label className="font-normal">
+            <Switch checked={!!t.inactive} onCheckedChange={(on) => set({ inactive: on || undefined })} />
+            {isGroup ? tr('Inativo (fica na lista, mas o grupo e tudo dentro dele não contam no plano)') : tr('Inativa (fica na lista, mas não conta no plano)')}
+          </Label>
 
           {!isGroup && (
             <Label className="font-normal">

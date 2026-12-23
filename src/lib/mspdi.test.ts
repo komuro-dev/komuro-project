@@ -94,3 +94,10 @@ test("a person's days off become that resource's own calendar", () => {
   // Ana ends Mon 28 (her day off, Christmas and the weekend skipped); Bia on Thu 24
   expect([...out.matchAll(/<Finish>(.*?)T/g)].map((m) => m[1])).toEqual(['2026-12-28', '2026-12-24'])
 })
+
+test('inactive tasks leave as inactive, with everything inside an inactive group', () => {
+  const t = (id: string, x: Partial<Task> = {}): Task => ({ id, name: id, start: '2026-12-14', duration: 1, progress: 0, deps: [], ...x })
+  const xml = toMspdi({ name: 'P', holidays: [], tasks: [t('g', { group: true, inactive: true }), t('a', { parentId: 'g' }), t('b'), t('c', { inactive: true })] })
+  const active = [...xml.matchAll(/<Name>(\w)<\/Name>.*?<Active>(\d)<\/Active>/g)].map((m) => m[1] + m[2])
+  expect(active).toEqual(['g0', 'a0', 'b1', 'c0'])
+})

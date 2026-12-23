@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { calendars, daysOf, variance, duplicate, groupProgress, parseTaskLines, endDate, nextWorkingDay, schedule, withDelays, workingDaysBetween, wouldCycle, type Task } from './schedule'
+import { calendars, daysOf, variance, duplicate, groupProgress, inactiveIds, parseTaskLines, endDate, nextWorkingDay, schedule, withDelays, workingDaysBetween, wouldCycle, type Task } from './schedule'
 
 const none = new Set<string>()
 const task = (id: string, start: string, duration: number, deps: string[] = [], parentId?: string): Task => ({
@@ -189,4 +189,32 @@ test('a group shows the progress of what is inside it, longer tasks weighing mor
     t('vazio', { group: true }),
   ])
   expect([...pct]).toEqual([['fase', 25], ['sub', 0], ['marcos', 50]])
+})
+
+test('an inactive task or group stays in the list but out of the plan', () => {
+  const none = new Set<string>()
+  const t = (id: string, x: Partial<Task> = {}): Task => ({ id, name: id, start: '2026-12-14', duration: 2, progress: 0, deps: [], ...x })
+  // g [a (inactive), b after a], h (inactive group) [c, sub [d after c]]
+  const tasks = [
+    t('g', { group: true }), t('a', { parentId: 'g', inactive: true, duration: 5 }), t('b', { parentId: 'g', deps: ['a'], progress: 50 }),
+    t('h', { group: true, inactive: true }), t('c', { parentId: 'h' }), t('sub', { group: true, parentId: 'h' }), t('d', { parentId: 'sub', deps: ['c'], delay: 3, progress: 100 }),
+  ]
+  expect([...inactiveIds(tasks)].sort()).toEqual(['a', 'c', 'd', 'h', 'sub'])
+  const s = schedule(tasks, none, '2026-12-23')
+  // never late, even with the planned end long past
+  expect(s.get('a')).toMatchObject({ start: '2026-12-14', end: '2026-12-18', delay: 0 })
+  // b is not pushed by the inactive a, and is late on its own account
+  expect(s.get('b')).toMatchObject({ start: '2026-12-14', due: '2026-12-15', delay: 6 })
+  // the group counts only b
+  expect(s.get('g')).toMatchObject({ start: '2026-12-14', end: '2026-12-23' })
+  expect(groupProgress(tasks).get('g')).toBe(50)
+  // inside the inactive group the tasks still follow each other, and the group shows their dates
+  expect(s.get('d')).toMatchObject({ start: '2026-12-16', end: '2026-12-17', delay: 0 })
+  expect(s.get('h')).toMatchObject({ start: '2026-12-14', end: '2026-12-17', delay: 0 })
+  expect(groupProgress(tasks).get('sub')).toBe(100)
+  // the delay recorded on d is kept for when it comes back; b gets today's
+  const fresh = withDelays(tasks, none, '2026-12-23')
+  expect(fresh.find((x) => x.id === 'd')!.delay).toBe(3)
+  expect(fresh.find((x) => x.id === 'a')!.delay).toBeUndefined()
+  expect(fresh.find((x) => x.id === 'b')!.delay).toBe(6)
 })

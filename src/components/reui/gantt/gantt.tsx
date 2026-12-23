@@ -1476,6 +1476,8 @@ interface GanttViewConfig<TData = unknown> {
   renderEventMenu?: (props: GanttRenderEventProps<TData>) => ReactNode
   /** KP: with this set, each arrow is drawn on its own and can be clicked. */
   onDependencySelect?: (link: { fromId: string; toId: string }) => void
+  /** KP: false leaves a row's bars out of the summary bar of that group (default: every row inside counts). */
+  rollsUp?: (groupId: string, rowId: string) => boolean
   /** KP: right-click on an arrow (needs onDependencySelect); the consumer shows its own menu at the pointer. */
   onDependencyMenu?: (link: { fromId: string; toId: string }, e: React.MouseEvent) => void
   /** KP: the arrow drawn as selected, as `${fromId}>${toId}`. */
@@ -1620,6 +1622,7 @@ const VIEW_CONFIG_KEYS: Array<keyof GanttViewConfig> = [
   "renderBarExtra",
   "onDependencySelect",
   "onDependencyMenu",
+  "rollsUp",
   "selectedDependency",
   "renderResourceLabel",
   "renderResourceMenu",

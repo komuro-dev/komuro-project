@@ -41,6 +41,7 @@ E se mesmo assim você não se sentir seguro e quiser continuar no Excel, tudo b
 **Arquivos**
 - **Salvar / Abrir:** o projeto é um arquivo `.json` que fica no seu computador. "Abrir" também aceita um relatório HTML exportado pelo KP: o projeto que vai dentro dele abre como uma cópia, para editar e salvar como `.json`.
 - **Duplicar:** copia uma tarefa, ou um grupo com tudo o que está dentro, mantendo as ligações entre as cópias.
+- **Inativa:** uma tarefa, um grupo ou um subgrupo pode ficar na lista sem contar no plano: não gera atraso, não empurra as seguintes e fica fora dos números do grupo e do Dashboard. Em um grupo, vale para tudo o que está dentro. Vai para o MS Project como tarefa inativa.
 - **Botão direito:** menu na linha, na barra e na seta de ligação, com as ações mais usadas (concluir, virar marco ou tarefa, atribuir, mover de grupo, cor, deslocar datas, duplicar, excluir).
 - **Várias linhas de uma vez:** Ctrl+clique soma, Shift+clique pega o intervalo. Com a seleção dá para concluir, atribuir, mover, criar um grupo com ela, mudar a cor, deslocar as datas em dias úteis, duplicar e excluir.
 - **Várias tarefas de uma vez:** na janela de nova tarefa, um botão abre uma caixa para digitar ou colar um nome por linha; cada linha vira uma tarefa. Começar a linha com `>>` abre um grupo e com `>>>` põe a tarefa dentro dele.
@@ -100,6 +101,7 @@ Campos de cada item de "tasks":
 - "start": data mais cedo em que a tarefa pode começar, no formato AAAA-MM-DD. Obrigatório em todos os itens, inclusive nos grupos.
 - "duration": duração em dias úteis, número inteiro de 0 a 10000. Duração 0 é um marco.
 - "progress": percentual concluído, número inteiro de 0 a 100.
+- "inactive": opcional. true deixa a tarefa na lista mas fora do plano: não conta atraso, não empurra as seguintes e não entra nos números do grupo e do dashboard. Em um grupo, vale para tudo o que está dentro. Mantenha como veio; só mude se for pedido.
 - "delay": opcional. Dias úteis de atraso além do fim planejado, número inteiro de 0 a 10000. O KP recalcula esse valor sozinho enquanto a tarefa não está em 100%; mantenha o que já estiver no arquivo e não invente valores.
 - "deps": lista de ids das tarefas que precisam terminar antes desta começar (ligação término-a-início). Use [] quando não houver.
 - "parentId": opcional. Id do grupo em que o item fica. Só um grupo pode ser "parentId".

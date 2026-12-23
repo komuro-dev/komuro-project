@@ -63,3 +63,10 @@ test('the baseline tells how far the end of the project moved', () => {
   expect(s.baseline).toEqual({ date: '2026-12-01', end: '2026-12-11', variance: 5 })
   expect(summarize(project, '2026-12-16').baseline).toBeUndefined()
 })
+
+test('inactive tasks are counted apart and left out of every number', () => {
+  const t = (id: string, x: Partial<Task> = {}): Task => ({ id, name: id, start: '2026-12-01', duration: 1, progress: 0, deps: [], ...x })
+  const s = summarize({ name: 'P', holidays: [], tasks: [t('g', { group: true, inactive: true }), t('a', { parentId: 'g' }), t('b', { progress: 100 }), t('c', { inactive: true })] }, '2026-12-23')
+  expect(s).toMatchObject({ total: 1, inactive: 2, progress: 100, counts: { late: 0, done: 1 } })
+  expect(s.tree).toEqual([])
+})

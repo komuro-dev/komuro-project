@@ -1025,7 +1025,7 @@ function GanttView({
         let sumTo = -Infinity
         for (const id of descendantIds.get(row.resource.id) ?? []) {
           const env = envelopes.get(id)
-          if (!env) continue
+          if (!env || viewConfig.rollsUp?.(row.resource.id, id) === false) continue
           sumFrom = Math.min(sumFrom, env.fromMin / totalMin)
           sumTo = Math.max(sumTo, env.toMin / totalMin)
         }
