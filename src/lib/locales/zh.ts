@@ -341,4 +341,5 @@ export const zh: Record<string, string> = {
   "Configurações de aparência, tema escuro e interface em cinco idiomas.": "外观设置、深色主题，以及五种语言的界面。",
   "A janela de tarefa não estoura mais com nomes compridos.": "修复了名称过长时任务窗口变形的问题。",
   "A lista de “Atribuído para” na linha mostra todas as pessoas.": "行内的“负责人”列表现在显示所有人。",
+  "Novidades e sobre o KP (há novidades)": "更新内容与关于 KP（有新内容）",
 }

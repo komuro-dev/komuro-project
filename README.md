@@ -35,7 +35,7 @@ E se mesmo assim você não se sentir seguro e quiser continuar no Excel, tudo b
 - Resumo por grupo e por pessoa. Cada grupo abre para mostrar os subgrupos e as tarefas de dentro.
 
 **Novidades**
-- O ícone de informação no cabeçalho abre a linha do tempo das publicações, separada em novas funções e correções. Funções novas saem uma vez por semana; correções, assim que ficam prontas.
+- O sino no canto do cabeçalho abre a linha do tempo das publicações, separada em novas funções e correções. Funções novas saem uma vez por semana; correções, assim que ficam prontas. Um ponto vermelho e o sino balançando avisam quando há publicação que você ainda não viu.
 - Resumo por grupo e por pessoa.
 
 **Arquivos**

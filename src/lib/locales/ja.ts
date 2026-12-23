@@ -341,4 +341,5 @@ export const ja: Record<string, string> = {
   "Configurações de aparência, tema escuro e interface em cinco idiomas.": "外観の設定、ダークテーマ、5言語のインターフェース。",
   "A janela de tarefa não estoura mais com nomes compridos.": "長い名前でタスクウィンドウが崩れる問題を修正しました。",
   "A lista de “Atribuído para” na linha mostra todas as pessoas.": "行の「担当者」リストに全員が表示されるようになりました。",
+  "Novidades e sobre o KP (há novidades)": "新着情報とKPについて（新着あり）",
 }

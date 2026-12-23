@@ -142,3 +142,10 @@
   box-shadow: 0 0 0 2px var(--gantt-event-color), 0 6px 16px rgb(0 0 0 / 0.35);
   filter: brightness(1.08);
 }
+
+/* the bell of "Novidades" when there is a publication not seen yet: a short ring, then still */
+@keyframes kp-ring {
+  0%, 20%, 100% { transform: rotate(0); }
+  3%, 11% { transform: rotate(-16deg); }
+  7%, 15% { transform: rotate(16deg); }
+}

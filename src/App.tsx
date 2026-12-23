@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { addDays as addDaysToDate, format } from 'date-fns'
 import { enUS, es, ja, ptBR, zhCN } from 'date-fns/locale'
-import { ChartNoAxesGanttIcon, ChevronDownIcon, LayoutDashboardIcon, ChevronsDownUpIcon, ChevronsUpDownIcon, FileDownIcon, FilterXIcon, FileSpreadsheetIcon, FolderOpenIcon, FolderPlusIcon, InfoIcon, MoonIcon, PlusIcon, SaveIcon, SettingsIcon, SparklesIcon, SunIcon, FilePlusIcon, XIcon, HistoryIcon, SnowflakeIcon } from 'lucide-react'
+import { ChartNoAxesGanttIcon, ChevronDownIcon, LayoutDashboardIcon, ChevronsDownUpIcon, ChevronsUpDownIcon, FileDownIcon, FilterXIcon, FileSpreadsheetIcon, FolderOpenIcon, FolderPlusIcon, BellIcon, MoonIcon, PlusIcon, SaveIcon, SettingsIcon, SparklesIcon, SunIcon, FilePlusIcon, XIcon, HistoryIcon, SnowflakeIcon } from 'lucide-react'
 
 import { Gantt, type GanttColumn } from '@/components/reui/gantt/gantt'
 import { GanttNav } from '@/components/reui/gantt/gantt-nav'
@@ -361,6 +361,7 @@ export default function App() {
       return null
     }
   })
+  const unseen = !seenRelease || seenRelease < RELEASES[0].date
   const openAbout = () => {
     setAboutOpen(true)
     setSeenRelease(RELEASES[0].date)
@@ -980,9 +981,9 @@ export default function App() {
             </>
             )}
             {!REPORT && (
-              <Button size="icon-sm" variant="ghost" className="relative" onClick={openAbout} aria-label={tr('Novidades e sobre o KP')} title={tr('Novidades e sobre o KP')}>
-                <InfoIcon />
-                {seenRelease !== RELEASES[0].date && <span className="bg-primary absolute end-1 top-1 size-1.5 rounded-full" aria-hidden />}
+              <Button size="icon-sm" variant="ghost" className="relative" onClick={openAbout} aria-label={unseen ? tr('Novidades e sobre o KP (há novidades)') : tr('Novidades e sobre o KP')} title={tr('Novidades e sobre o KP')}>
+                <BellIcon className={cn(unseen && 'motion-safe:animate-[kp-ring_4s_ease-in-out_infinite]')} />
+                {unseen && <span className="absolute end-1 top-1 size-2 rounded-full bg-red-600" aria-hidden />}
               </Button>
             )}
             <Button size="icon-sm" variant="ghost" onClick={() => setSettingsOpen(true)} aria-label={tr('Configurações')} title={tr('Configurações')}>

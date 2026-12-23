@@ -341,4 +341,5 @@ export const es: Record<string, string> = {
   "Configurações de aparência, tema escuro e interface em cinco idiomas.": "Ajustes de apariencia, tema oscuro e interfaz en cinco idiomas.",
   "A janela de tarefa não estoura mais com nomes compridos.": "La ventana de tarea ya no se desborda con nombres largos.",
   "A lista de “Atribuído para” na linha mostra todas as pessoas.": "La lista de “Asignado a” en la fila muestra a todas las personas.",
+  "Novidades e sobre o KP (há novidades)": "Novedades y acerca de KP (hay novedades)",
 }
