@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { addDays as addDaysToDate, format } from 'date-fns'
 import { enUS, es, ja, ptBR, zhCN } from 'date-fns/locale'
-import { ChartNoAxesGanttIcon, ChevronDownIcon, LayoutDashboardIcon, ChevronsDownUpIcon, ChevronsUpDownIcon, FileDownIcon, FilterXIcon, FileSpreadsheetIcon, FolderOpenIcon, FolderPlusIcon, BellIcon, MoonIcon, PlusIcon, SaveIcon, SettingsIcon, SparklesIcon, SunIcon, FilePlusIcon, XIcon, HistoryIcon, SnowflakeIcon } from 'lucide-react'
+import { ChartNoAxesGanttIcon, ChevronDownIcon, LayoutDashboardIcon, ChevronsDownUpIcon, ChevronsUpDownIcon, FileDownIcon, FilterXIcon, FileSpreadsheetIcon, FolderOpenIcon, FolderPlusIcon, BellIcon, CheckIcon, CopyIcon, DiamondIcon, FolderInputIcon, MoveHorizontalIcon, PaletteIcon, PencilIcon, RotateCcwIcon, Trash2Icon, UserIcon, UnlinkIcon, ListChecksIcon, MoonIcon, PlusIcon, SaveIcon, SettingsIcon, SparklesIcon, SunIcon, FilePlusIcon, XIcon, HistoryIcon, SnowflakeIcon } from 'lucide-react'
 
 import { Gantt, type GanttColumn } from '@/components/reui/gantt/gantt'
 import { GanttNav } from '@/components/reui/gantt/gantt-nav'
@@ -14,6 +14,7 @@ import { AiDialog } from '@/components/ai-dialog'
 import { ImportDialog } from '@/components/import-dialog'
 import { SettingsDialog } from '@/components/settings-dialog'
 import { AboutDialog } from '@/components/about-dialog'
+import { ColorDialog, MenuEntries, ShiftDialog, taskColors, type Entry } from '@/components/row-menu'
 import { TaskDialog } from '@/components/task-dialog'
 import { Button } from '@/components/ui/button'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
@@ -25,6 +26,7 @@ import { portfolio, summarize } from '@/lib/dashboard'
 import { getLanguage, setLanguage, tr, type Language } from '@/lib/i18n'
 import { parseTypedDate, visibleIds, type FilterField, type Filters, type NameScope } from '@/lib/filter'
 import { toMspdi } from '@/lib/mspdi'
+import { groupTogether, moveInto, patchTasks, removeTasks, shiftDates, tasksIn, tops } from '@/lib/bulk'
 import { RELEASES } from '@/lib/releases'
 import { embedded, fromReport, reportHtml } from '@/lib/report'
 import { duplicate, groupProgress, parseTaskLines, addDays, calendarOf, calendars, daysOf, variance, DEFAULT_COLOR, nextWorkingDay, schedule, withDelays, workingDaysBetween, wouldCycle, type Scheduled, type Task } from '@/lib/schedule'
@@ -105,6 +107,9 @@ const fresh = (b: Book): Book => {
 
 /** Drag handle on a column header's edge; also works with the arrow keys, and a double click restores the default. */
 /** A list cell that turns into a field on click, so a value changes without opening the task dialog. */
+/** A menu's lines, worked out only when the menu is drawn. */
+const RowMenu = ({ build }: { build: () => Entry[] }) => <MenuEntries entries={build()} kind="context" />
+
 function InlineCell({ label, text, value, type = 'text', options, max, align = 'end', onCommit }: {
   label: string
   /** What the cell shows while not being edited. */
@@ -351,6 +356,14 @@ export default function App() {
   const i18n = useMemo(ganttI18n, [lang])
   useEffect(() => saveAppearance(appearance), [appearance])
   const [editing, setEditing] = useState<Task | null>(null)
+  // where the task or group being created goes when it is saved: after a row, or around the rows picked
+  const placing = useRef<{ id: string; after?: string; around?: string[] } | null>(null)
+  // rows picked for a change in bulk, tasks and groups as clicked; `anchor` is where a Shift+click starts from
+  const [selected, setSelected] = useState<string[]>([])
+  const anchor = useRef<string | null>(null)
+  const [colorFor, setColorFor] = useState<string[] | null>(null)
+  const [shiftFor, setShiftFor] = useState<string[] | null>(null)
+  const [linkMenu, setLinkMenu] = useState<{ fromId: string; toId: string; x: number; y: number } | null>(null)
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [aboutOpen, setAboutOpen] = useState(false)
   // the newest publication this browser has opened "Novidades" on; a dot marks one not seen yet
@@ -664,7 +677,12 @@ export default function App() {
       task = { ...task, deps: [] }
     }
     change((p) => {
-      const next = p.tasks.some((t) => t.id === task.id) ? p.tasks.map((t) => (t.id === task.id ? task : t)) : [...p.tasks, task]
+      const place = placing.current?.id === task.id ? placing.current : null
+      const at = place?.after ? p.tasks.findIndex((t) => t.id === place.after) + 1 : 0
+      const next = p.tasks.some((t) => t.id === task.id) ? p.tasks.map((t) => (t.id === task.id ? task : t))
+        : place?.around ? groupTogether(p.tasks, place.around, task)
+        : at ? [...p.tasks.slice(0, at), task, ...p.tasks.slice(at)]
+        : [...p.tasks, task]
       return { ...p, tasks: task.group ? next.map((t) => ({ ...t, deps: t.deps.filter((d) => d !== task.id) })) : next }
     })
     setEditing(null)
@@ -673,18 +691,7 @@ export default function App() {
   const deleteTask = (id: string) => {
     const inside = tasks.filter((t) => t.parentId === id).length
     if (inside && !confirm(tr('Excluir o grupo e tudo o que está dentro dele?'))) return
-    change((p) => {
-      const gone = new Set([id])
-      // children come after their parent often but not always, so loop until stable
-      for (let before = 0; before !== gone.size; ) {
-        before = gone.size
-        for (const t of p.tasks) if (t.parentId && gone.has(t.parentId)) gone.add(t.id)
-      }
-      return {
-        ...p,
-        tasks: p.tasks.filter((t) => !gone.has(t.id)).map((t) => ({ ...t, deps: t.deps.filter((d) => !gone.has(d)) })),
-      }
-    })
+    change((p) => ({ ...p, tasks: removeTasks(p.tasks, [id]) }))
     setEditing(null)
   }
 
@@ -694,6 +701,135 @@ export default function App() {
     change((p) => ({ ...p, tasks: copy }))
     setEditing(null)
     setStatus(tr('{n} itens duplicados.', { n: copy.length - before }))
+  }
+
+  // ---- Right-click menus and changes to several rows at once ----
+  const picked = useMemo(() => selected.filter((id) => taskById.has(id)), [selected, taskById])
+  // the rows as they are on screen, top to bottom: what a Shift+click runs along
+  const rowOrder = useMemo(() => {
+    const out: string[] = []
+    const walk = (list: GanttResource[]) => {
+      for (const r of list) {
+        out.push(r.id)
+        if (r.children && !collapsed.includes(r.id)) walk(r.children)
+      }
+    }
+    walk(resources)
+    return out
+  }, [resources, collapsed])
+  const clickRow = ({ resource }: { resource: GanttResource }, e: React.MouseEvent) => {
+    const id = resource.id
+    const from = anchor.current ? rowOrder.indexOf(anchor.current) : -1
+    if (e.shiftKey && from >= 0) {
+      // the browser would also select the text between the two clicks
+      getSelection()?.removeAllRanges()
+      const to = rowOrder.indexOf(id)
+      return setSelected(rowOrder.slice(Math.min(from, to), Math.max(from, to) + 1))
+    }
+    anchor.current = id
+    setSelected((s) => (e.ctrlKey || e.metaKey ? (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]) : s.length === 1 && s[0] === id ? [] : [id]))
+  }
+  useEffect(() => setSelected([]), [active])
+  useEffect(() => {
+    if (!picked.length) return
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !(e.target as Element).closest?.('input, textarea, select, [contenteditable], [role=dialog], [role=menu]')) setSelected([])
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [picked.length])
+
+  // a window opened from a menu item waits for the menu to finish closing, or the two fight over the focus
+  const later = (fn: () => void) => () => setTimeout(fn, 0)
+  const patchMany = (ids: string[], patch: (t: Task) => Partial<Task>) => () => change((p) => ({ ...p, tasks: patchTasks(p.tasks, ids, patch) }))
+  const newTaskAt = (parentId: string | undefined, after?: string) => {
+    const id = crypto.randomUUID().slice(0, 8)
+    placing.current = { id, after }
+    setEditing({ id, name: '', start: nextWorkingDay(toIso(new Date()), holidays), duration: 5, progress: 0, deps: [], parentId })
+  }
+  const newGroupAt = (parentId: string | undefined, around?: string[]) => {
+    const id = crypto.randomUUID().slice(0, 8)
+    placing.current = { id, around }
+    setEditing({ id, name: '', start: toIso(new Date()), duration: 0, progress: 0, deps: [], group: true, parentId })
+  }
+  const removeLink = ({ fromId, toId }: { fromId: string; toId: string }) => {
+    change((p) => ({ ...p, tasks: p.tasks.map((t) => (t.id === toId ? { ...t, deps: t.deps.filter((d) => d !== fromId) } : t)) }))
+    setSelectedLink(null)
+    setStatus(tr('Ligação removida.'))
+  }
+  const duplicateMany = (ids: string[]) => {
+    const before = tasks.length
+    const copy = tops(tasks, ids).reduce((list, id) => duplicate(list, id, (name) => tr('{name} (cópia)', { name }), () => crypto.randomUUID().slice(0, 8)), tasks)
+    change((p) => ({ ...p, tasks: copy }))
+    setStatus(tr('{n} itens duplicados.', { n: copy.length - before }))
+  }
+  const deleteMany = (ids: string[]) => {
+    const n = tops(tasks, ids).length
+    if (!confirm(tr('Excluir as {n} linhas selecionadas e tudo o que está dentro delas?', { n }))) return
+    change((p) => ({ ...p, tasks: removeTasks(p.tasks, ids) }))
+    setSelected([])
+  }
+  // the pieces shared by the menu of one row and the menu of a selection
+  const assignMenu = (ids: string[]): Entry => ({
+    label: tr('Atribuir para'), icon: UserIcon,
+    items: [{ label: tr('Ninguém'), onSelect: patchMany(ids, () => ({ assignee: undefined })) }, ...(people.length ? ['separator' as const] : []), ...people.map((name) => ({ label: name, onSelect: patchMany(ids, () => ({ assignee: name })) }))],
+  })
+  const moveMenu = (ids: string[]): Entry => {
+    const inside = new Set(tasks.filter((t) => t.group && moveInto(tasks, ids, t.id) === tasks).map((t) => t.id))
+    const groups = tasks.filter((t) => t.group && !inside.has(t.id))
+    const move = (parentId: string | undefined) => () => change((p) => ({ ...p, tasks: moveInto(p.tasks, ids, parentId) }))
+    return {
+      label: tr('Mover para o grupo'), icon: FolderInputIcon,
+      items: [{ label: tr('Fora de qualquer grupo'), onSelect: move(undefined) }, ...(groups.length ? ['separator' as const] : []), ...groups.map((g) => ({ label: g.name || tr('(sem nome)'), onSelect: move(g.id) }))],
+    }
+  }
+  const colorMenu = (ids: string[]): Entry => ({
+    label: tr('Cor'), icon: PaletteIcon,
+    items: [...taskColors().map((c) => ({ label: c.label, swatch: c.value, onSelect: patchMany(ids, () => ({ color: c.value })) })), 'separator', { label: tr('Outra cor…'), icon: PaletteIcon, onSelect: later(() => setColorFor(ids)) }],
+  })
+  const shiftEntry = (ids: string[]): Entry => ({ label: tr('Deslocar datas…'), icon: MoveHorizontalIcon, onSelect: later(() => setShiftFor(ids)) })
+
+  const menuFor = (id: string): Entry[] => {
+    // a right-click on one of several picked rows is about all of them; anywhere else, about that row
+    const ids = picked.length > 1 && picked.includes(id) ? picked : [id]
+    const t = taskById.get(id)
+    if (!t) return []
+    if (ids.length > 1)
+      return [
+        { label: tr('Marcar como concluídas'), icon: CheckIcon, onSelect: patchMany(ids, () => ({ progress: 100 })) },
+        { label: tr('Reabrir (0%)'), icon: RotateCcwIcon, onSelect: patchMany(ids, () => ({ progress: 0 })) },
+        'separator',
+        assignMenu(ids), moveMenu(ids),
+        { label: tr('Criar grupo com a seleção…'), icon: FolderPlusIcon, onSelect: later(() => newGroupAt(undefined, ids)) },
+        colorMenu(ids), shiftEntry(ids),
+        'separator',
+        { label: tr('Duplicar'), icon: CopyIcon, onSelect: () => duplicateMany(ids) },
+        'separator',
+        { label: tr('Excluir'), icon: Trash2Icon, danger: true, onSelect: () => deleteMany(ids) },
+      ]
+    const edit: Entry = { label: tr('Editar…'), icon: PencilIcon, onSelect: later(() => openTask(id)) }
+    const end: Entry[] = [{ label: tr('Duplicar'), icon: CopyIcon, onSelect: () => duplicateTask(id) }, 'separator', { label: tr('Excluir'), icon: Trash2Icon, danger: true, onSelect: () => deleteTask(id) }]
+    if (t.group)
+      return [
+        edit,
+        { label: collapsed.includes(id) ? tr('Abrir grupo') : tr('Fechar grupo'), icon: collapsed.includes(id) ? ChevronsUpDownIcon : ChevronsDownUpIcon, onSelect: () => setCollapsed((c) => (c.includes(id) ? c.filter((x) => x !== id) : [...c, id])) },
+        'separator',
+        { label: tr('Adicionar tarefa dentro'), icon: PlusIcon, onSelect: later(() => newTaskAt(id)) },
+        { label: tr('Adicionar subgrupo'), icon: FolderPlusIcon, onSelect: later(() => newGroupAt(id)) },
+        moveMenu(ids),
+        ...end,
+      ]
+    return [
+      edit,
+      t.progress >= 100 ? { label: tr('Reabrir (0%)'), icon: RotateCcwIcon, onSelect: patchMany(ids, () => ({ progress: 0 })) } : { label: tr('Marcar como concluída'), icon: CheckIcon, onSelect: patchMany(ids, () => ({ progress: 100 })) },
+      // what the row is decides which way the item goes
+      t.duration === 0 ? { label: tr('Transformar em tarefa'), icon: DiamondIcon, onSelect: patchMany(ids, () => ({ duration: 1 })) } : { label: tr('Transformar em marco'), icon: DiamondIcon, onSelect: patchMany(ids, () => ({ duration: 0 })) },
+      'separator',
+      assignMenu(ids), moveMenu(ids), colorMenu(ids), shiftEntry(ids),
+      'separator',
+      { label: tr('Adicionar tarefa abaixo'), icon: PlusIcon, onSelect: later(() => newTaskAt(t.parentId, id)) },
+      ...end,
+    ]
   }
 
   // Dragging or resizing a bar: snap to working days, then let the schedule place it.
@@ -747,10 +883,7 @@ export default function App() {
       if (e.key === 'Escape') return setSelectedLink(null)
       if (e.key !== 'Delete' && e.key !== 'Backspace') return
       e.preventDefault()
-      const { fromId, toId } = selectedLink
-      change((p) => ({ ...p, tasks: p.tasks.map((t) => (t.id === toId ? { ...t, deps: t.deps.filter((d) => d !== fromId) } : t)) }))
-      setSelectedLink(null)
-      setStatus(tr('Ligação removida.'))
+      removeLink(selectedLink)
     }
     window.addEventListener('pointerdown', away, true)
     window.addEventListener('keydown', onKey)
@@ -1063,6 +1196,12 @@ export default function App() {
           renderBarExtra={REPORT ? undefined : ({ occurrence }) => <LinkHandle milestone={taskById.get(occurrence.event.id)?.duration === 0} onLink={(toId) => linkTasks(occurrence.event.id, toId)} />}
           selectedDependency={selectedLink ? `${selectedLink.fromId}>${selectedLink.toId}` : undefined}
           onDependencySelect={REPORT ? undefined : selectLink}
+          onDependencyMenu={REPORT ? undefined : (link, e) => setLinkMenu({ ...link, x: e.clientX, y: e.clientY })}
+          // built only when a menu opens: there is one per row and per bar
+          renderResourceMenu={REPORT ? undefined : ({ resource }) => <RowMenu build={() => menuFor(resource.id)} />}
+          renderEventMenu={REPORT ? undefined : ({ occurrence }) => <RowMenu build={() => menuFor(occurrence.event.id)} />}
+          selectedRows={picked}
+          onSelectedRowsChange={setSelected}
           // above the row backgrounds, which otherwise swallow the click on an arrow
           classNames={{ dependencies: 'z-[5]' }}
           treeHeaderExtra={
@@ -1101,7 +1240,7 @@ export default function App() {
               ))}
             </>
           }
-          rowCheckboxes={false}
+          rowCheckboxes={!REPORT}
           renderSummary={({ resource }) => {
             // the same number as the % column, not the chart's own estimate
             const progress = groupPct.get(resource.id) ?? null
@@ -1128,6 +1267,7 @@ export default function App() {
             onEventUpdate,
             onEventDoubleClick: (o: { eventId: string }) => openTask(o.eventId),
             onResourceDoubleClick: ({ resource }: { resource: GanttResource }) => openTask(resource.id),
+            onResourceClick: clickRow,
             onResourceReorder,
           })}
           canReorderResource={REPORT ? () => false : canReorderResource}
@@ -1136,6 +1276,29 @@ export default function App() {
           <GanttView />
         </Gantt>
         </main>
+
+        {view === 'gantt' && picked.length > 0 && (
+          <div role="toolbar" aria-label={tr('Seleção')} className="bg-muted/60 flex flex-wrap items-center gap-2 border-t px-3 py-1.5 text-sm">
+            <ListChecksIcon className="size-4" aria-hidden />
+            <span className="font-medium">{picked.length === 1 ? tr('1 linha selecionada') : tr('{n} linhas selecionadas', { n: picked.length })}</span>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button size="sm" variant="outline">
+                  {tr('Ações')}
+                  <ChevronDownIcon />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="start" className="min-w-52">
+                <MenuEntries entries={menuFor(picked[0])} kind="dropdown" />
+              </DropdownMenuContent>
+            </DropdownMenu>
+            <Button size="sm" variant="ghost" onClick={() => setSelected([])}>
+              <XIcon />
+              {tr('Limpar seleção')}
+            </Button>
+            <span className="text-muted-foreground text-xs">{tr('Ctrl+clique soma linhas; Shift+clique pega o intervalo; botão direito abre as ações.')}</span>
+          </div>
+        )}
 
         <footer className="text-muted-foreground flex flex-wrap items-center gap-x-4 gap-y-1 border-t px-3 py-1.5 text-xs">
           <span role="status" className={error ? 'text-destructive' : undefined}>
@@ -1154,6 +1317,41 @@ export default function App() {
 
       {editing && (
         <TaskDialog key={editing.id} task={editing} tasks={tasks} onSave={saveTask} onAddMany={addTasks} onDelete={deleteTask} onDuplicate={duplicateTask} onClose={() => setEditing(null)} />
+      )}
+      {linkMenu && (
+        <DropdownMenu open onOpenChange={(open) => !open && setLinkMenu(null)}>
+          {/* nothing to see: it only tells the menu where the pointer was */}
+          <DropdownMenuTrigger asChild>
+            <span aria-hidden className="fixed size-0" style={{ left: linkMenu.x, top: linkMenu.y }} />
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="start">
+            <DropdownMenuItem variant="destructive" onSelect={() => removeLink(linkMenu)}>
+              <UnlinkIcon aria-hidden />
+              {tr('Remover ligação')}
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      )}
+      {colorFor && (
+        <ColorDialog
+          count={tasksIn(tasks, colorFor).size}
+          initial={taskById.get([...tasksIn(tasks, colorFor)][0])?.color ?? DEFAULT_COLOR}
+          onApply={(color) => {
+            patchMany(colorFor, () => ({ color }))()
+            setColorFor(null)
+          }}
+          onClose={() => setColorFor(null)}
+        />
+      )}
+      {shiftFor && (
+        <ShiftDialog
+          count={tasksIn(tasks, shiftFor).size}
+          onApply={(days) => {
+            change((p) => ({ ...p, tasks: shiftDates(p.tasks, shiftFor, days, holidays, personal) }))
+            setShiftFor(null)
+          }}
+          onClose={() => setShiftFor(null)}
+        />
       )}
       {aiOpen && <AiDialog replaces={book.projects.reduce((n, p) => n + p.tasks.length, 0)} onImport={importBook} onClose={() => setAiOpen(false)} />}
       {importOpen && <ImportDialog replaces={tasks.length} onImport={importTasks} onClose={() => setImportOpen(false)} />}

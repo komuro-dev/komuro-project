@@ -1,6 +1,7 @@
 import { ListPlusIcon } from 'lucide-react'
 import { useState } from 'react'
 
+import { ColorChoice } from '@/components/row-menu'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
@@ -183,8 +184,8 @@ export function TaskDialog({ task, tasks, onSave, onAddMany, onDelete, onDuplica
             </div>
             {!isGroup && (
               <div className="grid gap-2">
-                <Label htmlFor="task-color">{tr('Cor')}</Label>
-                <Input id="task-color" type="color" className="w-16 p-1" value={t.color ?? DEFAULT_COLOR} onChange={(e) => set({ color: e.target.value })} />
+                <Label id="task-color-label">{tr('Cor')}</Label>
+                <ColorChoice value={t.color ?? DEFAULT_COLOR} onChange={(color) => set({ color })} labelledBy="task-color-label" />
               </div>
             )}
           </div>

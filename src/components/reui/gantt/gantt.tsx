@@ -1474,6 +1474,8 @@ interface GanttViewConfig<TData = unknown> {
   renderEventMenu?: (props: GanttRenderEventProps<TData>) => ReactNode
   /** KP: with this set, each arrow is drawn on its own and can be clicked. */
   onDependencySelect?: (link: { fromId: string; toId: string }) => void
+  /** KP: right-click on an arrow (needs onDependencySelect); the consumer shows its own menu at the pointer. */
+  onDependencyMenu?: (link: { fromId: string; toId: string }, e: React.MouseEvent) => void
   /** KP: the arrow drawn as selected, as `${fromId}>${toId}`. */
   selectedDependency?: string
   /** KP: extra content inside every bar, after the resize handles (the link handle). */
@@ -1615,6 +1617,7 @@ const VIEW_CONFIG_KEYS: Array<keyof GanttViewConfig> = [
   "renderEventMenu",
   "renderBarExtra",
   "onDependencySelect",
+  "onDependencyMenu",
   "selectedDependency",
   "renderResourceLabel",
   "renderResourceMenu",

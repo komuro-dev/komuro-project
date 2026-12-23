@@ -3138,6 +3138,12 @@ const GanttDependencyLayer = memo(function GanttDependencyLayer({
             e.stopPropagation()
             viewConfig.onDependencySelect?.({ fromId: link.fromId, toId: link.toId })
           }}
+          onContextMenu={(e) => {
+            if (!viewConfig.onDependencyMenu) return
+            e.preventDefault()
+            e.stopPropagation()
+            viewConfig.onDependencyMenu({ fromId: link.fromId, toId: link.toId }, e)
+          }}
         />
       )}
     </g>

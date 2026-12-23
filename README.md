@@ -41,6 +41,8 @@ E se mesmo assim você não se sentir seguro e quiser continuar no Excel, tudo b
 **Arquivos**
 - **Salvar / Abrir:** o projeto é um arquivo `.json` que fica no seu computador. "Abrir" também aceita um relatório HTML exportado pelo KP: o projeto que vai dentro dele abre como uma cópia, para editar e salvar como `.json`.
 - **Duplicar:** copia uma tarefa, ou um grupo com tudo o que está dentro, mantendo as ligações entre as cópias.
+- **Botão direito:** menu na linha, na barra e na seta de ligação, com as ações mais usadas (concluir, virar marco ou tarefa, atribuir, mover de grupo, cor, deslocar datas, duplicar, excluir).
+- **Várias linhas de uma vez:** Ctrl+clique soma, Shift+clique pega o intervalo. Com a seleção dá para concluir, atribuir, mover, criar um grupo com ela, mudar a cor, deslocar as datas em dias úteis, duplicar e excluir.
 - **Várias tarefas de uma vez:** na janela de nova tarefa, um botão abre uma caixa para digitar ou colar um nome por linha; cada linha vira uma tarefa. Começar a linha com `>>` abre um grupo e com `>>>` põe a tarefa dentro dele.
 - **Dias de atraso:** a tarefa que passa do fim planejado sem chegar a 100% ganha dias de atraso, calculados a cada abertura. A barra mostra o atraso em vermelho, o grupo soma, e as tarefas seguintes são empurradas. Ao concluir, o número fica como registro.
 - **Filtros na lista:** um campo sob cada coluna (tarefa, pessoa, início, fim, dias e %) para achar o que interessa em projetos grandes. O filtro de nome pode procurar em tudo, só nos grupos ou só nas tarefas.
