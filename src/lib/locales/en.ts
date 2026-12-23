@@ -367,7 +367,7 @@ export const en: Record<string, string> = {
   "{n} linhas selecionadas": "{n} rows selected",
   "Ações": "Actions",
   "Limpar seleção": "Clear selection",
-  "Ctrl+clique soma linhas; Shift+clique pega o intervalo; botão direito abre as ações.": "Ctrl+click adds rows; Shift+click takes the range; right-click opens the actions.",
+  "Ctrl+clique soma linhas; Shift+clique pega o intervalo; botão direito abre as ações; I desativa ou ativa.": "Ctrl+click adds rows; Shift+click takes the range; right-click opens the actions; I inactivates or activates.",
   "Remover ligação": "Remove link",
   "Azul": "Blue",
   "Verde": "Green",

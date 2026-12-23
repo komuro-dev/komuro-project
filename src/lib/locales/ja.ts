@@ -367,7 +367,7 @@ export const ja: Record<string, string> = {
   "{n} linhas selecionadas": "{n}行を選択中",
   "Ações": "操作",
   "Limpar seleção": "選択を解除",
-  "Ctrl+clique soma linhas; Shift+clique pega o intervalo; botão direito abre as ações.": "Ctrl+クリックで行を追加、Shift+クリックで範囲を選択、右クリックで操作を表示します。",
+  "Ctrl+clique soma linhas; Shift+clique pega o intervalo; botão direito abre as ações; I desativa ou ativa.": "Ctrl+クリックで行を追加、Shift+クリックで範囲を選択、右クリックで操作を表示します。I で無効／有効を切り替えます。",
   "Remover ligação": "つながりを削除",
   "Azul": "青",
   "Verde": "緑",

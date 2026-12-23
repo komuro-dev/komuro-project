@@ -757,11 +757,17 @@ export default function App() {
   useEffect(() => {
     if (!picked.length) return
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && !(e.target as Element).closest?.('input, textarea, select, [contenteditable], [role=dialog], [role=menu]')) setSelected([])
+      if ((e.target as Element).closest?.('input, textarea, select, [contenteditable], [role=dialog], [role=menu]')) return
+      if (e.key === 'Escape') setSelected([])
+      // I: the selected rows leave the plan, or come back when every one of them is already out
+      if (e.key.toLowerCase() === 'i' && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        e.preventDefault()
+        setInactive(picked, !tops(tasks, picked).every((id) => taskById.get(id)?.inactive))()
+      }
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [picked.length])
+  }, [picked, tasks])
 
   // a window opened from a menu item waits for the menu to finish closing, or the two fight over the focus
   const later = (fn: () => void) => () => setTimeout(fn, 0)
@@ -817,9 +823,9 @@ export default function App() {
     change((p) => ({ ...p, tasks: p.tasks.map((t) => (rows.has(t.id) ? { ...t, inactive: on || undefined } : t)) }))
   }
   const inactiveEntry = (t: Task): Entry =>
-    t.inactive ? { label: tr('Ativar (volta a contar no plano)'), icon: PowerIcon, onSelect: setInactive([t.id], false) }
+    t.inactive ? { label: tr('Ativar (volta a contar no plano)'), icon: PowerIcon, shortcut: 'I', onSelect: setInactive([t.id], false) }
     : idle.has(t.id) ? { label: tr('Inativa pelo grupo acima'), icon: PowerOffIcon, disabled: true }
-    : { label: tr('Desativar (sai do plano, fica na lista)'), icon: PowerOffIcon, onSelect: setInactive([t.id], true) }
+    : { label: tr('Desativar (sai do plano, fica na lista)'), icon: PowerOffIcon, shortcut: 'I', onSelect: setInactive([t.id], true) }
   const shiftEntry = (ids: string[]): Entry => ({ label: tr('Deslocar datas…'), icon: MoveHorizontalIcon, onSelect: later(() => setShiftFor(ids)) })
 
   const menuFor = (id: string): Entry[] => {
@@ -836,7 +842,7 @@ export default function App() {
         { label: tr('Criar grupo com a seleção…'), icon: FolderPlusIcon, onSelect: later(() => newGroupAt(undefined, ids)) },
         colorMenu(ids), shiftEntry(ids),
         'separator',
-        { label: tr('Desativar (sai do plano, fica na lista)'), icon: PowerOffIcon, onSelect: setInactive(ids, true) },
+        { label: tr('Desativar (sai do plano, fica na lista)'), icon: PowerOffIcon, shortcut: 'I', onSelect: setInactive(ids, true) },
         { label: tr('Ativar (volta a contar no plano)'), icon: PowerIcon, onSelect: setInactive(ids, false) },
         'separator',
         { label: tr('Duplicar'), icon: CopyIcon, onSelect: () => duplicateMany(ids) },
@@ -1343,7 +1349,7 @@ export default function App() {
               <XIcon />
               {tr('Limpar seleção')}
             </Button>
-            <span className="text-muted-foreground text-xs">{tr('Ctrl+clique soma linhas; Shift+clique pega o intervalo; botão direito abre as ações.')}</span>
+            <span className="text-muted-foreground text-xs">{tr('Ctrl+clique soma linhas; Shift+clique pega o intervalo; botão direito abre as ações; I desativa ou ativa.')}</span>
           </div>
         )}
 

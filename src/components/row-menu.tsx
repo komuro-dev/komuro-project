@@ -3,9 +3,9 @@ import { useState, type ReactNode } from 'react'
 
 import { ColorPicker, ColorPickerContent, ColorPickerSwatch, ColorPickerSwatches, ColorPickerTrigger } from '@/components/reui/color-picker'
 import { Button } from '@/components/ui/button'
-import { ContextMenuItem, ContextMenuSeparator, ContextMenuSub, ContextMenuSubContent, ContextMenuSubTrigger } from '@/components/ui/context-menu'
+import { ContextMenuItem, ContextMenuSeparator, ContextMenuShortcut, ContextMenuSub, ContextMenuSubContent, ContextMenuSubTrigger } from '@/components/ui/context-menu'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
-import { DropdownMenuItem, DropdownMenuSeparator, DropdownMenuSub, DropdownMenuSubContent, DropdownMenuSubTrigger } from '@/components/ui/dropdown-menu'
+import { DropdownMenuItem, DropdownMenuSeparator, DropdownMenuShortcut, DropdownMenuSub, DropdownMenuSubContent, DropdownMenuSubTrigger } from '@/components/ui/dropdown-menu'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { tr } from '@/lib/i18n'
@@ -51,15 +51,15 @@ export function ColorChoice({ value, onChange, labelledBy }: { value: string; on
 /** One line of a menu; the same list is drawn as a right-click menu and as the selection's dropdown. */
 export type Entry =
   | 'separator'
-  | { label: string; icon?: LucideIcon; swatch?: string; danger?: boolean; disabled?: boolean; onSelect?: () => void; items?: Entry[] }
+  | { label: string; icon?: LucideIcon; swatch?: string; danger?: boolean; disabled?: boolean; shortcut?: string; onSelect?: () => void; items?: Entry[] }
 
 const KITS = {
-  context: { Item: ContextMenuItem, Separator: ContextMenuSeparator, Sub: ContextMenuSub, SubTrigger: ContextMenuSubTrigger, SubContent: ContextMenuSubContent },
-  dropdown: { Item: DropdownMenuItem, Separator: DropdownMenuSeparator, Sub: DropdownMenuSub, SubTrigger: DropdownMenuSubTrigger, SubContent: DropdownMenuSubContent },
+  context: { Shortcut: ContextMenuShortcut, Item: ContextMenuItem, Separator: ContextMenuSeparator, Sub: ContextMenuSub, SubTrigger: ContextMenuSubTrigger, SubContent: ContextMenuSubContent },
+  dropdown: { Shortcut: DropdownMenuShortcut, Item: DropdownMenuItem, Separator: DropdownMenuSeparator, Sub: DropdownMenuSub, SubTrigger: DropdownMenuSubTrigger, SubContent: DropdownMenuSubContent },
 }
 
 export function MenuEntries({ entries, kind }: { entries: Entry[]; kind: keyof typeof KITS }): ReactNode {
-  const { Item, Separator, Sub, SubTrigger, SubContent } = KITS[kind]
+  const { Item, Separator, Sub, SubTrigger, SubContent, Shortcut } = KITS[kind]
   return entries.map((e, i) => {
     if (e === 'separator') return <Separator key={i} />
     const face = (
@@ -81,6 +81,7 @@ export function MenuEntries({ entries, kind }: { entries: Entry[]; kind: keyof t
     return (
       <Item key={i} variant={e.danger ? 'destructive' : 'default'} disabled={e.disabled} onSelect={e.onSelect}>
         {face}
+        {e.shortcut && <Shortcut>{e.shortcut}</Shortcut>}
       </Item>
     )
   })

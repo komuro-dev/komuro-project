@@ -367,7 +367,7 @@ export const zh: Record<string, string> = {
   "{n} linhas selecionadas": "已选 {n} 行",
   "Ações": "操作",
   "Limpar seleção": "清除选择",
-  "Ctrl+clique soma linhas; Shift+clique pega o intervalo; botão direito abre as ações.": "Ctrl+单击可添加行；Shift+单击可选择范围；右键单击可打开操作。",
+  "Ctrl+clique soma linhas; Shift+clique pega o intervalo; botão direito abre as ações; I desativa ou ativa.": "Ctrl+单击可添加行；Shift+单击可选择范围；右键单击可打开操作。按 I 可停用或启用。",
   "Remover ligação": "删除连接",
   "Azul": "蓝色",
   "Verde": "绿色",
