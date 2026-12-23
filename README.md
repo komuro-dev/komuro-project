@@ -33,6 +33,9 @@ E se mesmo assim você não se sentir seguro e quiser continuar no Excel, tudo b
 - Progresso realizado contra o planejado até hoje.
 - Prazo, dias úteis decorridos e restantes.
 - Resumo por grupo e por pessoa. Cada grupo abre para mostrar os subgrupos e as tarefas de dentro.
+
+**Novidades**
+- O ícone de informação no cabeçalho abre a linha do tempo das publicações, separada em novas funções e correções. Funções novas saem uma vez por semana; correções, assim que ficam prontas.
 - Resumo por grupo e por pessoa.
 
 **Arquivos**
@@ -167,6 +170,7 @@ React, TypeScript, Vite, Tailwind, componentes [shadcn/ui](https://ui.shadcn.com
 | `src/lib/storage.ts` | Formato do arquivo `.json`, abrir, salvar e salvamento automático |
 | `index.html`, `public/robots.txt`, `public/sitemap.xml`, `public/og.png` | O que buscadores e prévias de link leem (troque o domínio se publicar o seu) |
 | `src/lib/import-excel.ts` | Importação da planilha |
+| `src/lib/releases.ts` | Histórico de publicações mostrado em "Novidades" |
 | `src/lib/excel-export.ts` | Exportação para Excel, com fórmulas |
 | `src/lib/filter.ts` | Filtros da lista e leitura das datas digitadas |
 | `src/lib/ai-prompt.ts` e `src/components/ai-dialog.tsx` | Usar com IA: o prompt fixo e a janela |

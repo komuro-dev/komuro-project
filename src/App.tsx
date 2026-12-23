@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { addDays as addDaysToDate, format } from 'date-fns'
 import { enUS, es, ja, ptBR, zhCN } from 'date-fns/locale'
-import { ChartNoAxesGanttIcon, ChevronDownIcon, LayoutDashboardIcon, ChevronsDownUpIcon, ChevronsUpDownIcon, FileDownIcon, FilterXIcon, FileSpreadsheetIcon, FolderOpenIcon, FolderPlusIcon, MoonIcon, PlusIcon, SaveIcon, SettingsIcon, SparklesIcon, SunIcon, FilePlusIcon, XIcon, HistoryIcon, SnowflakeIcon } from 'lucide-react'
+import { ChartNoAxesGanttIcon, ChevronDownIcon, LayoutDashboardIcon, ChevronsDownUpIcon, ChevronsUpDownIcon, FileDownIcon, FilterXIcon, FileSpreadsheetIcon, FolderOpenIcon, FolderPlusIcon, InfoIcon, MoonIcon, PlusIcon, SaveIcon, SettingsIcon, SparklesIcon, SunIcon, FilePlusIcon, XIcon, HistoryIcon, SnowflakeIcon } from 'lucide-react'
 
 import { Gantt, type GanttColumn } from '@/components/reui/gantt/gantt'
 import { GanttNav } from '@/components/reui/gantt/gantt-nav'
@@ -13,6 +13,7 @@ import { Dashboard } from '@/components/dashboard'
 import { AiDialog } from '@/components/ai-dialog'
 import { ImportDialog } from '@/components/import-dialog'
 import { SettingsDialog } from '@/components/settings-dialog'
+import { AboutDialog } from '@/components/about-dialog'
 import { TaskDialog } from '@/components/task-dialog'
 import { Button } from '@/components/ui/button'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
@@ -24,6 +25,7 @@ import { portfolio, summarize } from '@/lib/dashboard'
 import { getLanguage, setLanguage, tr, type Language } from '@/lib/i18n'
 import { parseTypedDate, visibleIds, type FilterField, type Filters, type NameScope } from '@/lib/filter'
 import { toMspdi } from '@/lib/mspdi'
+import { RELEASES } from '@/lib/releases'
 import { embedded, fromReport, reportHtml } from '@/lib/report'
 import { duplicate, groupProgress, parseTaskLines, addDays, calendarOf, calendars, daysOf, variance, DEFAULT_COLOR, nextWorkingDay, schedule, withDelays, workingDaysBetween, wouldCycle, type Scheduled, type Task } from '@/lib/schedule'
 import {
@@ -350,6 +352,24 @@ export default function App() {
   useEffect(() => saveAppearance(appearance), [appearance])
   const [editing, setEditing] = useState<Task | null>(null)
   const [settingsOpen, setSettingsOpen] = useState(false)
+  const [aboutOpen, setAboutOpen] = useState(false)
+  // the newest publication this browser has opened "Novidades" on; a dot marks one not seen yet
+  const [seenRelease, setSeenRelease] = useState(() => {
+    try {
+      return localStorage.getItem('kp:seenRelease')
+    } catch {
+      return null
+    }
+  })
+  const openAbout = () => {
+    setAboutOpen(true)
+    setSeenRelease(RELEASES[0].date)
+    try {
+      localStorage.setItem('kp:seenRelease', RELEASES[0].date)
+    } catch {
+      // storage blocked: the dot simply comes back next visit
+    }
+  }
   const [importOpen, setImportOpen] = useState(false)
   const [filters, setFilters] = useState<Filters>({})
   const [nameScope, setNameScope] = useState<NameScope>('all')
@@ -959,6 +979,12 @@ export default function App() {
             </DropdownMenu>
             </>
             )}
+            {!REPORT && (
+              <Button size="icon-sm" variant="ghost" className="relative" onClick={openAbout} aria-label={tr('Novidades e sobre o KP')} title={tr('Novidades e sobre o KP')}>
+                <InfoIcon />
+                {seenRelease !== RELEASES[0].date && <span className="bg-primary absolute end-1 top-1 size-1.5 rounded-full" aria-hidden />}
+              </Button>
+            )}
             <Button size="icon-sm" variant="ghost" onClick={() => setSettingsOpen(true)} aria-label={tr('Configurações')} title={tr('Configurações')}>
               <SettingsIcon />
             </Button>
@@ -1130,6 +1156,7 @@ export default function App() {
       )}
       {aiOpen && <AiDialog replaces={book.projects.reduce((n, p) => n + p.tasks.length, 0)} onImport={importBook} onClose={() => setAiOpen(false)} />}
       {importOpen && <ImportDialog replaces={tasks.length} onImport={importTasks} onClose={() => setImportOpen(false)} />}
+      {aboutOpen && <AboutDialog repoUrl={REPO_URL} onClose={() => setAboutOpen(false)} />}
       {settingsOpen && (
         <SettingsDialog
           language={lang}
