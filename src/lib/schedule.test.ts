@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { calendars, daysOf, variance, duplicate, parseTaskLines, endDate, nextWorkingDay, schedule, withDelays, workingDaysBetween, wouldCycle, type Task } from './schedule'
+import { calendars, daysOf, variance, duplicate, groupProgress, parseTaskLines, endDate, nextWorkingDay, schedule, withDelays, workingDaysBetween, wouldCycle, type Task } from './schedule'
 
 const none = new Set<string>()
 const task = (id: string, start: string, duration: number, deps: string[] = [], parentId?: string): Task => ({
@@ -174,4 +174,19 @@ test('baseline and day-off stretches survive the file, and what is malformed in 
   const bad = parseBook(file({ baseline: { date: 'yesterday', tasks: {} } }, { until: '2026-12-01' }))
   expect(bad.projects[0].baseline).toBeUndefined()
   expect(bad.holidays[0].until).toBeUndefined()
+})
+
+test('a group shows the progress of what is inside it, longer tasks weighing more', () => {
+  const t = (id: string, x: Partial<Task>): Task => ({ id, name: id, start: '2026-12-14', duration: 1, progress: 0, deps: [], ...x })
+  const pct = groupProgress([
+    t('fase', { group: true }),
+    t('sub', { group: true, parentId: 'fase' }),
+    t('a', { parentId: 'fase', duration: 1, progress: 100 }),
+    t('b', { parentId: 'sub', duration: 3, progress: 0 }),
+    t('marcos', { group: true }),
+    t('m1', { parentId: 'marcos', duration: 0, progress: 100 }),
+    t('m2', { parentId: 'marcos', duration: 0, progress: 0 }),
+    t('vazio', { group: true }),
+  ])
+  expect([...pct]).toEqual([['fase', 25], ['sub', 0], ['marcos', 50]])
 })

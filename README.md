@@ -18,7 +18,7 @@ E se mesmo assim você não se sentir seguro e quiser continuar no Excel, tudo b
 **Cronograma**
 - Tarefas com duração em dias úteis, progresso, cor e responsável.
 - Dependências "começa depois de": mover uma tarefa reagenda as seguintes. Para ligar duas tarefas, arraste o ponto no fim de uma barra até a outra. Para desfazer, clique na seta e aperte Delete.
-- Grupos que só reúnem tarefas; o início e o fim são calculados pelo que está dentro.
+- Grupos que só reúnem tarefas; o início, o fim e o % concluído são calculados pelo que está dentro (tarefas mais longas pesam mais).
 - Marcos (tarefas de duração 0).
 - Sábados e domingos nunca contam; feriados são cadastrados por projeto.
 - **Folgas por pessoa:** um dia sem trabalho pode valer só para uma pessoa (férias, licença); ele é pulado apenas nas tarefas atribuídas a ela. Para vários dias seguidos (férias, licença), basta informar o primeiro e o último dia.

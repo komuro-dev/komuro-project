@@ -239,6 +239,29 @@ export function schedule(tasks: Task[], general: ReadonlySet<string>, today?: st
 }
 
 /**
+ * How far along each group is: the progress of the tasks inside it (at any depth), longer tasks weighing more.
+ * When everything inside is a milestone they all weigh the same. An empty group has no entry.
+ */
+export function groupProgress(tasks: Task[]): Map<string, number> {
+  const byId = new Map(tasks.map((t) => [t.id, t]))
+  const sums = new Map<string, { weighted: number; weight: number; plain: number; count: number }>()
+  for (const t of tasks) {
+    if (t.group) continue
+    const seen = new Set<string>()
+    for (let p = t.parentId; p && !seen.has(p); p = byId.get(p)?.parentId) {
+      seen.add(p)
+      const s = sums.get(p) ?? { weighted: 0, weight: 0, plain: 0, count: 0 }
+      s.weighted += t.duration * t.progress
+      s.weight += t.duration
+      s.plain += t.progress
+      s.count++
+      sums.set(p, s)
+    }
+  }
+  return new Map([...sums].map(([id, s]) => [id, Math.round(s.weight ? s.weighted / s.weight : s.plain / s.count)]))
+}
+
+/**
  * The same tasks with `delay` brought up to `today` for the ones that are not done (finished tasks keep theirs).
  * Returns the array it was given when nothing changed.
  */

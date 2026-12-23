@@ -25,7 +25,7 @@ import { getLanguage, setLanguage, tr, type Language } from '@/lib/i18n'
 import { parseTypedDate, visibleIds, type FilterField, type Filters, type NameScope } from '@/lib/filter'
 import { toMspdi } from '@/lib/mspdi'
 import { embedded, fromReport, reportHtml } from '@/lib/report'
-import { duplicate, parseTaskLines, addDays, calendarOf, calendars, daysOf, variance, DEFAULT_COLOR, nextWorkingDay, schedule, withDelays, workingDaysBetween, wouldCycle, type Scheduled, type Task } from '@/lib/schedule'
+import { duplicate, groupProgress, parseTaskLines, addDays, calendarOf, calendars, daysOf, variance, DEFAULT_COLOR, nextWorkingDay, schedule, withDelays, workingDaysBetween, wouldCycle, type Scheduled, type Task } from '@/lib/schedule'
 import {
   canWrite, emptyBook, loadAutosave, openFile, parseBook, projectOf, saveAutosave, saveFile, serialize, writeHandle,
   type Book, type Project,
@@ -437,6 +437,7 @@ export default function App() {
   const { tasks } = project
   const { general: holidays, personal } = useMemo(() => calendars(project.holidays), [project.holidays])
   const sched = useMemo(() => schedule(tasks, holidays, undefined, personal), [tasks, holidays, personal])
+  const groupPct = useMemo(() => groupProgress(tasks), [tasks])
   // a filter on a column that is not on screen would hide rows for no visible reason
   const shown = useMemo(
     () => visibleIds(tasks, sched, Object.fromEntries(Object.entries(filters).filter(([k]) => !appearance.hiddenColumns.includes(k))), nameScope),
@@ -544,7 +545,7 @@ export default function App() {
       // calculated while the task is open; once it is done the number is the record, and can be corrected
       cell('delay', tr('Atraso'), (_, s) => (s.delay ? String(s.delay) : ''),
         (t) => (t.progress === 100 ? { value: String(t.delay ?? 0), type: 'number', max: 10000, commit: (v) => ({ delay: Number(v) || undefined }) } : undefined)),
-      cell('progress', '%', (t) => (t.group ? '' : `${t.progress}%`),
+      cell('progress', '%', (t) => `${t.group ? (groupPct.get(t.id) ?? 0) : t.progress}%`,
         (t) => ({ value: String(t.progress), type: 'number', max: 100, commit: (v) => ({ progress: Number(v) }) })),
     ]
     // working days the end moved since the baseline: later in red, earlier in green
@@ -566,7 +567,7 @@ export default function App() {
         // the name column's header is not ours to draw on, so its handle sits on the first column's left edge
         return { ...c, title: <>{i === 0 && resizer('name', tr('Tarefas'), 'start')}{title}{resizer(c.id as ColumnId, title)}</> }
       })
-  }, [taskById, people, sched, holidays, widths, appearance.hiddenColumns, lang, baseline])
+  }, [taskById, people, sched, groupPct, holidays, widths, appearance.hiddenColumns, lang, baseline])
 
   const filterField = (id: FilterField, title: string, end = false) => (
     <input
@@ -1074,7 +1075,9 @@ export default function App() {
             </>
           }
           rowCheckboxes={false}
-          renderSummary={({ resource, progress }) => {
+          renderSummary={({ resource }) => {
+            // the same number as the % column, not the chart's own estimate
+            const progress = groupPct.get(resource.id) ?? null
             const s = sched.get(resource.id)
             const late = s?.delay ? (dayMs(s.end) - dayMs(s.due)) / (dayMs(s.end) - dayMs(s.start) + 864e5) : 0
             // the chart's own summary bar, plus the late stretch in red
