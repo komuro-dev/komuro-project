@@ -387,4 +387,5 @@ export const en: Record<string, string> = {
   "Move o início desta tarefa em dias úteis. Use um número negativo para antecipar.": "Moves the start of this task by working days. Use a negative number to bring it forward.",
   "Move o início das {n} tarefas selecionadas em dias úteis. Use um número negativo para antecipar.": "Moves the start of the {n} selected tasks by working days. Use a negative number to bring them forward.",
   "Uma tarefa que começa depois de outra continua presa a ela.": "A task that starts after another one stays held by it.",
+  "Limpar filtro de {field}": "Clear the {field} filter",
 }

@@ -387,4 +387,5 @@ export const ja: Record<string, string> = {
   "Move o início desta tarefa em dias úteis. Use um número negativo para antecipar.": "このタスクの開始日を稼働日単位でずらします。前倒しするには負の数を入力します。",
   "Move o início das {n} tarefas selecionadas em dias úteis. Use um número negativo para antecipar.": "選択した{n}件のタスクの開始日を稼働日単位でずらします。前倒しするには負の数を入力します。",
   "Uma tarefa que começa depois de outra continua presa a ela.": "他のタスクの後に始まるタスクは、そのタスクに従ったままです。",
+  "Limpar filtro de {field}": "{field}のフィルターをクリア",
 }

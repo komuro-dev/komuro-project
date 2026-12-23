@@ -387,4 +387,5 @@ export const zh: Record<string, string> = {
   "Move o início desta tarefa em dias úteis. Use um número negativo para antecipar.": "按工作日移动此任务的开始日期。输入负数可提前。",
   "Move o início das {n} tarefas selecionadas em dias úteis. Use um número negativo para antecipar.": "按工作日移动所选 {n} 个任务的开始日期。输入负数可提前。",
   "Uma tarefa que começa depois de outra continua presa a ela.": "排在另一任务之后的任务仍受其约束。",
+  "Limpar filtro de {field}": "清除“{field}”筛选",
 }

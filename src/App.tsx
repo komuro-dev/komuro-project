@@ -606,6 +606,7 @@ export default function App() {
   }, [taskById, people, sched, groupPct, holidays, widths, appearance.hiddenColumns, lang, baseline])
 
   const filterField = (id: FilterField, title: string, end = false) => (
+    <span className="relative block w-full min-w-0">
     <input
       type="search"
       value={filters[id] ?? ''}
@@ -617,10 +618,27 @@ export default function App() {
       onKeyDown={stop}
       className={cn(
         'bg-background focus-visible:ring-ring placeholder:text-muted-foreground/60 h-6 w-full min-w-0 rounded border px-1.5 text-xs font-normal outline-none focus-visible:ring-2 [&::-webkit-search-cancel-button]:hidden',
-        filters[id] && 'border-primary',
+        // room for the clear button
+        filters[id] && 'border-primary pe-5',
         end && 'text-end',
       )}
     />
+    {filters[id] && (
+      <button
+        type="button"
+        title={tr('Limpar filtro de {field}', { field: title })}
+        aria-label={tr('Limpar filtro de {field}', { field: title })}
+        // back to the field, so the next search can be typed straight away
+        onClick={(e) => {
+          setFilters((f) => ({ ...f, [id]: '' }))
+          e.currentTarget.parentElement?.querySelector('input')?.focus()
+        }}
+        className="bg-muted-foreground/60 text-background hover:bg-foreground focus-visible:ring-ring absolute end-1 top-1/2 flex size-3.5 -translate-y-1/2 items-center justify-center rounded-full outline-none focus-visible:ring-2"
+      >
+        <XIcon className="size-2.5" strokeWidth={3} aria-hidden />
+      </button>
+    )}
+    </span>
   )
 
   const metrics = useMemo(
