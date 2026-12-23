@@ -1572,6 +1572,10 @@ const GanttViewConfigContext = createContext<
   GanttViewConfig<any>
 >(DEFAULT_VIEW_CONFIG)
 
+// KP: the selection has its own context. Every row subscribes to the view
+// config, so a selection kept there would re-render them all on each click.
+const GanttSelectedRowsContext = createContext<string[] | undefined>(undefined)
+
 /** Root-level display props + render overrides, for view components. */
 function useGanttViewConfig<TData = unknown>(): GanttViewConfig<TData> {
   return useContext(GanttViewConfigContext)
@@ -1747,6 +1751,9 @@ function Gantt<TData = unknown>({
     props as Record<string, unknown>
   )
 
+  const selectedRows = viewConfig.selectedRows
+  delete viewConfig.selectedRows
+
   // Stable context identity: splitOptions builds a fresh object per render,
   // and every row subscribes to this context - hand out the previous object
   // unless a config value actually changed.
@@ -1780,6 +1787,7 @@ function Gantt<TData = unknown>({
   return (
     <GanttContext.Provider value={instance}>
       <GanttViewConfigContext.Provider value={stableViewConfig}>
+      <GanttSelectedRowsContext.Provider value={selectedRows}>
         <Comp
           data-slot="gantt"
           // own the foreground (previews and consumer shells may not set body
@@ -1802,6 +1810,7 @@ function Gantt<TData = unknown>({
             className="sr-only"
           />
         </Comp>
+      </GanttSelectedRowsContext.Provider>
       </GanttViewConfigContext.Provider>
     </GanttContext.Provider>
   )
@@ -1825,6 +1834,7 @@ export {
   useGanttSelection,
   useGanttSelector,
   useGanttSettings,
+  GanttSelectedRowsContext,
   useGanttSettingsVersion,
   useGanttState,
   useGanttViewConfig,

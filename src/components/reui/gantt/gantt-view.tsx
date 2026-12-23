@@ -3,6 +3,7 @@
 import {
   memo,
   useCallback,
+  useContext,
   useEffect,
   useLayoutEffect,
   useMemo,
@@ -20,6 +21,7 @@ import {
   useGanttSelector,
   useGanttSettings,
   useGanttViewConfig,
+  GanttSelectedRowsContext,
   type GanttColumn,
 } from "@/components/reui/gantt/gantt"
 import { GanttBar } from "@/components/reui/gantt/gantt-bar"
@@ -1335,7 +1337,10 @@ function GanttView({
 
   // Leaf-row checkbox selection: uncontrolled unless selectedRows is passed
   const [internalSelected, setInternalSelected] = useState<string[]>([])
-  const selectedRows = viewConfig.selectedRows ?? internalSelected
+  const controlledSelected = useContext(GanttSelectedRowsContext)
+  const controlledRef = useRef(controlledSelected)
+  controlledRef.current = controlledSelected
+  const selectedRows = controlledSelected ?? internalSelected
   const selectedSet = useMemo(() => new Set(selectedRows), [selectedRows])
   // Latest-value refs so the row handlers keep ONE identity across renders -
   // the row components are memoized and must not re-render per state change
@@ -1348,7 +1353,7 @@ function GanttView({
     const next = checked
       ? [...current.filter((rowId) => rowId !== id), id]
       : current.filter((rowId) => rowId !== id)
-    if (viewConfigRef.current.selectedRows === undefined) {
+    if (controlledRef.current === undefined) {
       setInternalSelected(next)
     }
     viewConfigRef.current.onSelectedRowsChange?.(next)

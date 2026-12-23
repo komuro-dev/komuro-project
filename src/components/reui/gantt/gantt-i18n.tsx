@@ -261,7 +261,16 @@ interface GanttI18nOverrides {
  * `labels.continues`) override reaches the default renderers; explicit
  * `functions` overrides still win.
  */
+// KP: the same overrides give the same object. The chart's settings are rebuilt on
+// every render of the page, and a new texts object made it lay out every bar again.
+const merged = new WeakMap<GanttI18nOverrides, GanttI18nConfig>()
 function mergeGanttI18n(overrides?: GanttI18nOverrides): GanttI18nConfig {
+  if (!overrides) return mergeFresh()
+  let out = merged.get(overrides)
+  if (!out) merged.set(overrides, (out = mergeFresh(overrides)))
+  return out
+}
+function mergeFresh(overrides?: GanttI18nOverrides): GanttI18nConfig {
   if (!overrides) return DEFAULT_GANTT_I18N
   const labels = {
     ...DEFAULT_LABELS,

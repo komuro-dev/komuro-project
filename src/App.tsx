@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { addDays as addDaysToDate, format } from 'date-fns'
 import { enUS, es, ja, ptBR, zhCN } from 'date-fns/locale'
@@ -109,7 +109,15 @@ const fresh = (b: Book): Book => {
 /** Drag handle on a column header's edge; also works with the arrow keys, and a double click restores the default. */
 /** A list cell that turns into a field on click, so a value changes without opening the task dialog. */
 /** A menu's lines, worked out only when the menu is drawn. */
-const RowMenu = ({ build }: { build: () => Entry[] }) => <MenuEntries entries={build()} kind="context" />
+/** Keeps one identity while always running the latest version: for handlers, which only matter when called. */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function useEvent<F extends (...args: any[]) => any>(fn: F): F {
+  const latest = useRef(fn)
+  latest.current = fn
+  return useCallback(((...args) => latest.current(...args)) as F, [])
+}
+const never = () => false
+const CHART_CLASSES = { dependencies: 'z-[5]' }
 
 function InlineCell({ label, text, value, type = 'text', options, max, align = 'end', onCommit }: {
   label: string
@@ -364,6 +372,7 @@ export default function App() {
   const anchor = useRef<string | null>(null)
   const [colorFor, setColorFor] = useState<string[] | null>(null)
   const [shiftFor, setShiftFor] = useState<string[] | null>(null)
+  const [rowMenu, setRowMenu] = useState<{ id: string; x: number; y: number } | null>(null)
   const [linkMenu, setLinkMenu] = useState<{ fromId: string; toId: string; x: number; y: number } | null>(null)
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [aboutOpen, setAboutOpen] = useState(false)
@@ -1082,6 +1091,112 @@ export default function App() {
     setAutosaveSeconds(DEFAULT_AUTOSAVE_SECONDS)
   }
 
+  // The chart hands its settings to every row and re-draws them all when one changes identity,
+  // so each of these keeps its identity until what it shows really changes.
+  const onLink = useEvent(linkTasks)
+  const renderBarExtra = useCallback(
+    ({ occurrence }: { occurrence: { event: { id: string } } }) => <LinkHandle milestone={taskById.get(occurrence.event.id)?.duration === 0} onLink={(toId) => onLink(occurrence.event.id, toId)} />,
+    [taskById, onLink],
+  )
+  const rollsUp = useCallback((groupId: string, rowId: string) => !idle.has(rowId) || idle.has(groupId), [idle])
+  const renderResourceLabel = useCallback(
+    ({ resource }: { resource: GanttResource }) => (
+      <span className={cn('truncate', idle.has(resource.id) && 'text-muted-foreground line-through')} title={idle.has(resource.id) ? tr('Inativa: não conta no plano') : undefined}>
+        {resource.title}
+      </span>
+    ),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [idle, lang],
+  )
+  const renderSummary = useCallback(
+    ({ resource }: { resource: GanttResource }) => {
+            // the same number as the % column, not the chart's own estimate
+            const progress = groupPct.get(resource.id) ?? null
+            const s = sched.get(resource.id)
+            const late = s?.delay ? (dayMs(s.end) - dayMs(s.due)) / (dayMs(s.end) - dayMs(s.start) + 864e5) : 0
+            // the chart's own summary bar, plus the late stretch in red
+            return (
+              <>
+                <span aria-hidden className="bg-muted-foreground/50 absolute start-0 top-1/2 h-3 w-0.5 -translate-y-1/2 rounded-full" />
+                <span aria-hidden className={cn('absolute end-0 top-1/2 h-3 w-0.5 -translate-y-1/2 rounded-full', late ? 'bg-red-500' : 'bg-muted-foreground/50')} />
+                <div className="bg-muted-foreground/20 relative h-1.5 overflow-hidden rounded-full">
+                  {progress !== null && <div className="bg-muted-foreground/50 absolute inset-y-0 start-0 rounded-full" style={{ width: `${progress * (1 - late)}%` }} />}
+                  {late > 0 && <div data-slot="gantt-summary-late" className="absolute inset-y-0 end-0 bg-red-500/70" style={{ width: `${late * 100}%` }} />}
+                </div>
+                {progress !== null && <span className="text-muted-foreground absolute start-full top-1/2 ms-2 -translate-y-1/2 whitespace-nowrap">{progress}%</span>}
+              </>
+            )
+          },
+    [groupPct, sched],
+  )
+  const headerExtra = useMemo(
+    () => (
+            <>
+              {/* same widths as the columns above, so each filter sits under its title (the slot itself is indented 8px) */}
+              <div className="flex shrink-0 items-center gap-1 pe-2" style={{ width: widths.name - 8 }}>
+                <Button size="icon-xs" variant="ghost" title={tr('Abrir todos os grupos')} aria-label={tr('Abrir todos os grupos')} onClick={() => setCollapsed([])}>
+                  <ChevronsUpDownIcon />
+                </Button>
+                <Button size="icon-xs" variant="ghost" title={tr('Fechar todos os grupos')} aria-label={tr('Fechar todos os grupos')} onClick={() => setCollapsed(tasks.filter((t) => t.group).map((t) => t.id))}>
+                  <ChevronsDownUpIcon />
+                </Button>
+                {filterField('name', tr('Tarefas'))}
+                <select
+                  value={nameScope}
+                  title={tr('Onde procurar o nome')}
+                  aria-label={tr('Onde procurar o nome')}
+                  onChange={(e) => setNameScope(e.target.value as NameScope)}
+                  onKeyDown={stop}
+                  className={cn('bg-background focus-visible:ring-ring h-6 shrink-0 rounded border px-0.5 text-xs font-normal outline-none focus-visible:ring-2', nameScope !== 'all' && 'border-primary')}
+                >
+                  <option value="all">{tr('Tudo')}</option>
+                  <option value="group">{tr('Grupos')}</option>
+                  <option value="task">{tr('Tarefas')}</option>
+                </select>
+                {shown && (
+                  <Button size="icon-xs" variant="ghost" title={tr('Limpar filtros')} aria-label={tr('Limpar filtros')} onClick={() => setFilters({})}>
+                    <FilterXIcon />
+                  </Button>
+                )}
+              </div>
+              {FILTER_COLUMNS.filter((c) => !appearance.hiddenColumns.includes(c.id)).map((c) => (
+                <div key={c.id} className="shrink-0 px-1" style={{ width: widths[c.id] }}>
+                  {filterField(c.id, c.title === '%' ? '%' : tr(c.title), c.end)}
+                </div>
+              ))}
+            </>
+    ),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [widths, filters, nameScope, shown, appearance.hiddenColumns, lang, tasks],
+  )
+  const treePanel = useMemo(
+    // the list's own width is remembered like the columns'; a report opens at the default
+    () => ({ width: baseline.size ? 810 : 744, nameColumnWidth: widths.name, maxWidth: 1600, ...(!REPORT && { startWidth: panelWidth, onWidthChange: (w: number) => localStorage.setItem('kp:panel', String(Math.round(w))) }) }),
+    [baseline.size, widths.name, panelWidth],
+  )
+  const onSelectLink = useEvent(selectLink)
+  const onLinkMenu = useEvent((link: { fromId: string; toId: string }, e: React.MouseEvent) => setLinkMenu({ ...link, x: e.clientX, y: e.clientY }))
+  const openRowMenu = useEvent((e: React.MouseEvent) => {
+    const target = e.target as Element
+    const el = target.closest('[data-slot=gantt-bar], [data-slot=gantt-row-group]')
+    const id = el?.getAttribute('data-event-id') ?? el?.getAttribute('data-gantt-row-id')
+    // a field being typed in keeps the browser's own menu (paste, spelling)
+    if (!id || !taskById.has(id) || target.closest('input, textarea, select')) return
+    e.preventDefault()
+    setRowMenu({ id, x: e.clientX, y: e.clientY })
+  })
+  // a report only shows: no creating, moving, opening or reordering
+  const handlers = {
+    onCreateTask: useEvent(newTask),
+    onEventUpdate: useEvent(onEventUpdate),
+    onEventDoubleClick: useEvent((o: { eventId: string }) => openTask(o.eventId)),
+    onResourceDoubleClick: useEvent(({ resource }: { resource: GanttResource }) => openTask(resource.id)),
+    onResourceClick: useEvent(clickRow),
+    onResourceReorder: useEvent(onResourceReorder),
+  }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const canReorder = useCallback(canReorderResource, [shown, tasks])
+
   return (
     <TooltipProvider>
       <div className="flex h-dvh flex-col">
@@ -1239,91 +1354,27 @@ export default function App() {
           metrics={metrics}
           collapsedGroups={collapsed}
           onCollapsedGroupsChange={setCollapsed}
-          renderBarExtra={REPORT ? undefined : ({ occurrence }) => <LinkHandle milestone={taskById.get(occurrence.event.id)?.duration === 0} onLink={(toId) => linkTasks(occurrence.event.id, toId)} />}
+          renderBarExtra={REPORT ? undefined : renderBarExtra}
           selectedDependency={selectedLink ? `${selectedLink.fromId}>${selectedLink.toId}` : undefined}
-          onDependencySelect={REPORT ? undefined : selectLink}
-          rollsUp={(groupId, rowId) => !idle.has(rowId) || idle.has(groupId)}
-          renderResourceLabel={({ resource }) => (
-            <span className={cn('truncate', idle.has(resource.id) && 'text-muted-foreground line-through')} title={idle.has(resource.id) ? tr('Inativa: não conta no plano') : undefined}>
-              {resource.title}
-            </span>
-          )}
-          onDependencyMenu={REPORT ? undefined : (link, e) => setLinkMenu({ ...link, x: e.clientX, y: e.clientY })}
-          // built only when a menu opens: there is one per row and per bar
-          renderResourceMenu={REPORT ? undefined : ({ resource }) => <RowMenu build={() => menuFor(resource.id)} />}
-          renderEventMenu={REPORT ? undefined : ({ occurrence }) => <RowMenu build={() => menuFor(occurrence.event.id)} />}
+          onDependencySelect={REPORT ? undefined : onSelectLink}
+          rollsUp={rollsUp}
+          renderResourceLabel={renderResourceLabel}
+          onDependencyMenu={REPORT ? undefined : onLinkMenu}
+          // one menu for the whole chart, opened where the pointer is: a menu per row and per bar made every render heavier
+          onContextMenu={REPORT ? undefined : openRowMenu}
           selectedRows={picked}
           onSelectedRowsChange={setSelected}
           // above the row backgrounds, which otherwise swallow the click on an arrow
-          classNames={{ dependencies: 'z-[5]' }}
-          treeHeaderExtra={
-            <>
-              {/* same widths as the columns above, so each filter sits under its title (the slot itself is indented 8px) */}
-              <div className="flex shrink-0 items-center gap-1 pe-2" style={{ width: widths.name - 8 }}>
-                <Button size="icon-xs" variant="ghost" title={tr('Abrir todos os grupos')} aria-label={tr('Abrir todos os grupos')} onClick={() => setCollapsed([])}>
-                  <ChevronsUpDownIcon />
-                </Button>
-                <Button size="icon-xs" variant="ghost" title={tr('Fechar todos os grupos')} aria-label={tr('Fechar todos os grupos')} onClick={() => setCollapsed(tasks.filter((t) => t.group).map((t) => t.id))}>
-                  <ChevronsDownUpIcon />
-                </Button>
-                {filterField('name', tr('Tarefas'))}
-                <select
-                  value={nameScope}
-                  title={tr('Onde procurar o nome')}
-                  aria-label={tr('Onde procurar o nome')}
-                  onChange={(e) => setNameScope(e.target.value as NameScope)}
-                  onKeyDown={stop}
-                  className={cn('bg-background focus-visible:ring-ring h-6 shrink-0 rounded border px-0.5 text-xs font-normal outline-none focus-visible:ring-2', nameScope !== 'all' && 'border-primary')}
-                >
-                  <option value="all">{tr('Tudo')}</option>
-                  <option value="group">{tr('Grupos')}</option>
-                  <option value="task">{tr('Tarefas')}</option>
-                </select>
-                {shown && (
-                  <Button size="icon-xs" variant="ghost" title={tr('Limpar filtros')} aria-label={tr('Limpar filtros')} onClick={() => setFilters({})}>
-                    <FilterXIcon />
-                  </Button>
-                )}
-              </div>
-              {FILTER_COLUMNS.filter((c) => !appearance.hiddenColumns.includes(c.id)).map((c) => (
-                <div key={c.id} className="shrink-0 px-1" style={{ width: widths[c.id] }}>
-                  {filterField(c.id, c.title === '%' ? '%' : tr(c.title), c.end)}
-                </div>
-              ))}
-            </>
-          }
+          classNames={CHART_CLASSES}
+          treeHeaderExtra={headerExtra}
           rowCheckboxes={!REPORT}
-          renderSummary={({ resource }) => {
-            // the same number as the % column, not the chart's own estimate
-            const progress = groupPct.get(resource.id) ?? null
-            const s = sched.get(resource.id)
-            const late = s?.delay ? (dayMs(s.end) - dayMs(s.due)) / (dayMs(s.end) - dayMs(s.start) + 864e5) : 0
-            // the chart's own summary bar, plus the late stretch in red
-            return (
-              <>
-                <span aria-hidden className="bg-muted-foreground/50 absolute start-0 top-1/2 h-3 w-0.5 -translate-y-1/2 rounded-full" />
-                <span aria-hidden className={cn('absolute end-0 top-1/2 h-3 w-0.5 -translate-y-1/2 rounded-full', late ? 'bg-red-500' : 'bg-muted-foreground/50')} />
-                <div className="bg-muted-foreground/20 relative h-1.5 overflow-hidden rounded-full">
-                  {progress !== null && <div className="bg-muted-foreground/50 absolute inset-y-0 start-0 rounded-full" style={{ width: `${progress * (1 - late)}%` }} />}
-                  {late > 0 && <div data-slot="gantt-summary-late" className="absolute inset-y-0 end-0 bg-red-500/70" style={{ width: `${late * 100}%` }} />}
-                </div>
-                {progress !== null && <span className="text-muted-foreground absolute start-full top-1/2 ms-2 -translate-y-1/2 whitespace-nowrap">{progress}%</span>}
-              </>
-            )
-          }}
+          renderSummary={renderSummary}
           displayCreateTaskHint={!REPORT}
           // the list's own width is remembered like the columns'; a report opens at the default
-          treePanel={{ width: baseline.size ? 810 : 744, nameColumnWidth: widths.name, maxWidth: 1600, ...(!REPORT && { startWidth: panelWidth, onWidthChange: (w: number) => localStorage.setItem('kp:panel', String(Math.round(w))) }) }}
+          treePanel={treePanel}
           // a report only shows: no creating, moving, opening or reordering
-          {...(!REPORT && {
-            onCreateTask: newTask,
-            onEventUpdate,
-            onEventDoubleClick: (o: { eventId: string }) => openTask(o.eventId),
-            onResourceDoubleClick: ({ resource }: { resource: GanttResource }) => openTask(resource.id),
-            onResourceClick: clickRow,
-            onResourceReorder,
-          })}
-          canReorderResource={REPORT ? () => false : canReorderResource}
+          {...(!REPORT && handlers)}
+          canReorderResource={REPORT ? never : canReorder}
         >
           <GanttNav />
           <GanttView />
@@ -1376,6 +1427,18 @@ export default function App() {
           }}
           onClose={() => setEditing(null)}
         />
+      )}
+      {rowMenu && (
+        // not modal: a modal menu touches the whole page to block it, which is slow with hundreds of rows
+        <DropdownMenu open modal={false} onOpenChange={(open) => !open && setRowMenu(null)}>
+          {/* nothing to see: it only tells the menu where the pointer was */}
+          <DropdownMenuTrigger asChild>
+            <span aria-hidden className="fixed size-0" style={{ left: rowMenu.x, top: rowMenu.y }} />
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="start" className="min-w-44">
+            <MenuEntries entries={menuFor(rowMenu.id)} kind="dropdown" />
+          </DropdownMenuContent>
+        </DropdownMenu>
       )}
       {linkMenu && (
         <DropdownMenu open onOpenChange={(open) => !open && setLinkMenu(null)}>
