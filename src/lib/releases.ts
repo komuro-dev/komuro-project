@@ -1,6 +1,7 @@
 // What each publication brought, newest first: the "Novidades" window shows this list.
 // Written for the people who use KP, in Portuguese; the other languages are in src/lib/locales.
 // A new publication goes at the top, with its texts added to every locale (the i18n test fails otherwise).
+// Every new feature and every fix adds its line here in the same change, never later.
 export interface Release {
   /** The day it was published, YYYY-MM-DD. */
   date: string
@@ -15,6 +16,13 @@ export const RELEASES: Release[] = [
       "A coluna % mostra o progresso de cada grupo, calculado pelas tarefas de dentro.",
       "No Dashboard, cada grupo abre para mostrar os subgrupos e as tarefas de dentro.",
       "Janela “Novidades”: o sino no canto mostra o que mudou em cada publicação e avisa quando há algo novo.",
+      "Botão direito em uma linha, em uma barra ou em uma seta abre um menu com as ações.",
+      "Seleção de várias linhas (Ctrl+clique, Shift+clique ou a caixinha) para agir em lote: atribuir, mover, agrupar, adiar, colorir, duplicar e excluir.",
+      "Inativa: uma tarefa, um grupo ou um subgrupo pode ficar na lista sem contar no plano (tecla I). Vai para o MS Project como tarefa inativa.",
+      "Novo seletor de cores, com cinco cores prontas e a opção de escolher outra.",
+      "Cada filtro tem um “x” para limpar com um clique.",
+      "O KP lembra a largura do painel da lista entre uma visita e outra.",
+      "Os projetos abrem com os grupos fechados: arquivos grandes ficam bem mais leves.",
     ],
     fixes: [
       "Em uma coluna muito estreita, as datas e os números não passam mais por cima da coluna ao lado.",

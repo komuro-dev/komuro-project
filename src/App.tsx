@@ -117,6 +117,8 @@ function useEvent<F extends (...args: any[]) => any>(fn: F): F {
   return useCallback(((...args) => latest.current(...args)) as F, [])
 }
 const never = () => false
+// the date alone would miss a second publication on the same day
+const NEWEST = `${RELEASES[0].date}/${RELEASES[0].features.length + RELEASES[0].fixes.length}`
 /** A project comes on screen with its groups closed: only what is open is drawn, which keeps a large project light. */
 const groupIds = (tasks: Task[] = []) => tasks.filter((t) => t.group).map((t) => t.id)
 const CHART_CLASSES = { dependencies: 'z-[5]' }
@@ -386,12 +388,12 @@ export default function App() {
       return null
     }
   })
-  const unseen = !seenRelease || seenRelease < RELEASES[0].date
+  const unseen = seenRelease !== NEWEST
   const openAbout = () => {
     setAboutOpen(true)
-    setSeenRelease(RELEASES[0].date)
+    setSeenRelease(NEWEST)
     try {
-      localStorage.setItem('kp:seenRelease', RELEASES[0].date)
+      localStorage.setItem('kp:seenRelease', NEWEST)
     } catch {
       // storage blocked: the dot simply comes back next visit
     }

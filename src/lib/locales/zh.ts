@@ -394,4 +394,11 @@ export const zh: Record<string, string> = {
   "Inativa pelo grupo acima": "因上级分组而停用",
   "Desativar": "停用",
   "Em uma coluna muito estreita, as datas e os números não passam mais por cima da coluna ao lado.": "列宽很窄时，日期和数字不再压到相邻的列上。",
+  "Botão direito em uma linha, em uma barra ou em uma seta abre um menu com as ações.": "在行、条形或箭头上点击右键，会打开操作菜单。",
+  "Seleção de várias linhas (Ctrl+clique, Shift+clique ou a caixinha) para agir em lote: atribuir, mover, agrupar, adiar, colorir, duplicar e excluir.": "可选择多行（Ctrl+点击、Shift+点击或复选框）并批量操作：指派、移动、分组、推迟、着色、复制和删除。",
+  "Inativa: uma tarefa, um grupo ou um subgrupo pode ficar na lista sem contar no plano (tecla I). Vai para o MS Project como tarefa inativa.": "停用：任务、分组或子分组可以留在列表中但不计入计划（I 键）。导出到 MS Project 时为停用任务。",
+  "Novo seletor de cores, com cinco cores prontas e a opção de escolher outra.": "新的颜色选择器：五种预设颜色，也可自选。",
+  "Cada filtro tem um “x” para limpar com um clique.": "每个筛选框都有一个“×”，点一下即可清除。",
+  "O KP lembra a largura do painel da lista entre uma visita e outra.": "KP 会记住列表面板的宽度，下次打开时保持不变。",
+  "Os projetos abrem com os grupos fechados: arquivos grandes ficam bem mais leves.": "项目打开时分组为收起状态：大文件会流畅得多。",
 }

@@ -394,4 +394,11 @@ export const ja: Record<string, string> = {
   "Inativa pelo grupo acima": "上位グループにより無効",
   "Desativar": "無効にする",
   "Em uma coluna muito estreita, as datas e os números não passam mais por cima da coluna ao lado.": "列の幅をとても狭くしても、日付や数値が隣の列に重ならなくなりました。",
+  "Botão direito em uma linha, em uma barra ou em uma seta abre um menu com as ações.": "行・バー・矢印を右クリックすると、操作メニューが開きます。",
+  "Seleção de várias linhas (Ctrl+clique, Shift+clique ou a caixinha) para agir em lote: atribuir, mover, agrupar, adiar, colorir, duplicar e excluir.": "複数の行を選択（Ctrl+クリック、Shift+クリック、チェックボックス）して、担当者の設定・移動・グループ化・日付の移動・色・複製・削除をまとめて行えます。",
+  "Inativa: uma tarefa, um grupo ou um subgrupo pode ficar na lista sem contar no plano (tecla I). Vai para o MS Project como tarefa inativa.": "無効：タスク・グループ・サブグループを一覧に残したまま、計画の対象外にできます（I キー）。MS Project には無効なタスクとして出力されます。",
+  "Novo seletor de cores, com cinco cores prontas e a opção de escolher outra.": "新しいカラーピッカー：5 色のプリセットと、自由に選べる色。",
+  "Cada filtro tem um “x” para limpar com um clique.": "各フィルターに、ワンクリックで消せる「×」が付きました。",
+  "O KP lembra a largura do painel da lista entre uma visita e outra.": "一覧パネルの幅を、次に開いたときも覚えています。",
+  "Os projetos abrem com os grupos fechados: arquivos grandes ficam bem mais leves.": "プロジェクトはグループを閉じた状態で開きます。大きなファイルがずっと軽くなります。",
 }

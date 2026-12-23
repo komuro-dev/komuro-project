@@ -394,4 +394,11 @@ export const en: Record<string, string> = {
   "Inativa pelo grupo acima": "Inactive because of the group above",
   "Desativar": "Inactivate",
   "Em uma coluna muito estreita, as datas e os números não passam mais por cima da coluna ao lado.": "In a very narrow column, dates and numbers no longer run over the next column.",
+  "Botão direito em uma linha, em uma barra ou em uma seta abre um menu com as ações.": "Right-click a row, a bar or an arrow to open a menu with its actions.",
+  "Seleção de várias linhas (Ctrl+clique, Shift+clique ou a caixinha) para agir em lote: atribuir, mover, agrupar, adiar, colorir, duplicar e excluir.": "Select several rows (Ctrl+click, Shift+click or the checkbox) to act on them together: assign, move, group, shift dates, colour, duplicate and delete.",
+  "Inativa: uma tarefa, um grupo ou um subgrupo pode ficar na lista sem contar no plano (tecla I). Vai para o MS Project como tarefa inativa.": "Inactive: a task, a group or a sub-group can stay in the list without counting in the plan (I key). It goes to MS Project as an inactive task.",
+  "Novo seletor de cores, com cinco cores prontas e a opção de escolher outra.": "New colour picker, with five ready colours and the option to choose another.",
+  "Cada filtro tem um “x” para limpar com um clique.": "Each filter has an “x” to clear it in one click.",
+  "O KP lembra a largura do painel da lista entre uma visita e outra.": "KP remembers the width of the list panel between visits.",
+  "Os projetos abrem com os grupos fechados: arquivos grandes ficam bem mais leves.": "Projects open with their groups closed: large files feel much lighter.",
 }
