@@ -399,6 +399,8 @@ export default function App() {
     }
   })
   useEffect(() => localStorage.setItem('kp:columns', JSON.stringify(widths)), [widths])
+  // read once: the chart keeps the live width itself; `|| undefined` drops a missing or broken entry
+  const [panelWidth] = useState(() => Number(localStorage.getItem('kp:panel')) || undefined)
   const [status, setStatus] = useState(restored ? tr('Trabalho anterior restaurado do salvamento automático.') : '')
   const [error, setError] = useState('')
 
@@ -1032,6 +1034,8 @@ export default function App() {
     setTheme('system')
     setAppearance(DEFAULT_APPEARANCE)
     setWidths(COLUMN_WIDTHS)
+    // shortcut: the list goes back to its default width at the next load, not at once; remount the chart if that matters
+    localStorage.removeItem('kp:panel')
     localStorage.setItem('kp:autosaveSeconds', String(DEFAULT_AUTOSAVE_SECONDS))
     setAutosaveSeconds(DEFAULT_AUTOSAVE_SECONDS)
   }
@@ -1260,7 +1264,8 @@ export default function App() {
             )
           }}
           displayCreateTaskHint={!REPORT}
-          treePanel={{ width: baseline.size ? 810 : 744, nameColumnWidth: widths.name, maxWidth: 1600 }}
+          // the list's own width is remembered like the columns'; a report opens at the default
+          treePanel={{ width: baseline.size ? 810 : 744, nameColumnWidth: widths.name, maxWidth: 1600, ...(!REPORT && { startWidth: panelWidth, onWidthChange: (w: number) => localStorage.setItem('kp:panel', String(Math.round(w))) }) }}
           // a report only shows: no creating, moving, opening or reordering
           {...(!REPORT && {
             onCreateTask: newTask,

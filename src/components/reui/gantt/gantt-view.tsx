@@ -1148,7 +1148,7 @@ function GanttView({
   const treeConfig = { ...DEFAULT_TREE_PANEL, ...viewConfig.treePanel }
   const clampTree = (width: number) =>
     Math.min(Math.max(width, treeConfig.minWidth), treeConfig.maxWidth)
-  const [treeWidth, setTreeWidth] = useState(treeConfig.width)
+  const [treeWidth, setTreeWidth] = useState(treeConfig.startWidth ?? treeConfig.width)
   const configuredTreeWidth = clampTree(treeWidth)
   const columns = viewConfig.columns ?? []
 

@@ -1290,6 +1290,8 @@ interface GanttTreePanelConfig {
   nameColumnWidth?: number
   /** Fires after any user resize (drag release, keyboard, double-click reset). */
   onWidthChange?: (width: number) => void
+  /** KP: the width to open with (one remembered from last time); `width` stays the default a double-click returns to. */
+  startWidth?: number
 }
 
 interface GanttRenderEventProps<TData = unknown> {
