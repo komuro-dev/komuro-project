@@ -388,8 +388,6 @@ export const zh: Record<string, string> = {
   "Move o início das {n} tarefas selecionadas em dias úteis. Use um número negativo para antecipar.": "按工作日移动所选 {n} 个任务的开始日期。输入负数可提前。",
   "Uma tarefa que começa depois de outra continua presa a ela.": "排在另一任务之后的任务仍受其约束。",
   "Limpar filtro de {field}": "清除“{field}”筛选",
-  "Inativo (fica na lista, mas o grupo e tudo dentro dele não contam no plano)": "停用（保留在列表中，但该分组及其中所有内容不计入计划）",
-  "Inativa (fica na lista, mas não conta no plano)": "停用（保留在列表中，但不计入计划）",
   "Mais {n} inativas, fora destes números.": "另有 {n} 个已停用，不计入这些数字。",
   "Inativa: não conta no plano": "已停用：不计入计划",
   "Ativar": "启用",

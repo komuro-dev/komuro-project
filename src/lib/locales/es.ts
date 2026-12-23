@@ -388,8 +388,6 @@ export const es: Record<string, string> = {
   "Move o início das {n} tarefas selecionadas em dias úteis. Use um número negativo para antecipar.": "Mueve el inicio de las {n} tareas seleccionadas en días hábiles. Usa un número negativo para adelantarlas.",
   "Uma tarefa que começa depois de outra continua presa a ela.": "Una tarea que empieza después de otra sigue sujeta a ella.",
   "Limpar filtro de {field}": "Quitar el filtro de {field}",
-  "Inativo (fica na lista, mas o grupo e tudo dentro dele não contam no plano)": "Inactivo (queda en la lista, pero el grupo y todo lo que contiene no cuentan en el plan)",
-  "Inativa (fica na lista, mas não conta no plano)": "Inactiva (queda en la lista, pero no cuenta en el plan)",
   "Mais {n} inativas, fora destes números.": "{n} inactivas más, fuera de estos números.",
   "Inativa: não conta no plano": "Inactiva: no cuenta en el plan",
   "Ativar": "Activar",

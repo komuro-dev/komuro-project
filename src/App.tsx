@@ -1369,7 +1369,13 @@ export default function App() {
       </div>
 
       {editing && (
-        <TaskDialog key={editing.id} task={editing} tasks={tasks} onSave={saveTask} onAddMany={addTasks} onDelete={deleteTask} onDuplicate={duplicateTask} onClose={() => setEditing(null)} />
+        <TaskDialog key={editing.id} task={editing} tasks={tasks} onSave={saveTask} onAddMany={addTasks} onDelete={deleteTask} onDuplicate={duplicateTask}
+          onToggleInactive={(id) => {
+            setInactive([id], !taskById.get(id)?.inactive)()
+            setEditing(null)
+          }}
+          onClose={() => setEditing(null)}
+        />
       )}
       {linkMenu && (
         <DropdownMenu open onOpenChange={(open) => !open && setLinkMenu(null)}>

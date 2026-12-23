@@ -10,7 +10,7 @@ import { Label } from '@/components/ui/label'
 import { Switch } from '@/components/ui/switch'
 import { tr } from '@/lib/i18n'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { DEFAULT_COLOR, parseTaskLines, wouldCycle, type Task } from '@/lib/schedule'
+import { DEFAULT_COLOR, inactiveIds, parseTaskLines, wouldCycle, type Task } from '@/lib/schedule'
 
 
 interface Props {
@@ -21,10 +21,13 @@ interface Props {
   onAddMany: (lines: ReturnType<typeof parseTaskLines>, parentId?: string) => void
   onDelete: (id: string) => void
   onDuplicate: (id: string) => void
+  /** Takes the saved task or group out of the plan, or brings it back. */
+  onToggleInactive: (id: string) => void
   onClose: () => void
 }
 
-export function TaskDialog({ task, tasks, onSave, onAddMany, onDelete, onDuplicate, onClose }: Props) {
+export function TaskDialog({ task, tasks, onSave, onAddMany, onDelete, onDuplicate, onToggleInactive, onClose }: Props) {
+  const idle = inactiveIds(tasks).has(task.id)
   const [t, setT] = useState(task)
   const [filter, setFilter] = useState('')
   const [many, setMany] = useState<string | null>(null)
@@ -89,10 +92,7 @@ export function TaskDialog({ task, tasks, onSave, onAddMany, onDelete, onDuplica
             <Switch checked={isGroup} disabled={isGroup && hasInside} onCheckedChange={(on) => set({ group: on || undefined })} />
             {isGroup && hasInside ? tr('É um grupo (esvazie o grupo para voltar a ser tarefa)') : tr('É um grupo')}
           </Label>
-          <Label className="font-normal">
-            <Switch checked={!!t.inactive} onCheckedChange={(on) => set({ inactive: on || undefined })} />
-            {isGroup ? tr('Inativo (fica na lista, mas o grupo e tudo dentro dele não contam no plano)') : tr('Inativa (fica na lista, mas não conta no plano)')}
-          </Label>
+          {idle && <p className="text-muted-foreground text-sm">{task.inactive ? tr('Inativa: não conta no plano') : tr('Inativa pelo grupo acima')}</p>}
 
           {!isGroup && (
             <Label className="font-normal">
@@ -120,7 +120,7 @@ export function TaskDialog({ task, tasks, onSave, onAddMany, onDelete, onDuplica
                 <Label htmlFor="task-delay">{tr('Atraso (dias)')}</Label>
                 {/* while the task is open the app keeps this number; at 100% it is the record of how late it ended */}
                 <Input
-                  id="task-delay" type="number" min={0} max={10000} disabled={t.progress < 100} value={t.delay ?? 0}
+                  id="task-delay" type="number" min={0} max={10000} disabled={t.progress < 100} value={idle && t.progress < 100 ? 0 : (t.delay ?? 0)}
                   title={t.progress < 100 ? tr('Calculado sozinho enquanto a tarefa não está concluída.') : undefined}
                   onChange={(e) => set({ delay: Math.max(0, Math.round(e.target.valueAsNumber) || 0) || undefined })}
                 />
@@ -235,6 +235,10 @@ export function TaskDialog({ task, tasks, onSave, onAddMany, onDelete, onDuplica
                 {/* copies what is saved, not what is being typed in this window */}
                 <Button type="button" variant="outline" onClick={() => onDuplicate(task.id)}>
                   {tr('Duplicar')}
+                </Button>
+                {/* its own action, on what is saved: never part of creating or of the fields above */}
+                <Button type="button" variant="outline" disabled={idle && !task.inactive} onClick={() => onToggleInactive(task.id)}>
+                  {task.inactive ? tr('Ativar') : tr('Desativar')}
                 </Button>
               </div>
             )}

@@ -388,8 +388,6 @@ export const ja: Record<string, string> = {
   "Move o início das {n} tarefas selecionadas em dias úteis. Use um número negativo para antecipar.": "選択した{n}件のタスクの開始日を稼働日単位でずらします。前倒しするには負の数を入力します。",
   "Uma tarefa que começa depois de outra continua presa a ela.": "他のタスクの後に始まるタスクは、そのタスクに従ったままです。",
   "Limpar filtro de {field}": "{field}のフィルターをクリア",
-  "Inativo (fica na lista, mas o grupo e tudo dentro dele não contam no plano)": "無効（一覧には残りますが、グループとその中身は計画に含まれません）",
-  "Inativa (fica na lista, mas não conta no plano)": "無効（一覧には残りますが、計画には含まれません）",
   "Mais {n} inativas, fora destes números.": "ほかに無効 {n} 件（これらの数値には含まれません）。",
   "Inativa: não conta no plano": "無効：計画に含まれません",
   "Ativar": "有効にする",
