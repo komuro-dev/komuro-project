@@ -32,7 +32,7 @@ E se mesmo assim você não se sentir seguro e quiser continuar no Excel, tudo b
 
 - Progresso realizado contra o planejado até hoje.
 - Prazo, dias úteis decorridos e restantes.
-- Tarefas atrasadas, as que começam nos próximos 14 dias e os marcos.
+- Resumo por grupo e por pessoa. Cada grupo abre para mostrar os subgrupos e as tarefas de dentro.
 - Resumo por grupo e por pessoa.
 
 **Arquivos**

@@ -1,10 +1,9 @@
-import type { ReactNode } from 'react'
+import { ChevronRightIcon } from 'lucide-react'
+import { useState, type ReactNode } from 'react'
 
 import type { Status, Summary } from '@/lib/dashboard'
 import { tr } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
-
-// No hooks or handlers here: the HTML report renders this same component to static markup.
 
 const COLORS: Record<Status, string> = { done: '#16a34a', running: '#2563eb', late: '#dc2626', todo: '#94a3b8' }
 // a function, so the labels follow the language in use when the screen is drawn
@@ -85,6 +84,11 @@ export function Dashboard({ summary: s, byProject }: { summary: Summary; /** The
     : { text: tr('No ritmo planejado'), color: COLORS.done }
   const nextMilestone = s.milestones.find((m) => m.status !== 'done')
   const statuses = statusList()
+  // the groups opened to see what is inside; a row shows when every group above it is open
+  const [open, setOpen] = useState<ReadonlySet<string>>(new Set())
+  const toggle = (id: string) => setOpen((o) => new Set(o.has(id) ? [...o].filter((x) => x !== id) : [...o, id]))
+  const shown = new Set<string>()
+  const tree = s.tree.filter((r) => (r.parent === undefined || (shown.has(r.parent) && open.has(r.parent))) && shown.add(r.id))
 
   return (
     <div className="grid gap-4 p-4 md:grid-cols-2 xl:grid-cols-4">
@@ -163,10 +167,25 @@ export function Dashboard({ summary: s, byProject }: { summary: Summary; /** The
       <Card title={byProject ? tr('Projetos') : tr('Grupos')} className="md:col-span-2">
         <Table
           head={[byProject ? tr('Projeto') : tr('Grupo'), tr('Início'), tr('Fim'), tr('Concluídas'), tr('Atrasadas'), tr('Progresso')]}
-          rows={s.groups}
+          rows={tree}
           max={Infinity}
           empty={tr('Nenhum grupo com tarefas.')}
-          row={(g) => [named(g.name), formatDate(g.start), formatDate(g.end), `${g.done}/${g.total}`, g.late, `${g.progress}%`]}
+          row={(g) => [
+            <span className="flex items-center gap-1" style={{ paddingInlineStart: `${g.depth * 1.25}rem` }}>
+              {g.kind === 'group' ? (
+                <button type="button" className="hover:bg-muted flex min-w-0 items-center gap-1 rounded text-start" aria-expanded={open.has(g.id)} onClick={() => toggle(g.id)}>
+                  <ChevronRightIcon className={cn('size-4 shrink-0 transition-transform', open.has(g.id) && 'rotate-90')} />
+                  <span className="truncate font-medium">{named(g.name)}</span>
+                </button>
+              ) : (
+                <span className="truncate ps-5">{named(g.name)}</span>
+              )}
+            </span>,
+            formatDate(g.start), formatDate(g.end),
+            g.kind === 'group' ? `${g.done}/${g.total}` : <span style={{ color: COLORS[g.status] }}>{statuses.find((x) => x.key === g.status)!.label}</span>,
+            g.kind === 'group' ? g.late : '',
+            `${g.progress}%`,
+          ]}
         />
       </Card>
 

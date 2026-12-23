@@ -29,7 +29,15 @@ test('summarizes status, progress, deadline, groups and people', () => {
   expect(s.upcoming.map((l) => l.name)).toEqual(['todo'])
   expect(s.milestones.map((l) => [l.name, l.end])).toEqual([['ms', '2026-12-18']])
   // the late task now runs until today, and so does its group
-  expect(s.groups).toEqual([{ name: 'g', start: '2026-12-07', end: '2026-12-16', total: 2, done: 1, late: 1, progress: 70 }])
+  // the group, then what opening it shows; loose tasks at the top are not listed
+  expect(s.tree).toEqual([
+    { id: 'g', name: 'g', parent: undefined, depth: 0, kind: 'group', start: '2026-12-07', end: '2026-12-16', total: 2, done: 1, late: 1, progress: 70 },
+    { id: 'done', name: 'done', parent: 'g', depth: 1, kind: 'task', start: '2026-12-07', end: '2026-12-11', progress: 100, status: 'done' },
+    { id: 'late', name: 'late', parent: 'g', depth: 1, kind: 'task', start: '2026-12-07', end: '2026-12-16', progress: 40, status: 'late' },
+  ])
+  // a sub-group counts in every group above it, and an empty one is left out
+  const nested = summarize({ name: 'N', holidays: [], tasks: [task('a', { group: true }), task('b', { group: true, parentId: 'a' }), task('x', { parentId: 'b', progress: 100 }), task('y', { parentId: 'a' }), task('empty', { group: true, parentId: 'a' })] }, '2026-12-08')
+  expect(nested.tree.map((r) => [r.id, r.depth, r.parent, r.kind === 'group' ? `${r.done}/${r.total}` : r.status, r.progress])).toEqual([['a', 0, undefined, '1/2', 50], ['b', 1, 'a', '1/1', 100], ['x', 2, 'b', 'done', 100], ['y', 1, 'a', 'running', 0]])
   expect(s.people.map((p) => [p.name, p.total, p.late, p.remainingDays])).toEqual([['Ana', 2, 1, 3], ['Bia', 1, 0, 4], ['', 2, 0, 2]])
 })
 
@@ -44,7 +52,7 @@ test('the whole file is summarized as one, broken down by project', () => {
   expect(s.total).toBe(10)
   expect(s.counts).toEqual({ done: 2, late: 2, running: 2, todo: 4 })
   expect([s.progress, s.planned]).toEqual([47, 71])
-  expect(s.groups.map((g) => [g.name, g.total, g.done, g.late])).toEqual([['Um', 5, 1, 1], ['Dois', 5, 1, 1]])
+  expect(s.tree.filter((g) => g.kind === 'group' && !g.depth).map((g) => g.kind === 'group' && [g.name, g.total, g.done, g.late])).toEqual([['Um', 5, 1, 1], ['Dois', 5, 1, 1]])
   expect(s.late.map((l) => [l.name, l.group])).toEqual([['late', 'Um'], ['late', 'Dois']])
   expect(s.people.map((p) => [p.name, p.total])).toEqual([['Ana', 4], ['Bia', 2], ['', 4]])
 })

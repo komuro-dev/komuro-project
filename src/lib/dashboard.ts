@@ -79,6 +79,35 @@ export function summarize(project: Project, today: string) {
     return [...map]
   }
 
+  // The groups as a tree, for opening one and seeing what is inside: every group with tasks in it at any depth,
+  // followed by its sub-groups and tasks. Loose tasks at the top are not listed.
+  const inside = new Map<string, typeof leaves>()
+  const children = new Map<string | undefined, Task[]>()
+  for (const t of project.tasks) {
+    const parent = t.parentId !== undefined && byId.has(t.parentId) ? t.parentId : undefined
+    children.set(parent, [...(children.get(parent) ?? []), t])
+  }
+  for (const l of leaves) {
+    const seen = new Set<string>()
+    for (let p = l.task.parentId; p !== undefined && byId.has(p) && !seen.has(p); p = byId.get(p)!.parentId) {
+      seen.add(p)
+      inside.set(p, [...(inside.get(p) ?? []), l])
+    }
+  }
+  const leafOf = new Map(leaves.map((l) => [l.task.id, l]))
+  type Row = { id: string; name: string; parent?: string; depth: number; start: string; end: string; progress: number } & (
+    | { kind: 'group'; total: number; done: number; late: number }
+    | { kind: 'task'; status: Status }
+  )
+  const tree = (parent: string | undefined, depth: number): Row[] =>
+    (children.get(parent) ?? []).flatMap((t): Row[] => {
+      const at = { id: t.id, name: t.name, parent, depth }
+      const list = inside.get(t.id)
+      if (t.group) return list ? [{ ...at, kind: 'group', ...span(list), total: list.length, done: count(list, 'done'), late: count(list, 'late'), progress: progressOf(list) }, ...tree(t.id, depth + 1)] : []
+      const l = leafOf.get(t.id)
+      return l && depth ? [{ ...at, kind: 'task', start: l.start, end: l.end, progress: t.progress, status: l.status }] : []
+    })
+
   // where the plan kept as the baseline ended, against where it ends now
   const kept = leaves.flatMap((l) => (project.baseline && Object.hasOwn(project.baseline.tasks, l.task.id) ? project.baseline.tasks[l.task.id][1] : []))
   const baselineEnd = kept.reduce((d, e) => (e > d ? e : d), '')
@@ -109,9 +138,7 @@ export function summarize(project: Project, today: string) {
       .filter((l) => l.task.duration === 0)
       .sort((a, b) => a.end.localeCompare(b.end))
       .map((l) => ({ ...row(l), status: l.status })),
-    groups: collect((l) => l.group).map(([g, list]) => ({
-      name: g.name, ...span(list), total: list.length, done: count(list, 'done'), late: count(list, 'late'), progress: progressOf(list),
-    })),
+    tree: tree(undefined, 0),
     people: collect((l) => l.task.assignee ?? '')
       .map(([name, list]) => ({
         name,
