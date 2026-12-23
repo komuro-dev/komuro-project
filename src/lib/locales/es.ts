@@ -342,4 +342,6 @@ export const es: Record<string, string> = {
   "A janela de tarefa não estoura mais com nomes compridos.": "La ventana de tarea ya no se desborda con nombres largos.",
   "A lista de “Atribuído para” na linha mostra todas as pessoas.": "La lista de “Asignado a” en la fila muestra a todas las personas.",
   "Novidades e sobre o KP (há novidades)": "Novedades y acerca de KP (hay novedades)",
+  "No Dashboard, cada grupo abre para mostrar os subgrupos e as tarefas de dentro.": "En el Dashboard, cada grupo se abre para mostrar los subgrupos y las tareas que contiene.",
+  "Janela “Novidades”: o sino no canto mostra o que mudou em cada publicação e avisa quando há algo novo.": "Ventana “Novedades”: la campana de la esquina muestra qué cambió en cada publicación y avisa cuando hay algo nuevo.",
 }

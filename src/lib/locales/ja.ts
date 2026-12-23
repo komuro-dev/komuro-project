@@ -342,4 +342,6 @@ export const ja: Record<string, string> = {
   "A janela de tarefa não estoura mais com nomes compridos.": "長い名前でタスクウィンドウが崩れる問題を修正しました。",
   "A lista de “Atribuído para” na linha mostra todas as pessoas.": "行の「担当者」リストに全員が表示されるようになりました。",
   "Novidades e sobre o KP (há novidades)": "新着情報とKPについて（新着あり）",
+  "No Dashboard, cada grupo abre para mostrar os subgrupos e as tarefas de dentro.": "ダッシュボードで、各グループを開いて中のサブグループとタスクを確認できます。",
+  "Janela “Novidades”: o sino no canto mostra o que mudou em cada publicação e avisa quando há algo novo.": "「新着情報」ウィンドウ：右上のベルで各リリースの変更点を確認でき、新着があると知らせます。",
 }

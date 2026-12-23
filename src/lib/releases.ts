@@ -13,6 +13,8 @@ export const RELEASES: Release[] = [
     date: "2026-12-23",
     features: [
       "A coluna % mostra o progresso de cada grupo, calculado pelas tarefas de dentro.",
+      "No Dashboard, cada grupo abre para mostrar os subgrupos e as tarefas de dentro.",
+      "Janela “Novidades”: o sino no canto mostra o que mudou em cada publicação e avisa quando há algo novo.",
     ],
     fixes: [
     ],
